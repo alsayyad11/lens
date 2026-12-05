@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { backend } from './backend'
 import { useApp } from './store'
 import { Field, GridPattern, Logo, TwoWeight } from './ui'
+import { openDemo } from './demo'
 import type { AccountType } from './types'
 
 const msg = (e: any, t: (s: string) => string) => e?.code === 'auth/email-already-in-use' ? t('This email already has an account.') : e?.code === 'auth/weak-password' ? t('Password must be at least 6 characters.') : e?.code === 'auth/invalid-email' ? 'Invalid email.' : t('Wrong email or password. Try again.')
@@ -83,6 +84,7 @@ export function SignIn() {
       <Field label={t('Password')}><input type="password" value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && go()} /></Field>
       {err && <div className="err">{err}</div>}
       <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}><button className="btn coral" disabled={busy} onClick={go}>{t('Sign in')} →</button><Link to="/reset">{t('Forgot password?')}</Link></div>
+      {backend.mode === 'local' && <div style={{ marginTop: 26, paddingTop: 20, borderTop: '1px solid var(--line)' }}><p className="muted" style={{ marginBottom: 10 }}>{t('Just looking? Open a workspace that is already filled with sample data.')}</p><button className="btn ghost" disabled={busy} onClick={async () => { setBusy(true); try { await openDemo(); nav('/') } finally { setBusy(false) } }}>{t('Open the demo workspace')} →</button></div>}
     </Shell>
   )
 }

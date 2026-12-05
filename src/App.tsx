@@ -8,6 +8,7 @@ import { Alerts, Ask, FieldLens, NameLens, Overview, PeerLens, Reports } from '.
 import { MentionHost, SettingsPage } from './Pages2'
 import { PlansPage } from './Pages3'
 import Decision from './Decision'
+import { DEMO_EMAIL } from './demo'
 import { ICONS, Logo } from './ui'
 
 function Layout() {
@@ -26,7 +27,8 @@ function Layout() {
       </aside>
       <a className="skip" href="#content">{t('Skip to content')}</a>
       <main className="main" id="content">
-        {!firebaseConfigured && <div className="banner noprint">Demo mode: data is stored in this browser only. Add the Firebase keys to .env to use the cloud.</div>}
+        {user?.email === DEMO_EMAIL && <div className="banner noprint">{t('Demo workspace: every post, name and number here is sample data written for the demo.')}</div>}
+        {!firebaseConfigured && user?.email !== DEMO_EMAIL && <div className="banner noprint">Demo mode: data is stored in this browser only. Add the Firebase keys to .env to use the cloud.</div>}
         <Routes><Route path="/" element={<Overview />} /><Route path="/name" element={<NameLens />} /><Route path="/field" element={<FieldLens />} /><Route path="/peer" element={<PeerLens />} /><Route path="/alerts" element={<Alerts />} /><Route path="/reports" element={<Reports />} /><Route path="/decision" element={<Decision />} /><Route path="/ask" element={<Ask />} /><Route path="/plans" element={<PlansPage />} /><Route path="/settings" element={<SettingsPage />} /><Route path="*" element={<NotFound />} /></Routes>
       </main>
       <MentionHost />
