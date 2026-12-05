@@ -1,5 +1,14 @@
 // English is the source language; Arabic is looked up by the English phrase.
 export const AR: Record<string, string> = {
+  "Decision": "القرار", "Decision plan": "خطة القرار", "Operations research": "بحوث العمليات",
+  "Decision plan: operations research picks the best actions for your time and budget": "خطة القرار: بحوث العمليات بتختار أحسن إجراءات لوقتك وميزانيتك",
+  "Business uses operations research to rank what matters, forecast what is rising, and pick the actions that fit your time and budget.": "باقة الأعمال بتستخدم بحوث العمليات عشان ترتّب المهم، وتتوقع اللي طالع، وتختار الإجراءات اللي تناسب وقتك وميزانيتك.",
+  "LENS works out the best way to use the data it collects: which topics are about to rise, which mentions need attention first, which actions fit your time and budget, and where collection effort should go.": "LENS بتحسب أحسن طريقة تستخدم بيها الداتا اللي بتجمعها: أنهي مواضيع هتطلع، وأنهي إشارات تتشاف الأول، وأنهي إجراءات تناسب وقتك وميزانيتك، وفين نركّز الجمع.",
+  "Time you have today": "الوقت المتاح النهاردة", "Budget you can spend": "الميزانية المتاحة", "Collection calls per run": "طلبات الجمع في كل مرة", "min": "دقيقة", "calls": "طلب",
+  "Best plan for your limits": "أحسن خطة لحدودك", "Value": "القيمة", "over picking by value": "عن الاختيار بالقيمة بس", "Time used": "الوقت المستخدم", "Budget used": "الميزانية المستخدمة",
+  "Where to collect": "فين نجمع", "More calls go where the value is higher, with diminishing returns.": "الطلبات الأكتر بتروح للأعلى قيمة، مع تناقص العائد.",
+  "Needs attention first": "يحتاج اهتمام الأول", "Priority": "الأولوية", "Topic forecast, next 7 days": "توقع المواضيع، الـ7 أيام الجاية", "Rising": "طالع", "Stable": "مستقر", "mentions": "إشارة",
+  "Reply": "رد", "Content": "محتوى", "Amplify": "تضخيم", "Boost": "ترويج", "Watch": "متابعة",
     "Plans": "الباقات",
   "See plans": "شوف الباقات",
   "Your plan": "باقتك",

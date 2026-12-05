@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "module": "commonjs", "moduleResolution": "node", "noEmit": false, "outDir": ".test-build", "jsx": "preserve", "esModuleInterop": true, "types": ["node"], "allowImportingTsExtensions": false },
+  "include": ["src/decision.test.ts"], "exclude": []
+}
