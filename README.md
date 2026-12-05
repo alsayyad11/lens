@@ -1,22 +1,47 @@
+<div align="center">
+
 # LENS
 
-## Run it now (no install)
-Open **`LENS.html`** by double-click. It is the whole app in one file and runs in demo mode (data stays in your browser).
-`index.html` in the project root is only the *source* entry of the Vite app. It cannot be opened directly; use `LENS.html`, or:
+**Arabic-first social listening with an operations research decision layer.**
 
+[Live demo](https://alsayyad11.github.io/lens/) · [Decision Engine](docs/decision-engine.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md)
+
+![CI](https://github.com/alsayyad11/lens/actions/workflows/ci.yml/badge.svg)
+
+</div>
+
+LENS listens to what is said about **you** (Name Lens), your **field** (Field Lens) and your **competitors** (Peer Lens),
+then tells you what to do about it. Most tools stop at dashboards. LENS adds a **Decision Engine** built on operations
+research: it forecasts rising topics, ranks mentions by priority, picks the best actions for your time and budget
+(an exact knapsack), and decides where to spend collection effort.
+
+![Decision plan](docs/img/decision-plan.png)
+
+## Quick start
 ```
-npm install
-npm run dev          # http://localhost:5173
-npm run build:single # rebuilds LENS.html
+nvm use            # Node 20
+npm ci
+npm run dev        # http://localhost:5173, demo mode, no keys needed
 ```
+| Script | What it does |
+|---|---|
+| `npm run dev` | Dev server |
+| `npm run typecheck` | TypeScript check |
+| `npm test` | Decision Engine tests (brute-force verified) |
+| `npm run test:all` | Typecheck + web tests + Cloud Functions tests |
+| `npm run build` | Production build |
+| `npm run build:single` | Rebuild the one-file `LENS.html` |
+| `npm run deploy` | Web app, rules and functions to Firebase |
 
-Live demo (GitHub Pages): see the repository's About link.
+## Decision Engine
+| Problem | Method |
+|---|---|
+| Which topics will rise? | Least squares trend, R² confidence |
+| Which mentions come first? | Weighted score with recency decay |
+| Which actions fit my time and budget? | Exact 0/1 knapsack, two constraints, branch and bound |
+| Where should collection go? | Concave allocation, greedy marginal gain (optimal) |
 
-
-Arabic-first social listening: **Name Lens** (what is said about you), **Field Lens** (what moves in your field),
-**Peer Lens** (what competitors publish), plus Alerts, Reports and Ask LENS.
-React + Vite web app, Firebase Auth / Firestore / Hosting, and Cloud Functions that collect and analyze posts.
-The identity follows the LENS Brand Guidelines v2.0 (Lens Navy, Lens Blue, Focus Sky, Signal; light and dark themes).
+Details, formulas and calibration notes: [docs/decision-engine.md](docs/decision-engine.md).
 
 ## What is in it
 | Area | What it does |
@@ -25,6 +50,7 @@ The identity follows the LENS Brand Guidelines v2.0 (Lens Navy, Lens Blue, Focus
 | Setup | Names and handles, topics and hashtags, peers with a link per platform |
 | Lenses | Overview with "what matters today", Name Lens (filters, sentiment by day, top sources, CSV), Field Lens (topics, trends), Peer Lens (share of voice), Your pages |
 | Mention detail | Full post, AI summary and topics, **Draft a reply** (Claude), mark as handled |
+| Decision plan | Operations research: topic forecast, mention priority, best actions for your time and budget, collection allocation (Business plan) |
 | Alerts and reports | Rules (negative spike, keyword, volume) evaluated live; printable report and CSV |
 | Ask LENS | Claude answers from your own data (falls back to simple rules without AI) |
 | Team | Roles owner / admin / analyst / viewer, invite by email, enforced by Firestore rules |
@@ -58,17 +84,20 @@ Optional sources: an X API bearer token (needs a paid X API tier with recent sea
 an Instagram Business user ID + token. Paste them in Settings > Sources. They are saved in
 `users/<workspace>/private/sources`, which Firestore rules allow only the owner and admins to read.
 
+## Single-file build
+Open `LENS.html` by double-click for a zero-install demo (rebuild with `npm run build:single`).
+
 ## Without Firebase keys
 `npm run dev` works with no `.env`: demo mode stores data in the browser, with demo data, team roles and all screens.
 Cloud collection and AI replies need the deployed functions.
 
 ## Project layout
 ```
-src/            web app (pages, data layer, Arabic strings in i18n.ts, lexicon fallback in nlp.ts)
+src/            web app (pages, data layer, Arabic strings in i18n.ts, lexicon fallback in nlp.ts, decision.ts = operations research)
 functions/src/  collect.ts (orchestration), sources.ts (RSS, X, Facebook, Instagram), ai.ts (Claude), index.ts (functions)
 firestore.rules role-based access  |  firebase.json hosting + functions config
 ```
-Tests for the collectors: `cd functions && npm install && npm test`.
+Tests: `npm test` (Decision Engine) and `cd functions && npm install && npm test` (collectors). CI runs both on every pull request.
 
 
 ## Free AI and free sources (no paid keys needed)

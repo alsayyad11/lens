@@ -7,11 +7,12 @@ import Setup from './Setup'
 import { Alerts, Ask, FieldLens, NameLens, Overview, PeerLens, Reports } from './Pages'
 import { MentionHost, SettingsPage } from './Pages2'
 import { PlansPage } from './Pages3'
+import Decision from './Decision'
 import { ICONS, Logo } from './ui'
 
 function Layout() {
   const { t, profile, user } = useApp()
-  const items: [string, string, string][] = [['/', 'Overview', 'overview'], ['/name', 'Name Lens', 'name'], ['/field', 'Field Lens', 'field'], ['/peer', 'Peer Lens', 'peer'], ['/alerts', 'Alerts', 'alerts'], ['/reports', 'Reports', 'reports'], ['/ask', 'Ask LENS', 'ask']]
+  const items: [string, string, string][] = [['/', 'Overview', 'overview'], ['/name', 'Name Lens', 'name'], ['/field', 'Field Lens', 'field'], ['/peer', 'Peer Lens', 'peer'], ['/alerts', 'Alerts', 'alerts'], ['/reports', 'Reports', 'reports'], ['/decision', 'Decision', 'decision'], ['/ask', 'Ask LENS', 'ask']]
   const ini = (s?: string) => (s || '?').split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()
   return (
     <div className="shell">
@@ -26,7 +27,7 @@ function Layout() {
       <a className="skip" href="#content">{t('Skip to content')}</a>
       <main className="main" id="content">
         {!firebaseConfigured && <div className="banner noprint">Demo mode: data is stored in this browser only. Add the Firebase keys to .env to use the cloud.</div>}
-        <Routes><Route path="/" element={<Overview />} /><Route path="/name" element={<NameLens />} /><Route path="/field" element={<FieldLens />} /><Route path="/peer" element={<PeerLens />} /><Route path="/alerts" element={<Alerts />} /><Route path="/reports" element={<Reports />} /><Route path="/ask" element={<Ask />} /><Route path="/plans" element={<PlansPage />} /><Route path="/settings" element={<SettingsPage />} /><Route path="*" element={<NotFound />} /></Routes>
+        <Routes><Route path="/" element={<Overview />} /><Route path="/name" element={<NameLens />} /><Route path="/field" element={<FieldLens />} /><Route path="/peer" element={<PeerLens />} /><Route path="/alerts" element={<Alerts />} /><Route path="/reports" element={<Reports />} /><Route path="/decision" element={<Decision />} /><Route path="/ask" element={<Ask />} /><Route path="/plans" element={<PlansPage />} /><Route path="/settings" element={<SettingsPage />} /><Route path="*" element={<NotFound />} /></Routes>
       </main>
       <MentionHost />
     </div>
