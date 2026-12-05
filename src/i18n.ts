@@ -89,4 +89,5 @@ export const AR: Record<string, string> = {
   'Author': 'الكاتب', 'Source': 'المصدر', 'Text': 'النص', 'Which lens': 'أي عدسة', 'Which peer': 'أي منافس', 'No posts yet': 'لا توجد منشورات بعد', 'Add posts or load demo data to see LENS work.': 'أضف منشورات أو حمّل بيانات تجريبية لترى LENS تعمل.',
   'Just looking? Open a workspace that is already filled with sample data.': 'بتتفرج بس؟ افتح مساحة عمل جاهزة ومليانة بيانات تجريبية.', 'Open the demo workspace': 'افتح المساحة التجريبية', 'Demo workspace: every post, name and number here is sample data written for the demo.': 'مساحة تجريبية: كل منشور واسم ورقم هنا بيانات تجريبية مكتوبة للعرض.',
   'Replace this workspace with the sample data of Ahmed El Sayyad?': 'تستبدل مساحة العمل دي بالبيانات التجريبية الخاصة بـ Ahmed El Sayyad؟', 'Load the sample workspace': 'حمّل المساحة التجريبية',
+  'per month': 'في الشهر', 'or': 'أو', 'a year, two months free': 'في السنة، وشهرين مجاناً',
 }

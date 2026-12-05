@@ -68,6 +68,8 @@ export function PlansPage() {
     <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: 16 }}>
       {PLANS.map((p) => <div className={'card plan' + (p.id === cur ? ' current' : '')} key={p.id}>
         <div className="row2"><h2>{t(planName[p.id])}</h2>{p.id === cur && <span className="tag positive">{t('Your plan')}</span>}</div>
+        <div style={{ margin: '6px 0 4px' }}><b style={{ fontSize: 30 }} dir="ltr">${p.month}</b> <span className="muted">{t('per month')}</span></div>
+        <div className="muted" style={{ fontSize: 13, marginBottom: 10 }} dir="ltr">{t('or')} ${p.year} {t('a year, two months free')}</div>
         <ul className="planlist">{p.features.map((f) => <li key={f}><Check size={16} /> <span>{t(f)}</span></li>)}</ul>
         {p.id !== cur && canAdmin && <button className={'btn' + (PLAN_ORDER.indexOf(p.id) > PLAN_ORDER.indexOf(cur) ? ' coral' : ' ghost')} onClick={() => saveProfile({ plan: p.id })}>{PLAN_ORDER.indexOf(p.id) > PLAN_ORDER.indexOf(cur) ? t('Upgrade') : t('Switch')}</button>}
       </div>)}
