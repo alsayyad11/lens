@@ -8,11 +8,11 @@ import { Alerts, Ask, FieldLens, NameLens, Overview, PeerLens, Reports } from '.
 import { MentionHost, SettingsPage } from './Pages2'
 import { PlansPage } from './Pages3'
 import Decision from './Decision'
-import { DEMO_EMAIL } from './demo'
+import { DEMO_EMAIL, loadSampleInto } from './demo'
 import { ICONS, Logo } from './ui'
 
 function Layout() {
-  const { t, profile, user } = useApp()
+  const { t, profile, user, wsId, posts } = useApp()
   const items: [string, string, string][] = [['/', 'Overview', 'overview'], ['/name', 'Name Lens', 'name'], ['/field', 'Field Lens', 'field'], ['/peer', 'Peer Lens', 'peer'], ['/alerts', 'Alerts', 'alerts'], ['/reports', 'Reports', 'reports'], ['/decision', 'Decision', 'decision'], ['/ask', 'Ask LENS', 'ask']]
   const ini = (s?: string) => (s || '?').split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()
   return (
@@ -28,7 +28,7 @@ function Layout() {
       <a className="skip" href="#content">{t('Skip to content')}</a>
       <main className="main" id="content">
         {user?.email === DEMO_EMAIL && <div className="banner noprint">{t('Demo workspace: every post, name and number here is sample data written for the demo.')}</div>}
-        {!firebaseConfigured && user?.email !== DEMO_EMAIL && <div className="banner noprint">Demo mode: data is stored in this browser only. Add the Firebase keys to .env to use the cloud.</div>}
+        {!firebaseConfigured && user?.email !== DEMO_EMAIL && <div className="banner noprint">Demo mode: data is stored in this browser only. Add the Firebase keys to .env to use the cloud. <button className="btn small" style={{ marginInlineStart: 10 }} onClick={async () => { if (confirm(t('Replace this workspace with the sample data of Ahmed El Sayyad?'))) { await loadSampleInto(wsId, posts.map((p) => p.id)); location.hash = '#/' } }}>{t('Load the sample workspace')}</button></div>}
         <Routes><Route path="/" element={<Overview />} /><Route path="/name" element={<NameLens />} /><Route path="/field" element={<FieldLens />} /><Route path="/peer" element={<PeerLens />} /><Route path="/alerts" element={<Alerts />} /><Route path="/reports" element={<Reports />} /><Route path="/decision" element={<Decision />} /><Route path="/ask" element={<Ask />} /><Route path="/plans" element={<PlansPage />} /><Route path="/settings" element={<SettingsPage />} /><Route path="*" element={<NotFound />} /></Routes>
       </main>
       <MentionHost />
