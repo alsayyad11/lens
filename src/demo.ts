@@ -166,3 +166,9 @@ export async function openDemo(): Promise<void> {
     await backend.signUp(DEMO_EMAIL, DEMO_PASSWORD)
   }
 }
+
+/** Replace what is in the current (browser-only) workspace with the demo account's data. */
+export async function loadSampleInto(ws: string, existingPostIds: string[]) {
+  for (const id of existingPostIds) await backend.remove(ws, 'posts', id)
+  await seedDemo(ws)
+}
