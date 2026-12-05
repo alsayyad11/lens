@@ -1,1 +1,1 @@
-{"hosting":{"public":".","ignore":["firebase.json",".firebaserc","**/.*"],"cleanUrls":true}}
+{"hosting":{"public":".","ignore":["firebase.json","logo.svg",".firebaserc","**/.*"],"cleanUrls":true}}
