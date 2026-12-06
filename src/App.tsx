@@ -14,7 +14,7 @@ import { ICONS, Logo } from './ui'
 
 function Layout() {
   const { t, profile, user, wsId, posts } = useApp()
-  useEffect(() => { if (user?.email === DEMO_EMAIL && wsId) ensureFreshDemo(wsId) }, [user?.email, wsId])
+  useEffect(() => { if (wsId && profile) ensureFreshDemo(wsId, profile) }, [wsId, profile])
   const items: [string, string, string][] = [['/', 'Overview', 'overview'], ['/name', 'Name Lens', 'name'], ['/field', 'Field Lens', 'field'], ['/peer', 'Peer Lens', 'peer'], ['/alerts', 'Alerts', 'alerts'], ['/reports', 'Reports', 'reports'], ['/decision', 'Decision', 'decision'], ['/ask', 'Ask LENS', 'ask']]
   const ini = (s?: string) => (s || '?').split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()
   return (
