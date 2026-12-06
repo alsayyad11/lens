@@ -56,7 +56,7 @@ export function Overview() {
   const urgent = name.filter((p) => p.urgent)
   const neg = name.filter((p) => p.sentiment === 'negative')
   const top = neg.sort((a, b) => b.reach - a.reach)[0]
-  const fieldTop = topWords(inRange(posts.filter((p) => p.lens === 'field'), r).map((p) => p.text), 4)
+  const fieldTop = topWords(inRange(posts.filter((p) => p.lens === 'field'), r).map((p) => p.text), 40).filter((w) => w.word.startsWith('#')).slice(0, 8)
   const peerVoice = voice(posts, peers, profile?.orgName || 'You', r)
   const prevName = posts.filter((p) => p.lens === 'name' && p.ts < Date.now() - r * DAY && p.ts >= Date.now() - 2 * r * DAY)
   const prevSt = sentimentStats(prevName), allIn = inRange(posts, r), queue = name.filter((p) => !p.handled && (p.urgent || p.sentiment === 'negative')).sort((a, b) => (b.urgent ? 1 : 0) - (a.urgent ? 1 : 0) || b.reach - a.reach).slice(0, 4)
@@ -69,19 +69,20 @@ export function Overview() {
     <DayBrief />
     <div className="hero"><GridPattern seed={21} n={30} /><div><div className="eyebrow">{t('What matters today')}</div>
       <h2>{top ? (lang === 'ar' ? `أعلى إشارة سلبية: ${top.author} على ${top.source} بوصول ${fmt(top.reach)}. ردّ قبل أن تنتشر.` : `The top negative mention is from ${top.author} on ${top.source} (reach ${fmt(top.reach)}). Reply before it spreads.`) : lang === 'ar' ? 'لا إشارات سلبية في هذه الفترة. حافظ على الزخم.' : 'No negative mentions in this period. Keep the momentum.'}</h2>{top && <div style={{ display: 'flex', gap: 10 }}><button className="btn coral" onClick={() => window.dispatchEvent(new CustomEvent('lens-open-post', { detail: top }))}>{t('Draft a reply')}</button>{top.url && <a className="btn ghost" style={{ color: '#fff', borderColor: 'rgba(255,255,255,.5)', textDecoration: 'none' }} href={top.url} target="_blank" rel="noreferrer">{t('See the thread')}</a>}</div>}</div>
-      <div className="kpi"><div><div className="eyebrow">{t('Mentions')}</div><b>{st.total}</b></div><div><div className="eyebrow">{t('Urgent')}</div><b>{urgent.length}</b></div><div><div className="eyebrow">{t('Positive')}</div><b>{st.pos}%</b></div></div></div>
+      <div className="kpi"><div><div className="eyebrow">{t('Urgent')}</div><b>{urgent.length}</b></div><div><div className="eyebrow">{t('Needs a reply')}</div><b>{queue.length}</b></div><div><div className="eyebrow">{t('Negative')}</div><b>{st.neg}%</b></div></div></div>
     <div className="grid g4 stats" style={{ margin: '18px 0' }}>
       {[{ k: 'Mentions', v: String(st.total), d: <Delta cur={st.total} prev={prevSt.total} /> }, { k: 'Reach', v: fmt(st.reach), d: <Delta cur={st.reach} prev={prevSt.reach} /> }, { k: 'Positive', v: st.pos + '%', d: <Delta cur={st.pos} prev={prevSt.pos} /> }, { k: 'Negative', v: st.neg + '%', d: <Delta cur={st.neg} prev={prevSt.neg} goodWhenUp={false} /> }].map((c) => <div className="card" key={c.k}><div className="eyebrow">{t(c.k)}</div><span className="big">{c.v}</span><br />{c.d}</div>)}</div>
     <div className="grid g2" style={{ marginBottom: 18 }}>
       <div className="card"><div className="head" style={{ marginBottom: 6 }}><h2>{t('Trend')}</h2><span className="eyebrow">{t('Mentions')} · <span style={{ color: 'var(--err)' }}>{t('Negative')}</span></span></div><TrendChart posts={name} days={r === 1 ? 7 : Math.min(r, 30)} /></div>
-      <div className="card"><h2 style={{ marginBottom: 14 }}>{t('Sentiment mix')}</h2><Donut posts={name} /></div></div>
-    <div className="grid g3" style={{ marginBottom: 18 }}>
-      <div className="card"><h2 style={{ marginBottom: 10 }}>{t('Needs a reply')}</h2>{queue.length ? queue.map((p) => <PostRow key={p.id} p={p} />) : <p className="muted">{t('Nothing urgent.')}</p>}</div>
-      <div className="card"><h2 style={{ marginBottom: 10 }}>{t('By source')}</h2>{bySrc.length ? bySrc.map((x) => <Meter key={x.s} label={`${x.s} · ${x.n}`} value={Math.round((x.n / (allIn.length || 1)) * 100)} />) : <p className="muted">—</p>}</div>
-      <div className="card"><h2 style={{ marginBottom: 10 }}>{t('Top voices')}</h2><TopVoices posts={allIn} /></div></div>
+      <div className="card" style={{ display: 'flex', flexDirection: 'column' }}><h2 style={{ marginBottom: 14 }}>{t('Sentiment mix')}</h2><div style={{ flex: 1, display: 'grid', placeItems: 'center' }}><Donut posts={name} /></div></div></div>
+    <div className="grid g21" style={{ marginBottom: 18 }}>
+      <div className="card"><div className="head" style={{ marginBottom: 4 }}><h2>{t('Needs a reply')}</h2>{queue.length > 0 && <span className="tag warn">{queue.length}</span>}</div>{queue.length ? queue.slice(0, 5).map((p) => <PostRow key={p.id} p={p} />) : <p className="muted">{t('Nothing urgent.')}</p>}</div>
+      <div className="stack">
+        <div className="card"><h2 style={{ marginBottom: 12 }}>{t('By source')}</h2>{bySrc.length ? bySrc.slice(0, 6).map((x) => <Meter key={x.s} label={`${x.s} · ${x.n}`} value={Math.round((x.n / (allIn.length || 1)) * 100)} />) : <p className="muted">—</p>}</div>
+        <div className="card"><h2 style={{ marginBottom: 6 }}>{t('Top voices')}</h2><TopVoices posts={allIn} /></div></div></div>
     <div className="card" style={{ padding: 0 }}><div className="grid g3" style={{ gap: 0 }}>
-      <div style={{ padding: 22 }}><h2>{t('Name Lens')}</h2><div className="stats" style={{ margin: '12px 0' }}><span className="big">{st.total}</span> <span className="muted">{t('Mentions')}</span></div><SentimentBars posts={name} days={r === 1 ? 7 : Math.min(r, 14)} />{name.slice(0, 2).map((p) => <PostRow key={p.id} p={p} />)}</div>
-      <div style={{ padding: 22, borderInlineStart: '1px solid var(--line)' }}><h2>{t('Field Lens')}</h2><div style={{ marginTop: 14 }}>{fieldTop.length ? fieldTop.map((w) => <div className="row2" key={w.word} style={{ padding: '10px 0', borderBottom: '1px solid var(--line)' }}><span>{w.word}</span><b>{w.count}</b></div>) : <p className="muted">—</p>}</div></div>
+      <div style={{ padding: 22 }}><h2>{t('Name Lens')}</h2><div className="stats" style={{ margin: '12px 0' }}><span className="big">{st.total}</span> <span className="muted">{t('Mentions')}</span></div><SentimentBars posts={name} days={r === 1 ? 7 : Math.min(r, 14)} />{name.filter((p) => !queue.some((q) => q.id === p.id)).slice(0, 2).map((p) => <PostRow key={p.id} p={p} />)}</div>
+      <div style={{ padding: 22, borderInlineStart: '1px solid var(--line)' }}><h2>{t('Field Lens')}</h2><div className="eyebrow" style={{ margin: '14px 0 10px' }}>{t('Top topics')}</div>{fieldTop.length ? fieldTop.map((w) => <Meter key={w.word} label={`${w.word} · ${w.count}`} value={Math.round((w.count / (fieldTop[0].count || 1)) * 100)} color="var(--coral)" />) : <p className="muted">—</p>}</div>
       <div style={{ padding: 22, borderInlineStart: '1px solid var(--line)' }}><h2>{t('Peer Lens')}</h2><div className="eyebrow" style={{ margin: '14px 0 10px' }}>{t('Share of voice')}</div>{peerVoice.map((v, i) => <Meter key={v.name} label={v.name} value={v.pct} color={['var(--navy)', 'var(--s2)', 'var(--neu)'][i % 3]} />)}</div></div></div>
     <h2 style={{ margin: '26px 0 12px' }}>{t('Do next')}</h2>
     <div className="grid g3">

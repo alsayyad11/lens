@@ -16,17 +16,17 @@ export function dayBuckets(posts: Post[], days: number) {
 /** Mentions per day as an area line, with negative mentions drawn on top. */
 export function TrendChart({ posts, days }: { posts: Post[]; days: number }) {
   const { lang } = useApp()
-  const b = dayBuckets(posts, days), W = 560, H = 170, P = 22, max = Math.max(1, ...b.map((x) => x.total))
+  const b = dayBuckets(posts, days), W = 560, H = 170, P = 30, max = Math.max(1, ...b.map((x) => x.total))
   const x = (i: number) => P + (b.length === 1 ? (W - 2 * P) / 2 : (i * (W - 2 * P)) / (b.length - 1)), y = (v: number) => H - 24 - (v / max) * (H - 48)
   const line = (k: 'total' | 'neg') => b.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(p[k]).toFixed(1)}`).join(' ')
   const step = Math.ceil(b.length / 7)
   return (
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Mentions per day" style={{ width: '100%', height: 'auto', display: 'block' }}>
       {[0, 0.5, 1].map((g) => <line key={g} x1={P} x2={W - P} y1={y(max * g)} y2={y(max * g)} stroke="#D9E0EE" strokeDasharray={g ? '3 4' : ''} />)}
-      <text x={P} y={y(max) - 6} fontSize="10" fill="#5A6480">{max}</text>
+      {[0, 0.5, 1].map((g) => <text key={'t' + g} x={P - 6} y={y(max * g) + 3} fontSize="10" textAnchor="end" fill="#5A6480">{Math.round(max * g)}</text>)}
       <path d={`${line('total')} L${x(b.length - 1)} ${y(0)} L${x(0)} ${y(0)} Z`} fill={COL.coral} opacity=".1" />
       <path d={line('total')} fill="none" stroke={COL.coral} strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" />
-      <path d={line('neg')} fill="none" stroke={COL.neg} strokeWidth="2" strokeDasharray="5 4" strokeLinecap="round" />
+      <path d={line('neg')} fill="none" stroke={COL.neg} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
       {b.map((p, i) => <circle key={i} cx={x(i)} cy={y(p.total)} r="3" fill={COL.coral}><title>{new Date(p.d0).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en', { month: 'short', day: 'numeric' })}: {p.total}</title></circle>)}
       {b.map((p, i) => i % step === 0 && <text key={'l' + i} x={x(i)} y={H - 6} fontSize="10" textAnchor="middle" fill="#5A6480">{new Date(p.d0).toLocaleDateString('en', { month: 'short', day: 'numeric' })}</text>)}
     </svg>
@@ -54,7 +54,8 @@ export function TopVoices({ posts, n = 5 }: { posts: Post[]; n?: number }) {
   const m = new Map<string, { author: string; count: number; reach: number }>()
   posts.forEach((p) => { const o = m.get(p.author) || { author: p.author, count: 0, reach: 0 }; o.count++; o.reach += p.reach; m.set(p.author, o) })
   const rows = [...m.values()].sort((a, b) => b.reach - a.reach || b.count - a.count).slice(0, n)
-  return <>{rows.length ? rows.map((r) => <div className="row2" key={r.author} style={{ padding: '9px 0', borderBottom: '1px solid var(--line)' }}><span>{r.author}</span><span className="muted">{r.count} · <b style={{ color: 'var(--navy)' }}>{fmt(r.reach)}</b></span></div>) : <p className="muted">—</p>}</>
+  const { t } = useApp()
+  return <>{rows.length ? <><div className="row2 eyebrow" style={{ padding: '4px 0 8px' }}><span>{t('Author')}</span><span>{t('Posts')} · {t('Reach')}</span></div>{rows.map((r) => <div className="row2" key={r.author} style={{ padding: '10px 0', borderTop: '1px solid var(--line)' }}><span>{r.author}</span><span className="muted">{r.count} · <b style={{ color: 'var(--ink)' }}>{fmt(r.reach)}</b></span></div>)}</> : <p className="muted">—</p>}</>
 }
 
 /** Change against the previous period of the same length, as +x% / -x%. */

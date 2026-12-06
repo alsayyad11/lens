@@ -44,7 +44,8 @@ export const PostRow = ({ p }: { p: Post }) => {
     <div className="post" style={{ cursor: 'pointer' }} onClick={() => window.dispatchEvent(new CustomEvent('lens-open-post', { detail: p }))}>
       <div className="pav">{p.author.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</div>
       <div style={{ flex: 1 }}>
-        <div className="meta"><span><b>{p.author}</b> <span className="muted">· {p.source} · {ago(p.ts, lang)}</span></span><span>{p.handled && <span className="tag positive" style={{ marginInlineEnd: 6 }}>✓</span>}{p.urgent && <span className="tag warn" style={{ marginInlineEnd: 6 }}>{t('Urgent')}</span>}<Sent s={p.sentiment} /></span></div>
+        <div className="meta"><b>{p.author}</b><span className="muted">{p.source} · {ago(p.ts, lang)}</span></div>
+        <div className="tags">{p.handled && <span className="tag positive">✓</span>}{p.urgent && <span className="tag warn">{t('Urgent')}</span>}<Sent s={p.sentiment} /></div>
         <p dir="auto">{p.text}</p><small>{p.reach ? `${t('Reach')} ${fmt(p.reach)} · ` : ''}{fmt(p.reactions)} {t('reactions')}</small>
       </div>
     </div>
