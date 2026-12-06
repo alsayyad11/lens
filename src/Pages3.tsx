@@ -56,7 +56,7 @@ export function DayBrief() {
   const { t, lang, profile, posts } = useApp()
   if (profile?.accountType !== 'individual') return null
   const lines = dayBrief(profile, posts, lang === 'ar')
-  return <div className="card" style={{ marginBottom: 18 }}><h2 style={{ marginBottom: 8 }}>{t('Your day in brief')}</h2>{lines.map((l, i) => <p key={i} style={{ margin: '6px 0' }}>{l}</p>)}</div>
+  return <div className="card" style={{ marginBottom: 18 }}><h2 style={{ marginBottom: 12 }}>{t('Your day in brief')}</h2><div className="brief">{lines.map((l, i) => <p key={i} dir="auto">{l}</p>)}</div></div>
 }
 
 export function PlansPage() {
