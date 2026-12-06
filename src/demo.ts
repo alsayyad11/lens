@@ -40,14 +40,14 @@ const NAME: Row[] = [
   [0.2, 'LinkedIn', 'Youssef Ali', 'I asked Hunter a question in the DMs about a mentoring slot four days ago and nobody answered. Not a great first impression.', 'negative', 3100, 42, 'u'],
   [0.4, 'X', 'Laila Hassan', 'Hunter’s thread on roadmaps vs. outcomes finally made it click for me. Thank you.', 'positive', 9200, 380],
   [0.6, 'LinkedIn', 'Omar Fathy', 'Ahmed El Sayyad is speaking at the product meetup next month. Worth the trip to Mansoura.', 'neutral', 7600, 190],
-  [0.8, 'Facebook', 'Sara Nabil', 'بعتّ لأحمد الصياد رسالة عن قالب الـ roadmap ومحدش رد عليا من يومين، وعايزة أعرف هيرد امتى', 'negative', 2400, 31, 'u'],
+  [0.8, 'Facebook', 'Sara Nabil', 'بعتّ لأحمد الصياد رسالة عن قالب خارطة الطريق ومحدش رد عليا من يومين، وعايزة أعرف هيرد امتى', 'negative', 2400, 31, 'u'],
   [1.1, 'LinkedIn', 'Karim Adel', 'Great breakdown by Ahmed El Sayyad of how to prioritize with limited time. Practical and short.', 'positive', 12100, 455],
   [1.4, 'News', 'Mansoura Tech Weekly', 'Mansoura University graduates build an AI social listening project with a decision layer for small teams.', 'neutral', 26000, 140],
   [1.7, 'X', 'Hana Samir', 'Hunter’s case study template helped me prepare for my interviews. Recommend it.', 'positive', 5400, 210],
   [2.0, 'LinkedIn', 'Tarek Mounir', 'Not sure the metrics example in Hunter’s guide fits B2B tools. Can he clarify?', 'negative', 1900, 27, 'u'],
   [2.3, 'Blogs', 'Product Notes Egypt', 'Roundup: five Arabic voices on product management worth following, including Ahmed El Sayyad.', 'positive', 14300, 96],
   [2.6, 'LinkedIn', 'Dina Magdy', 'Attended Hunter’s session on product audits. Clear framework, honest about trade-offs.', 'positive', 6100, 240],
-  [3.0, 'Facebook', 'Mahmoud Reda', 'ورشة الـ discovery اللي قدمها أحمد الصياد كانت ممتازة، المحتوى عملي وسريع', 'positive', 8800, 330],
+  [3.0, 'Facebook', 'Mahmoud Reda', 'ورشة اكتشاف المنتج اللي قدمها أحمد الصياد كانت ممتازة، المحتوى عملي وسريع', 'positive', 8800, 330],
   [3.3, 'X', 'Nour El-Din', 'The registration page for Hunter’s product audit webinar was slow and kept timing out for me.', 'negative', 2100, 35],
   [3.6, 'LinkedIn', 'Rania Fouad', 'Ahmed El Sayyad on LinkedIn: short posts, real examples. One of the few PM accounts I read every time.', 'positive', 11000, 410],
   [4.0, 'Reddit', 'u/pm_in_cairo', 'Anyone followed Ahmed El Sayyad’s product discovery series? Seeing his name a lot lately.', 'neutral', 3400, 58],
@@ -59,7 +59,7 @@ const NAME: Row[] = [
   [6.5, 'LinkedIn', 'Bassem Gaber', 'Ahmed El Sayyad published a guide to product audits. Bookmarked.', 'neutral', 5900, 160],
   [7.3, 'X', 'Heba Lotfy', 'Hunter’s take on AI product discovery is the best one in Arabic so far.', 'positive', 8300, 290],
   [8.0, 'LinkedIn', 'Ali Khalil', 'The refund for my cancelled consultation booking still has not arrived after two weeks. Please look into it.', 'negative', 2600, 38, 'h'],
-  [8.8, 'Facebook', 'Reem Ashraf', 'سؤال: هل أحمد الصياد هيقدم ورشة تانية عن الـ product audit؟', 'neutral', 1500, 22],
+  [8.8, 'Facebook', 'Reem Ashraf', 'سؤال: هل أحمد الصياد هيقدم ورشة تانية عن مراجعة المنتجات؟', 'neutral', 1500, 22],
   [9.5, 'LinkedIn', 'Amr Nasser', 'Ahmed El Sayyad’s roadmap template is simple and it works. Using it with my startup.', 'positive', 6800, 230],
   [10.4, 'X', 'Salma Yehia', 'Hunter replied to my question within an hour. Nice to see.', 'positive', 3900, 120],
   [11.5, 'News', 'Egypt Digital Brief', 'Ahmed El Sayyad named among the Arabic product voices to follow this year.', 'neutral', 21000, 130],
@@ -245,7 +245,7 @@ export async function seedDemo(ws: string) {
   await backend.addMany(ws, 'posts', posts)
 }
 
-const DEMO_VERSION = 'sample-v5'
+const DEMO_VERSION = 'sample-v6'
 const COLLS = ['posts', 'peers', 'alerts', 'pages'] as const
 const readOnce = (ws: string, name: (typeof COLLS)[number]) =>
   new Promise<{ id: string }[]>((res) => { let un: (() => void) | undefined; let got = false; un = backend.subscribe(ws, name, (rows) => { if (got) return; got = true; res(rows as { id: string }[]); if (un) un(); else setTimeout(() => un && un(), 0) }) })

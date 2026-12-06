@@ -85,7 +85,7 @@ export function Overview() {
       <div style={{ padding: 22, borderInlineStart: '1px solid var(--line)' }}><h2>{t('Peer Lens')}</h2><div className="eyebrow" style={{ margin: '14px 0 10px' }}>{t('Share of voice')}</div>{peerVoice.map((v, i) => <Meter key={v.name} label={v.name} value={v.pct} color={['var(--navy)', 'var(--s2)', 'var(--neu)'][i % 3]} />)}</div></div></div>
     <h2 style={{ margin: '26px 0 12px' }}>{t('Do next')}</h2>
     <div className="grid g3">
-      <div className="next"><span className="eyebrow">REPLY</span><h2>{top ? `${t('Reply')} ${top.author}` : '—'}</h2><p className="muted">{top?.text.slice(0, 90)}</p></div>
+      <div className="next"><span className="eyebrow">REPLY</span><h2>{top ? `${t('Reply')} ${top.author}` : '—'}</h2><p className="muted" dir="auto">{top?.text.slice(0, 90)}</p></div>
       <div className="next"><span className="eyebrow">CONTENT IDEA</span><h2>{fieldTop[0] ? `${t('Post about')} ${fieldTop[0].word}` : '—'}</h2><p className="muted">{lang === 'ar' ? 'مجالك يتحدث عن هذا الموضوع الآن.' : 'Your field is talking about this right now.'}</p></div>
       <div className="next"><span className="eyebrow">WATCH</span><h2>{peerVoice[1] ? `${t('Track')} ${peerVoice[1].name}` : '—'}</h2><p className="muted">{lang === 'ar' ? `${all.length} منشور في الفترة.` : `${all.length} posts in this period.`}</p></div>
     </div>
