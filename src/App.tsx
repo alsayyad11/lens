@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { Navigate, NavLink, Route, Routes } from 'react-router-dom'
 import { backend } from './backend'
 import { firebaseConfigured } from './firebase'
@@ -8,11 +9,12 @@ import { Alerts, Ask, FieldLens, NameLens, Overview, PeerLens, Reports } from '.
 import { MentionHost, SettingsPage } from './Pages2'
 import { PlansPage } from './Pages3'
 import Decision from './Decision'
-import { DEMO_EMAIL, loadSampleInto } from './demo'
+import { DEMO_EMAIL, ensureFreshDemo, loadSampleInto } from './demo'
 import { ICONS, Logo } from './ui'
 
 function Layout() {
   const { t, profile, user, wsId, posts } = useApp()
+  useEffect(() => { if (user?.email === DEMO_EMAIL && wsId) ensureFreshDemo(wsId) }, [user?.email, wsId])
   const items: [string, string, string][] = [['/', 'Overview', 'overview'], ['/name', 'Name Lens', 'name'], ['/field', 'Field Lens', 'field'], ['/peer', 'Peer Lens', 'peer'], ['/alerts', 'Alerts', 'alerts'], ['/reports', 'Reports', 'reports'], ['/decision', 'Decision', 'decision'], ['/ask', 'Ask LENS', 'ask']]
   const ini = (s?: string) => (s || '?').split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()
   return (

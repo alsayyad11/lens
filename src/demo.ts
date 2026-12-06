@@ -245,13 +245,38 @@ export async function seedDemo(ws: string) {
   await backend.addMany(ws, 'posts', posts)
 }
 
+const DEMO_VERSION = 'sample-v3'
+const DEMO_MARK = 'lens-demo-data-version'
+const COLLS = ['posts', 'peers', 'alerts', 'pages'] as const
+const readOnce = (ws: string, name: (typeof COLLS)[number]) =>
+  new Promise<{ id: string }[]>((res) => { let un: (() => void) | undefined; let got = false; un = backend.subscribe(ws, name, (rows) => { if (got) return; got = true; res(rows as { id: string }[]); if (un) un(); else setTimeout(() => un && un(), 0) }) })
+
+/** Re-fill the demo workspace when the sample data shipped with this build is newer than what this browser stored. */
+let refreshing: Promise<void> | null = null
+export function ensureFreshDemo(ws: string): Promise<void> {
+  if (!refreshing) refreshing = refreshDemo(ws).finally(() => { refreshing = null })
+  return refreshing
+}
+async function refreshDemo(ws: string) {
+  let mark: string | null = null
+  try { mark = localStorage.getItem(DEMO_MARK) } catch {}
+  if (mark === DEMO_VERSION) return
+  for (const name of COLLS) for (const r of await readOnce(ws, name)) await backend.remove(ws, name, r.id)
+  await seedDemo(ws)
+  try { localStorage.setItem(DEMO_MARK, DEMO_VERSION) } catch {}
+}
+
 /** Sign in to the demo account, creating and filling it the first time. Local (browser-only) mode only. */
 export async function openDemo(): Promise<void> {
+  const ws = 'u_' + DEMO_EMAIL.toLowerCase().replace(/[^a-z0-9]/g, '_')
   try { await backend.signIn(DEMO_EMAIL, DEMO_PASSWORD) } catch {
     // the local store keys data by this id, so the workspace can be filled before the first sign-in
-    await seedDemo('u_' + DEMO_EMAIL.toLowerCase().replace(/[^a-z0-9]/g, '_'))
+    await seedDemo(ws)
+    try { localStorage.setItem(DEMO_MARK, DEMO_VERSION) } catch {}
     await backend.signUp(DEMO_EMAIL, DEMO_PASSWORD)
+    return
   }
+  await ensureFreshDemo(ws)
 }
 
 /** Replace what is in the current (browser-only) workspace with the demo account's data. */
