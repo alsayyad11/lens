@@ -227,7 +227,7 @@ const toPost = (lens: Post['lens'], r: Row | FRow, now: number, peerId?: string)
 /** Fill a workspace with the demo account, peers, alerts, pages and posts. Safe to call once per fresh workspace. */
 export async function seedDemo(ws: string) {
   const now = Date.now()
-  await backend.setProfile(ws, DEMO_PROFILE)
+  await backend.setProfile(ws, { ...DEMO_PROFILE, sampleVersion: DEMO_VERSION })
   await backend.addMany(ws, 'pages', [{ platform: 'LinkedIn', name: 'Ahmed El Sayyad', url: 'https://www.linkedin.com/in/ahmdalsayyad/' }])
   await backend.addMany(ws, 'alerts', ALERTS)
   const peers: Peer[] = []
@@ -245,25 +245,22 @@ export async function seedDemo(ws: string) {
   await backend.addMany(ws, 'posts', posts)
 }
 
-const DEMO_VERSION = 'sample-v4'
-const DEMO_MARK = 'lens-demo-data-version'
+const DEMO_VERSION = 'sample-v5'
 const COLLS = ['posts', 'peers', 'alerts', 'pages'] as const
 const readOnce = (ws: string, name: (typeof COLLS)[number]) =>
   new Promise<{ id: string }[]>((res) => { let un: (() => void) | undefined; let got = false; un = backend.subscribe(ws, name, (rows) => { if (got) return; got = true; res(rows as { id: string }[]); if (un) un(); else setTimeout(() => un && un(), 0) }) })
+const isSample = (profile: any) => Array.isArray(profile?.handles) && profile.handles.includes('ahmdalsayyad')
 
-/** Re-fill the demo workspace when the sample data shipped with this build is newer than what this browser stored. */
+/** Re-fill a workspace that holds the sample data when this build ships newer sample data (the old rows are replaced). */
 let refreshing: Promise<void> | null = null
-export function ensureFreshDemo(ws: string): Promise<void> {
+export function ensureFreshDemo(ws: string, profile: any): Promise<void> {
+  if (!isSample(profile) || profile.sampleVersion === DEMO_VERSION) return Promise.resolve()
   if (!refreshing) refreshing = refreshDemo(ws).finally(() => { refreshing = null })
   return refreshing
 }
 async function refreshDemo(ws: string) {
-  let mark: string | null = null
-  try { mark = localStorage.getItem(DEMO_MARK) } catch {}
-  if (mark === DEMO_VERSION) return
   for (const name of COLLS) for (const r of await readOnce(ws, name)) await backend.remove(ws, name, r.id)
   await seedDemo(ws)
-  try { localStorage.setItem(DEMO_MARK, DEMO_VERSION) } catch {}
 }
 
 /** Sign in to the demo account, creating and filling it the first time. Local (browser-only) mode only. */
@@ -272,11 +269,10 @@ export async function openDemo(): Promise<void> {
   try { await backend.signIn(DEMO_EMAIL, DEMO_PASSWORD) } catch {
     // the local store keys data by this id, so the workspace can be filled before the first sign-in
     await seedDemo(ws)
-    try { localStorage.setItem(DEMO_MARK, DEMO_VERSION) } catch {}
     await backend.signUp(DEMO_EMAIL, DEMO_PASSWORD)
     return
   }
-  await ensureFreshDemo(ws)
+  await ensureFreshDemo(ws, await backend.getProfile(ws))
 }
 
 /** Replace what is in the current (browser-only) workspace with the demo account's data. */
