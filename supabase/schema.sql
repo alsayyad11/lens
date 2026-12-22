@@ -54,3 +54,8 @@ create policy mem_write on public.lens_memberships for all to authenticated
   using (owner = auth.uid()) with check (owner = auth.uid());
 
 alter publication supabase_realtime add table public.lens_docs, public.lens_private, public.lens_profiles;
+
+-- projects created with "Grant API access to new tables automatically" off need explicit grants
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.lens_profiles, public.lens_private, public.lens_docs, public.lens_memberships to authenticated;
+grant execute on function public.lens_role(uuid) to authenticated;
