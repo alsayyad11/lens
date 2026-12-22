@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { backend } from './backend'
 import { draftLocalAI } from './ai'
 import { useApp } from './store'
-import { Field, Sent } from './ui'
+import { Field, Sent, safeUrl } from './ui'
 import { ago, fmt } from './nlp'
 import { llm } from './llm'
 import { toCfg } from './ai'
@@ -43,7 +43,7 @@ export function MentionHost() {
       <div className="head" style={{ marginBottom: 8 }}><div><div className="eyebrow">{p.source} · {ago(p.ts, lang)}</div><h2 style={{ fontSize: 20 }}>{p.author}</h2></div><div className="row"><Sent s={p.sentiment} />{p.urgent && <span className="tag warn">{t('Urgent')}</span>}</div></div>
       <p style={{ fontSize: 16, margin: '8px 0 14px' }} dir="auto">{p.text}</p>
       {p.summary && <p className="muted" style={{ marginBottom: 10 }}>{p.summary}</p>}
-      <div className="muted" style={{ fontSize: 13, marginBottom: 14 }}>{t('Reach')} {fmt(p.reach)} · {fmt(p.reactions)} {t('reactions')}{p.topics?.length ? ' · ' + p.topics.join(', ') : ''}{p.url && <> · <a href={p.url} target="_blank" rel="noreferrer">{t('See the thread')}</a></>}</div>
+      <div className="muted" style={{ fontSize: 13, marginBottom: 14 }}>{t('Reach')} {fmt(p.reach)} · {fmt(p.reactions)} {t('reactions')}{p.topics?.length ? ' · ' + p.topics.join(', ') : ''}{safeUrl(p.url) && <> · <a href={safeUrl(p.url)} target="_blank" rel="noreferrer">{t('See the thread')}</a></>}</div>
       {draft && <textarea value={draft} onChange={(e) => setDraft(e.target.value)} dir="auto" style={{ marginBottom: 12 }} />}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         {canWrite && <button className="btn coral" disabled={busy} onClick={make}>{busy ? '…' : t('Draft a reply')}</button>}
@@ -60,12 +60,12 @@ export function YourPages() {
   const [f, setF] = useState({ platform: 'Facebook' as Source, name: '', url: '' })
   return (
     <div className="card" style={{ marginTop: 18 }}><h2 style={{ marginBottom: 12 }}>{t('Your pages')}</h2>
-      {pages.length > 0 && <table><tbody>{pages.map((p) => <tr key={p.id}><td><b>{p.name}</b></td><td>{p.platform}</td><td><a href={p.url} target="_blank" rel="noreferrer">{p.url}</a></td><td>{canWrite && <button className="btn ghost small" onClick={() => backend.remove(wsId, 'pages', p.id)}>{t('Delete')}</button>}</td></tr>)}</tbody></table>}
+      {pages.length > 0 && <table><tbody>{pages.map((p) => <tr key={p.id}><td><b>{p.name}</b></td><td>{p.platform}</td><td>{safeUrl(p.url) ? <a href={safeUrl(p.url)} target="_blank" rel="noreferrer">{p.url}</a> : <span className="muted">{p.url}</span>}</td><td>{canWrite && <button className="btn ghost small" onClick={() => backend.remove(wsId, 'pages', p.id)}>{t('Delete')}</button>}</td></tr>)}</tbody></table>}
       {canWrite && <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.2fr 2fr auto', gap: 8, marginTop: 14 }}>
         <select value={f.platform} onChange={(e) => setF({ ...f, platform: e.target.value as Source })}>{SOURCES.map((s) => <option key={s}>{s}</option>)}</select>
         <input placeholder={t('Page name')} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
         <input placeholder="https://" value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} />
-        <button className="btn" onClick={async () => { if (!f.name.trim()) return; await backend.add(wsId, 'pages', f); setF({ ...f, name: '', url: '' }) }}>{t('Add')}</button></div>}
+        <button className="btn" onClick={async () => { if (!f.name.trim()) return; await backend.add(wsId, 'pages', { ...f, url: safeUrl(f.url) || '' }); setF({ ...f, name: '', url: '' }) }}>{t('Add')}</button></div>}
     </div>
   )
 }

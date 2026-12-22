@@ -21,7 +21,11 @@ function Layout() {
     <div className="shell">
       <aside className="side"><Logo height={32} />
         <div className="ws"><div className="av">{ini(profile?.orgName)[0]}</div><div><b>{profile?.orgName}</b><small style={{ display: 'block', color: '#9FB0C8' }}>{profile?.accountType === 'company' ? 'Company workspace' : 'Personal workspace'}</small></div></div>
-        {items.map(([to, label, ic]) => <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => 'nav' + (isActive ? ' active' : '')}>{ICONS[ic]}{t(label)}</NavLink>)}
+        {items.filter(([to]) => to === '/').map(([to, label, ic]) => <NavLink key={to} to={to} end className={({ isActive }) => 'nav' + (isActive ? ' active' : '')}>{ICONS[ic]}{t(label)}</NavLink>)}
+        <div className="navgrp">{t('Listen')}</div>
+        {items.filter(([to]) => ['/name', '/field', '/peer'].includes(to)).map(([to, label, ic]) => <NavLink key={to} to={to} className={({ isActive }) => 'nav' + (isActive ? ' active' : '')}>{ICONS[ic]}{t(label)}</NavLink>)}
+        <div className="navgrp">{t('Act')}</div>
+        {items.filter(([to]) => ['/alerts', '/decision', '/reports', '/ask'].includes(to)).map(([to, label, ic]) => <NavLink key={to} to={to} className={({ isActive }) => 'nav' + (isActive ? ' active' : '')}>{ICONS[ic]}{t(label)}</NavLink>)}
         <div className="sp" />
          <NavLink to="/plans" className={({ isActive }) => 'nav' + (isActive ? ' active' : '')}>{ICONS.plans}{t('Plans')}</NavLink>
         <NavLink to="/settings" className={({ isActive }) => 'nav' + (isActive ? ' active' : '')}>{ICONS.settings}{t('Settings')}</NavLink>

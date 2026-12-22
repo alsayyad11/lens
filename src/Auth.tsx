@@ -25,13 +25,14 @@ export function SignUp() {
   const { t, lang, setLang, saveProfile } = useApp()
   const nav = useNavigate()
   const [step, setStep] = useState(0)
-  const [type, setType] = useState<AccountType>('company')
+  const [type, setType] = useState<AccountType | null>(null)
   const [f, setF] = useState({ fullName: '', orgName: '', role: '', email: '', pw: '' })
   const [err, setErr] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const set = (k: string, v: string) => setF((o) => ({ ...o, [k]: v }))
 
   const submit = async () => {
+    if (!type) return
     const e: Record<string, string> = {}
     if (!f.fullName.trim()) e.fullName = t('Full name') + ' ?'
     if (!f.orgName.trim()) e.orgName = (type === 'company' ? t('Company name') : t('Your public name')) + ' ?'
@@ -56,7 +57,7 @@ export function SignUp() {
           <button className={'type' + (type === 'company' ? ' on' : '')} onClick={() => setType('company')}><span className="eyebrow" style={{ color: 'var(--coral)' }}>B2B · {lang === 'ar' ? 'شركة' : 'COMPANY'}</span><h2>{t('A company')}</h2><p>{t('Brands, agencies and teams that protect a reputation and outpace a market.')}</p></button>
           <button className={'type' + (type === 'individual' ? ' on' : '')} onClick={() => setType('individual')}><span className="eyebrow" style={{ color: 'var(--coral)' }}>B2C · {lang === 'ar' ? 'فرد' : 'INDIVIDUAL'}</span><h2>{t('Just me')}</h2><p>{t('Creators, executives, public figures and freelancers who are their own brand.')}</p></button>
         </div>
-        <div><button className="btn coral" onClick={() => setStep(1)}>{t('Continue')} →</button></div>
+        <div><button className="btn coral" disabled={!type} onClick={() => type && setStep(1)}>{t('Continue')} →</button></div>
       </>) : (<>
         <h1>{t('Your details')}</h1><div style={{ height: 20 }} />
         <Field label={t('Full name')} error={err.fullName}><input value={f.fullName} onChange={(e) => set('fullName', e.target.value)} /></Field>
