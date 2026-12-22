@@ -4,4 +4,5 @@ import { HashRouter } from 'react-router-dom'
 import App from './App'
 import { AppProvider } from './store'
 import './styles.css'
+import './ui-v3.css'
 createRoot(document.getElementById('root')!).render(<StrictMode><HashRouter><AppProvider><App /></AppProvider></HashRouter></StrictMode>)

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Bell, Compass, Gem, FileText, LayoutDashboard, MessageSquareText, Settings, Sparkles, TrendingUp, Users } from 'lucide-react'
 import enLogo from './assets/logo-en.svg'
 import enLogoRev from './assets/logo-en-reversed.svg'
@@ -38,11 +38,17 @@ export const Field = ({ label, children, error }: { label: string; children: Rea
   <div className="field"><label>{label}</label>{children}{error && <div className="err" style={{ margin: '2px 0 0' }}>{error}</div>}</div>
 )
 export const Sent = ({ s }: { s: Post['sentiment'] }) => { const { t } = useApp(); return <span className={'tag ' + s}>{t(s[0].toUpperCase() + s.slice(1))}</span> }
+const AV = [['#E4EBFF', '#1D4BFF'], ['#DDF5EE', '#0B6B52'], ['#FFE9E2', '#B5391A'], ['#EDE8FF', '#5B3FD1'], ['#E0F4FF', '#0A6C99'], ['#FFF1D6', '#8A5A00']]
+export const avStyle = (name: string) => { let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0; const [bg, fg] = AV[h % AV.length]; return { background: bg, color: fg } }
+export const PostList = ({ posts, limit = 8 }: { posts: Post[]; limit?: number }) => {
+  const { t } = useApp(); const [n, setN] = useState(limit)
+  return <>{posts.slice(0, n).map((p) => <PostRow key={p.id} p={p} />)}{posts.length > n && <button className="btn ghost showmore" onClick={() => setN(n + limit * 2)}>{t('Show more')} ({posts.length - n})</button>}</>
+}
 export const PostRow = ({ p }: { p: Post }) => {
   const { lang, t } = useApp()
   return (
     <div className="post" style={{ cursor: 'pointer' }} onClick={() => window.dispatchEvent(new CustomEvent('lens-open-post', { detail: p }))}>
-      <div className="pav">{p.author.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</div>
+      <div className="pav" style={avStyle(p.author)}>{p.author.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</div>
       <div style={{ flex: 1 }}>
         <div className="meta"><b>{p.author}</b><span className="muted">{p.source} · {ago(p.ts, lang)}</span></div>
         <div className="tags">{p.handled && <span className="tag positive">✓</span>}{p.urgent && <span className="tag warn">{t('Urgent')}</span>}<Sent s={p.sentiment} /></div>
@@ -75,4 +81,10 @@ const ic = { size: 18, strokeWidth: 1.75 }
 export const ICONS: Record<string, ReactNode> = {
   overview: <LayoutDashboard {...ic} />, name: <MessageSquareText {...ic} />, field: <TrendingUp {...ic} />, peer: <Users {...ic} />,
   alerts: <Bell {...ic} />, reports: <FileText {...ic} />, ask: <Sparkles {...ic} />, settings: <Settings {...ic} />, plans: <Gem {...ic} />, decision: <Compass {...ic} />,
+}
+
+/** Only http(s) links are rendered as hrefs; anything else (javascript:, data:) is dropped. */
+export function safeUrl(u?: string): string | undefined {
+  if (!u) return undefined
+  try { const x = new URL(u.trim()); return x.protocol === 'http:' || x.protocol === 'https:' ? x.href : undefined } catch { return undefined }
 }

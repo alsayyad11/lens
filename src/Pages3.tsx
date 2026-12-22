@@ -59,19 +59,27 @@ export function DayBrief() {
   return <div className="card" style={{ marginBottom: 18 }}><h2 style={{ marginBottom: 12 }}>{t('Your day in brief')}</h2><div className="brief">{lines.map((l, i) => <p key={i} dir="auto">{l}</p>)}</div></div>
 }
 
+const PRICE: Record<string, number> = { basic: 49, pro: 99, business: 249 }
+const TAG: Record<string, string> = { basic: 'For one person or one small brand that wants to know what is said about them.', pro: 'For creators and teams that watch a field, not just a name.', business: 'For teams that have limited hours and money and need to know what to do first.' }
 export function PlansPage() {
-  const { t, profile, saveProfile, canAdmin } = useApp()
+  const { t, profile, peers, saveProfile, canAdmin } = useApp()
   const cur = profile?.plan || 'basic'
   const company = profile?.accountType === 'company'
+  const lim = planOf(cur), used = { peers: peers.length, topics: (profile?.topics || []).length }
+  const row = (label: string, n: number, max: number) => <div key={label}><div className="row2"><span>{t(label)}</span><b>{n} / {max >= 999 ? t('Unlimited') : max}</b></div><div className="meter"><i style={{ width: Math.min(100, max >= 999 ? 8 : (n / max) * 100) + '%' }} /></div></div>
   return (<>
     <div className="head"><div><div className="eyebrow">{t(company ? 'For companies watching a market' : 'For creators and public figures').toUpperCase()}</div><h1>{t('Plans')}</h1></div></div>
-    <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(260px,1fr))', gap: 16 }}>
-      {PLANS.map((p) => <div className={'card plan' + (p.id === cur ? ' current' : '')} key={p.id}>
-        <div className="row2"><h2>{t(planName[p.id])}</h2>{p.id === cur && <span className="tag positive">{t('Your plan')}</span>}</div>
-        <ul className="planlist">{p.features.map((f) => <li key={f}><Check size={16} /> <span>{t(f)}</span></li>)}</ul>
-        {p.id !== cur && canAdmin && <button className={'btn' + (PLAN_ORDER.indexOf(p.id) > PLAN_ORDER.indexOf(cur) ? ' coral' : ' ghost')} onClick={() => saveProfile({ plan: p.id })}>{PLAN_ORDER.indexOf(p.id) > PLAN_ORDER.indexOf(cur) ? t('Upgrade') : t('Switch')}</button>}
-      </div>)}
+    <div className="plans">
+      {PLANS.map((p) => { const isCur = p.id === cur, up = PLAN_ORDER.indexOf(p.id) > PLAN_ORDER.indexOf(cur)
+        return <div className={'card plan' + (isCur ? ' current' : '') + (p.id === 'pro' ? ' pop' : '')} key={p.id}>
+          <div className="planhead"><h2>{t(planName[p.id])}</h2>{isCur ? <span className="tag positive">{t('Your plan')}</span> : p.id === 'pro' ? <span className="tag blue">{t('Most popular')}</span> : p.id === 'business' ? <span className="tag blue">{t('The decision layer')}</span> : null}</div>
+          <p className="muted plantag">{t(TAG[p.id])}</p>
+          <div className="price"><b>${PRICE[p.id]}</b><span>{t('per month')}</span></div>
+          <ul className="planlist">{p.features.map((f) => <li key={f}><Check size={16} /> <span>{t(f)}</span></li>)}</ul>
+          {isCur ? <button className="btn ghost" disabled>{t('Current plan')}</button> : canAdmin && <button className={'btn' + (up ? ' coral' : ' ghost')} onClick={() => saveProfile({ plan: p.id })}>{up ? t('Upgrade') : t('Switch')}</button>}
+        </div> })}
     </div>
-    <p className="muted" style={{ marginTop: 16 }}>{t('Billing is not connected yet, so changing plan is instant and free.')} {planOf(cur).peers < 999 && `${t('Your plan allows')} ${planOf(cur).peers} ${t('rivals and')} ${planOf(cur).topics} ${t('topics.')}`}</p>
+    <div className="card usage"><h2>{t('Your usage')}</h2><div className="usagegrid">{row('Rivals', used.peers, lim.peers)}{row('Topics', used.topics, lim.topics)}</div></div>
+    <p className="muted" style={{ marginTop: 16 }}>{t('Billing is not connected yet, so changing plan is instant and free.')}</p>
   </>)
 }
