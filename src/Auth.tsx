@@ -6,7 +6,7 @@ import { Field, GridPattern, Logo, TwoWeight } from './ui'
 import { openDemo } from './demo'
 import type { AccountType } from './types'
 
-const msg = (e: any, t: (s: string) => string) => e?.code === 'auth/email-already-in-use' ? t('This email already has an account.') : e?.code === 'auth/weak-password' ? t('Password must be at least 6 characters.') : e?.code === 'auth/invalid-email' ? 'Invalid email.' : t('Wrong email or password. Try again.')
+const msg = (e: any, t: (s: string) => string) => e?.code === 'auth/confirm-email' ? t('Check your email to confirm your account, then sign in.') : e?.code === 'auth/email-already-in-use' ? t('This email already has an account.') : e?.code === 'auth/weak-password' ? t('Password must be at least 6 characters.') : e?.code === 'auth/invalid-email' ? 'Invalid email.' : t('Wrong email or password. Try again.')
 
 function Art() {
   const { t } = useApp()
@@ -76,7 +76,7 @@ export function SignIn() {
   const { t, lang, setLang } = useApp()
   const nav = useNavigate()
   const [email, setEmail] = useState(''), [pw, setPw] = useState(''), [err, setErr] = useState(''), [busy, setBusy] = useState(false)
-  const go = async () => { setBusy(true); setErr(''); try { await backend.signIn(email.trim(), pw); nav('/') } catch { setErr(t('Wrong email or password. Try again.')) } finally { setBusy(false) } }
+  const go = async () => { setBusy(true); setErr(''); try { await backend.signIn(email.trim(), pw); nav('/overview') } catch { setErr(t('Wrong email or password. Try again.')) } finally { setBusy(false) } }
   return (
     <Shell>
       <div className="topline"><span><Link to="/signup">{t('Create account')}</Link></span>&nbsp;&nbsp;<button className="pill" onClick={() => setLang(lang === 'en' ? 'ar' : 'en')}>{lang === 'en' ? 'العربية' : 'English'}</button></div>
@@ -84,8 +84,10 @@ export function SignIn() {
       <Field label={t('Email')}><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
       <Field label={t('Password')}><input type="password" value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && go()} /></Field>
       {err && <div className="err">{err}</div>}
+      {err && <p className="noacct">{t("You don't have an account yet? Let's create one.")} <Link to="/signup">{t('Create account')} →</Link></p>}
       <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}><button className="btn coral" disabled={busy} onClick={go}>{t('Sign in')} →</button><Link to="/reset">{t('Forgot password?')}</Link></div>
-      {backend.mode === 'local' && <div style={{ marginTop: 26, paddingTop: 20, borderTop: '1px solid var(--line)' }}><p className="muted" style={{ marginBottom: 10 }}>{t('Just looking? Open a workspace that is already filled with sample data.')}</p><button className="btn ghost" disabled={busy} onClick={async () => { setBusy(true); try { await openDemo(); nav('/') } finally { setBusy(false) } }}>{t('Open the demo workspace')} →</button></div>}
+      {!err && <p className="muted" style={{ marginTop: 22, fontSize: 14 }}>{t("Don't have an account?")} <Link to="/signup">{t("Let's create one")}</Link></p>}
+      {backend.mode === 'local' && <div style={{ marginTop: 26, paddingTop: 20, borderTop: '1px solid var(--line)' }}><p className="muted" style={{ marginBottom: 10 }}>{t('Just looking? Open a workspace that is already filled with sample data.')}</p><button className="btn ghost" disabled={busy} onClick={async () => { setBusy(true); try { await openDemo(); nav('/overview') } finally { setBusy(false) } }}>{t('Open the demo workspace')} →</button></div>}
     </Shell>
   )
 }

@@ -22,7 +22,7 @@ export default function Setup() {
   const indiv = profile?.accountType === 'individual'
   const add = (list: string[], set: (l: string[]) => void) => { const v = draft.trim(); if (v && !list.includes(v)) set([...list, v]); setDraft('') }
   const addPeer = async () => { if (!wsId || !peerName.trim() || peers.length >= planOf(profile?.plan).peers) return; await backend.add(wsId, 'peers', { name: peerName.trim(), links }); setPeerName(''); setLinks({}) }
-  const finish = async () => { await saveProfile({ handles, topics, setupDone: true }); nav('/') }
+  const finish = async () => { await saveProfile({ handles, topics, setupDone: true }); nav('/overview') }
   const next = async () => { if (step === 0) await saveProfile({ handles }); if (step === 1) await saveProfile({ topics }); setStep(step + 1); setDraft('') }
   const titles = [t('Set up Name Lens'), t('Set up Field Lens'), t('Set up Peer Lens')]
   return (

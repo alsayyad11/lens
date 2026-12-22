@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { Navigate, NavLink, Route, Routes } from 'react-router-dom'
 import { backend } from './backend'
 import { firebaseConfigured } from './firebase'
+import { supabaseConfigured } from './supabase'
 import { useApp } from './store'
 import { SignIn, SignUp, Reset, Verify } from './Auth'
 import Setup from './Setup'
@@ -15,13 +16,13 @@ import { ICONS, Logo } from './ui'
 function Layout() {
   const { t, profile, user, wsId, posts } = useApp()
   useEffect(() => { if (wsId && profile) ensureFreshDemo(wsId, profile) }, [wsId, profile])
-  const items: [string, string, string][] = [['/', 'Overview', 'overview'], ['/name', 'Name Lens', 'name'], ['/field', 'Field Lens', 'field'], ['/peer', 'Peer Lens', 'peer'], ['/alerts', 'Alerts', 'alerts'], ['/reports', 'Reports', 'reports'], ['/decision', 'Decision', 'decision'], ['/ask', 'Ask LENS', 'ask']]
+  const items: [string, string, string][] = [['/overview', 'Overview', 'overview'], ['/name', 'Name Lens', 'name'], ['/field', 'Field Lens', 'field'], ['/peer', 'Peer Lens', 'peer'], ['/alerts', 'Alerts', 'alerts'], ['/reports', 'Reports', 'reports'], ['/decision', 'Decision', 'decision'], ['/ask', 'Ask LENS', 'ask']]
   const ini = (s?: string) => (s || '?').split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()
   return (
     <div className="shell">
       <aside className="side"><Logo height={32} />
         <div className="ws"><div className="av">{ini(profile?.orgName)[0]}</div><div><b>{profile?.orgName}</b><small style={{ display: 'block', color: '#9FB0C8' }}>{profile?.accountType === 'company' ? 'Company workspace' : 'Personal workspace'}</small></div></div>
-        {items.filter(([to]) => to === '/').map(([to, label, ic]) => <NavLink key={to} to={to} end className={({ isActive }) => 'nav' + (isActive ? ' active' : '')}>{ICONS[ic]}{t(label)}</NavLink>)}
+        {items.filter(([to]) => to === '/overview').map(([to, label, ic]) => <NavLink key={to} to={to} end className={({ isActive }) => 'nav' + (isActive ? ' active' : '')}>{ICONS[ic]}{t(label)}</NavLink>)}
         <div className="navgrp">{t('Listen')}</div>
         {items.filter(([to]) => ['/name', '/field', '/peer'].includes(to)).map(([to, label, ic]) => <NavLink key={to} to={to} className={({ isActive }) => 'nav' + (isActive ? ' active' : '')}>{ICONS[ic]}{t(label)}</NavLink>)}
         <div className="navgrp">{t('Act')}</div>
@@ -34,8 +35,8 @@ function Layout() {
       <a className="skip" href="#content">{t('Skip to content')}</a>
       <main className="main" id="content">
         {user?.email === DEMO_EMAIL && <div className="banner noprint">{t('Demo workspace: every post, name and number here is sample data written for the demo.')}</div>}
-        {!firebaseConfigured && user?.email !== DEMO_EMAIL && <div className="banner noprint">Demo mode: data is stored in this browser only. Add the Firebase keys to .env to use the cloud. <button className="btn small" style={{ marginInlineStart: 10 }} onClick={async () => { if (confirm(t('Replace this workspace with the sample data of Ahmed El Sayyad?'))) { await loadSampleInto(wsId, posts.map((p) => p.id)); location.hash = '#/' } }}>{t('Load the sample workspace')}</button></div>}
-        <Routes><Route path="/" element={<Overview />} /><Route path="/name" element={<NameLens />} /><Route path="/field" element={<FieldLens />} /><Route path="/peer" element={<PeerLens />} /><Route path="/alerts" element={<Alerts />} /><Route path="/reports" element={<Reports />} /><Route path="/decision" element={<Decision />} /><Route path="/ask" element={<Ask />} /><Route path="/plans" element={<PlansPage />} /><Route path="/settings" element={<SettingsPage />} /><Route path="*" element={<NotFound />} /></Routes>
+        {!firebaseConfigured && !supabaseConfigured && user?.email !== DEMO_EMAIL && <div className="banner noprint">Demo mode: data is stored in this browser only. Add the Firebase keys to .env to use the cloud. <button className="btn small" style={{ marginInlineStart: 10 }} onClick={async () => { if (confirm(t('Replace this workspace with the sample data of Ahmed El Sayyad?'))) { await loadSampleInto(wsId, posts.map((p) => p.id)); location.hash = '#/' } }}>{t('Load the sample workspace')}</button></div>}
+        <Routes><Route path="/" element={<Navigate to="/overview" replace />} /><Route path="/overview" element={<Overview />} /><Route path="/name" element={<NameLens />} /><Route path="/field" element={<FieldLens />} /><Route path="/peer" element={<PeerLens />} /><Route path="/alerts" element={<Alerts />} /><Route path="/reports" element={<Reports />} /><Route path="/decision" element={<Decision />} /><Route path="/ask" element={<Ask />} /><Route path="/plans" element={<PlansPage />} /><Route path="/settings" element={<SettingsPage />} /><Route path="*" element={<NotFound />} /></Routes>
       </main>
       <MentionHost />
     </div>
@@ -45,7 +46,7 @@ function Layout() {
 export default function App() {
   const { user, ready, profile } = useApp()
   if (!ready) return <div className="boot"><Logo mark light={false} height={56} /></div>
-  if (!user) return <Routes><Route path="/signup" element={<SignUp />} /><Route path="/reset" element={<Reset />} /><Route path="*" element={<SignIn />} /></Routes>
+  if (!user) return <Routes><Route path="/login" element={<SignIn />} /><Route path="/signin" element={<Navigate to="/login" replace />} /><Route path="/signup" element={<SignUp />} /><Route path="/reset" element={<Reset />} /><Route path="*" element={<Navigate to="/login" replace />} /></Routes>
   if (backend.mode === 'firebase' && !user.emailVerified) return <Verify />
   if (!profile) return <div className="boot"><Logo mark light={false} height={56} /></div>
   if (!profile.setupDone) return <Routes><Route path="/setup" element={<Setup />} /><Route path="*" element={<Navigate to="/setup" />} /></Routes>
@@ -54,5 +55,5 @@ export default function App() {
 
 function NotFound() {
   const { t } = useApp()
-  return <div className="nf"><Logo mark light={false} height={48} /><h1>404</h1><p>{t('This page does not exist. Go back to the overview to keep listening.')}</p><a className="btn coral" href="#/">{t('Back to overview')}</a></div>
+  return <div className="nf"><Logo mark light={false} height={48} /><h1>404</h1><p>{t('This page does not exist. Go back to the overview to keep listening.')}</p><a className="btn coral" href="/overview">{t('Back to overview')}</a></div>
 }

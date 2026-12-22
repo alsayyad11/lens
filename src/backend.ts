@@ -1,6 +1,7 @@
 // One data layer. Firebase Auth + Firestore + Cloud Functions when configured,
 // otherwise a browser-only demo store so the app still runs without keys.
 import { app, firebaseConfigured } from './firebase'
+import { sb, supabaseConfigured } from './supabase'
 import {
   getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWithEmailAndPassword,
   signOut as fbSignOut, sendPasswordResetEmail, sendEmailVerification, type User,
@@ -50,6 +51,75 @@ function firebaseBackend() {
   }
 }
 
+// ---------- Supabase implementation ----------
+function supabaseBackend() {
+  const c = sb!
+  const toUser = (u: any): AuthUser | null => (u ? { uid: u.id, email: u.email || '', emailVerified: true } : null)
+  const err = (code: string) => Object.assign(new Error(code), { code })
+  const authErr = (e: any) => {
+    const m = `${e?.code || ''} ${e?.message || ''}`.toLowerCase()
+    if (m.includes('already') && (m.includes('registered') || m.includes('exists'))) return err('auth/email-already-in-use')
+    if (m.includes('weak') || m.includes('at least')) return err('auth/weak-password')
+    if (m.includes('invalid') && m.includes('email')) return err('auth/invalid-email')
+    return err('auth/invalid-credential')
+  }
+  const bus = new Set<() => void>(); const ping = () => bus.forEach((f) => f())
+  const watch = (table: string, ws: string, load: () => void): Unsub => {
+    let t: any; const run = () => { clearTimeout(t); t = setTimeout(load, 120) }
+    load(); bus.add(run)
+    const ch = c.channel(`${table}-${ws}-${Math.random().toString(36).slice(2)}`).on('postgres_changes', { event: '*', schema: 'public', table, filter: `ws=eq.${ws}` }, run).subscribe()
+    return () => { clearTimeout(t); bus.delete(run); c.removeChannel(ch) }
+  }
+  return {
+    mode: 'supabase' as const,
+    onAuth: (cb: (u: AuthUser | null) => void): Unsub => { const { data } = c.auth.onAuthStateChange((_e, s) => cb(toUser(s?.user))); return () => data.subscription.unsubscribe() },
+    signUp: async (email: string, pw: string) => {
+      const { data, error } = await c.auth.signUp({ email, password: pw })
+      if (error) throw authErr(error)
+      if (!data.session) throw err('auth/confirm-email')
+    },
+    signIn: async (email: string, pw: string) => { const { error } = await c.auth.signInWithPassword({ email, password: pw }); if (error) throw authErr(error) },
+    signOut: async () => { await c.auth.signOut() },
+    resetPassword: async (email: string) => { await c.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/login' }) },
+    sendVerification: async () => {},
+    refreshUser: async (): Promise<AuthUser | null> => toUser((await c.auth.getUser()).data.user),
+    getMembership: async (email: string): Promise<Membership | null> => {
+      const { data } = await c.from('lens_memberships').select('owner,role,name').eq('email', lc(email)).maybeSingle()
+      return data ? { ownerUid: data.owner, role: data.role, name: data.name || '' } : null
+    },
+    getProfile: async (ws: string) => (await c.from('lens_profiles').select('data').eq('ws', ws).maybeSingle()).data?.data ?? null,
+    setProfile: async (ws: string, data: object) => {
+      const old = (await c.from('lens_profiles').select('data').eq('ws', ws).maybeSingle()).data?.data || {}
+      const { error } = await c.from('lens_profiles').upsert({ ws, data: { ...old, ...data } }); if (error) throw error
+    },
+    getPrivate: async (ws: string, name: string) => (await c.from('lens_private').select('data').eq('ws', ws).eq('name', name).maybeSingle()).data?.data ?? null,
+    setPrivate: async (ws: string, name: string, data: object) => {
+      const old = (await c.from('lens_private').select('data').eq('ws', ws).eq('name', name).maybeSingle()).data?.data || {}
+      const { error } = await c.from('lens_private').upsert({ ws, name, data: { ...old, ...data } }); if (error) throw error; ping()
+    },
+    subscribePrivate: (ws: string, name: string, cb: (d: any) => void): Unsub =>
+      watch('lens_private', ws, async () => { const { data } = await c.from('lens_private').select('data').eq('ws', ws).eq('name', name).maybeSingle(); cb(data?.data ?? null) }),
+    subscribe: (ws: string, name: CollName, cb: (rows: any[]) => void): Unsub =>
+      watch('lens_docs', ws, async () => {
+        const { data, error } = await c.from('lens_docs').select('id,data').eq('ws', ws).eq('coll', name).order('created_at').limit(5000)
+        cb(error ? [] : (data || []).map((r: any) => ({ id: r.id, ...r.data })))
+      }),
+    add: async (ws: string, name: CollName, data: object) => { const { error } = await c.from('lens_docs').insert({ ws, coll: name, data }); if (error) throw error; ping() },
+    addMany: async (ws: string, name: CollName, rows: object[]) => {
+      for (let i = 0; i < rows.length; i += 500) { const { error } = await c.from('lens_docs').insert(rows.slice(i, i + 500).map((data) => ({ ws, coll: name, data }))); if (error) throw error }
+      ping()
+    },
+    update: async (ws: string, name: CollName, id: string, data: object) => {
+      const old = (await c.from('lens_docs').select('data').eq('id', id).eq('ws', ws).maybeSingle()).data?.data || {}
+      const { error } = await c.from('lens_docs').update({ data: { ...old, ...data } }).eq('id', id).eq('ws', ws); if (error) throw error; ping()
+    },
+    remove: async (ws: string, name: CollName, id: string) => { const { error } = await c.from('lens_docs').delete().eq('id', id).eq('ws', ws); if (error) throw error; ping() },
+    setMembership: async (email: string, m: Membership) => { const { error } = await c.from('lens_memberships').upsert({ email: lc(email), owner: m.ownerUid, role: m.role, name: m.name }); if (error) throw error },
+    removeMembership: async (email: string) => { await c.from('lens_memberships').delete().eq('email', lc(email)) },
+    call: async <T = any>(_name: string, _data: object): Promise<T> => { throw err('local-mode') },
+  }
+}
+
 // ---------- Local demo implementation (localStorage) ----------
 function localBackend() {
   const KEY = 'lens-demo-v2'
@@ -95,4 +165,4 @@ function localBackend() {
   }
 }
 
-export const backend = firebaseConfigured ? firebaseBackend() : localBackend()
+export const backend = supabaseConfigured ? supabaseBackend() : firebaseConfigured ? firebaseBackend() : localBackend()

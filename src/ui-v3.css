@@ -186,3 +186,5 @@ tbody tr:last-child td{border-bottom:0}
 [data-theme=dark] .tag.blue{background:rgba(122,155,255,.2);color:#B7C9FF}
 [data-theme=dark] .plan.pop{box-shadow:0 0 0 1px var(--accent)}
 .planlist{align-content:start}
+
+.noacct{margin:2px 0 16px;font-size:14px;color:var(--muted,#5b6b86)}.noacct a{font-weight:600;margin-inline-start:6px}
