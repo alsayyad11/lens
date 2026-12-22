@@ -14,14 +14,14 @@ import { DEMO_EMAIL, ensureFreshDemo, loadSampleInto } from './demo'
 import { ICONS, Logo } from './ui'
 
 function Layout() {
-  const { t, profile, user, wsId, posts } = useApp()
+  const { t, profile, user, wsId, posts, theme } = useApp()
   useEffect(() => { if (wsId && profile) ensureFreshDemo(wsId, profile) }, [wsId, profile])
   const items: [string, string, string][] = [['/overview', 'Overview', 'overview'], ['/name', 'Name Lens', 'name'], ['/field', 'Field Lens', 'field'], ['/peer', 'Peer Lens', 'peer'], ['/alerts', 'Alerts', 'alerts'], ['/reports', 'Reports', 'reports'], ['/decision', 'Decision', 'decision'], ['/ask', 'Ask LENS', 'ask']]
   const ini = (s?: string) => (s || '?').split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()
   return (
     <div className="shell">
-      <aside className="side"><Logo height={32} />
-        <div className="ws"><div className="av">{ini(profile?.orgName)[0]}</div><div><b>{profile?.orgName}</b><small style={{ display: 'block', color: '#9FB0C8' }}>{profile?.accountType === 'company' ? 'Company workspace' : 'Personal workspace'}</small></div></div>
+      <aside className="side"><Logo light={theme === 'dark'} height={32} />
+        <div className="ws"><div className="av">{ini(profile?.orgName)[0]}</div><div><b>{profile?.orgName}</b><small>{profile?.accountType === 'company' ? 'Company workspace' : 'Personal workspace'}</small></div></div>
         {items.filter(([to]) => to === '/overview').map(([to, label, ic]) => <NavLink key={to} to={to} end className={({ isActive }) => 'nav' + (isActive ? ' active' : '')}>{ICONS[ic]}{t(label)}</NavLink>)}
         <div className="navgrp">{t('Listen')}</div>
         {items.filter(([to]) => ['/name', '/field', '/peer'].includes(to)).map(([to, label, ic]) => <NavLink key={to} to={to} className={({ isActive }) => 'nav' + (isActive ? ' active' : '')}>{ICONS[ic]}{t(label)}</NavLink>)}

@@ -52,11 +52,12 @@ export function GrowthActions() {
 }
 
 /** For creators and public figures who have no time: the day in four lines. */
-export function DayBrief() {
+export function DayBrief({ bare }: { bare?: boolean } = {}) {
   const { t, lang, profile, posts } = useApp()
   if (profile?.accountType !== 'individual') return null
   const lines = dayBrief(profile, posts, lang === 'ar')
-  return <div className="card" style={{ marginBottom: 18 }}><h2 style={{ marginBottom: 12 }}>{t('Your day in brief')}</h2><div className="brief">{lines.map((l, i) => <p key={i} dir="auto">{l}</p>)}</div></div>
+  const body = <div className="brief">{lines.map((l, i) => <p key={i} dir="auto">{l}</p>)}</div>
+  return bare ? body : <div className="card" style={{ marginBottom: 18 }}><h2 style={{ marginBottom: 12 }}>{t('Your day in brief')}</h2>{body}</div>
 }
 
 const PRICE: Record<string, number> = { basic: 49, pro: 99, business: 249 }

@@ -47,7 +47,7 @@ export const PostList = ({ posts, limit = 8 }: { posts: Post[]; limit?: number }
 export const PostRow = ({ p }: { p: Post }) => {
   const { lang, t } = useApp()
   return (
-    <div className="post" style={{ cursor: 'pointer' }} onClick={() => window.dispatchEvent(new CustomEvent('lens-open-post', { detail: p }))}>
+    <div className={'post s-' + p.sentiment} onClick={() => window.dispatchEvent(new CustomEvent('lens-open-post', { detail: p }))}>
       <div className="pav" style={avStyle(p.author)}>{p.author.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</div>
       <div style={{ flex: 1 }}>
         <div className="meta"><b>{p.author}</b><span className="muted">{p.source} · {ago(p.ts, lang)}</span></div>

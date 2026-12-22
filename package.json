@@ -14,6 +14,8 @@
     "test:all": "npm run typecheck && npm test && npm --prefix functions test"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
     "@supabase/supabase-js": "^2.121.0",
     "firebase": "^11.0.0",
     "html2canvas": "^1.4.1",

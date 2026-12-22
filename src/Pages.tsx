@@ -63,33 +63,49 @@ export function Overview() {
   const bySrc = SOURCES.map((s) => ({ s, n: allIn.filter((p) => p.source === s).length })).filter((x) => x.n).sort((a, b) => b.n - a.n)
   const hour = new Date().getHours()
   const greet = lang === 'ar' ? (hour < 12 ? 'صباح الخير' : 'مساء الخير') : hour < 12 ? 'Good morning' : 'Good afternoon'
-  if (!posts.length) return <><Head eyebrow={new Date().toDateString().toUpperCase()} title={`${greet}, ${profile?.fullName.split(' ')[0] || ''}.`} /><div className="card"><Empty /><SeedButtons /><div style={{ display: 'flex', justifyContent: 'center', marginTop: 12 }}><CollectButton /></div></div></>
+  if (!posts.length) return <><Head eyebrow={new Date().toDateString()} title={`${greet}, ${profile?.fullName.split(' ')[0] || ''}.`} /><div className="card"><Empty /><SeedButtons /><div style={{ display: 'flex', justifyContent: 'center', marginTop: 12 }}><CollectButton /></div></div></>
+  const rest = queue.filter((q) => q.id !== top?.id).slice(0, 3)
+  const moves: { k: string; h: string; p: string; act?: () => void; label: string }[] = [
+    ...rest.map((q) => ({ k: q.id, h: `${t('Reply')} ${q.author}`, p: q.text, label: t('Draft a reply'), act: () => window.dispatchEvent(new CustomEvent('lens-open-post', { detail: q })) })),
+    ...(fieldTop[0] ? [{ k: 'idea', h: `${t('Post about')} ${fieldTop[0].word}`, p: lang === 'ar' ? 'مجالك يتحدث عن هذا الموضوع الآن.' : 'Your field is talking about this right now.', label: t('Field Lens') }] : []),
+    ...(peerVoice[1] ? [{ k: 'watch', h: `${t('Track')} ${peerVoice[1].name}`, p: lang === 'ar' ? `${all.length} منشور في الفترة.` : `${all.length} posts in this period.`, label: t('Peer Lens') }] : []),
+  ].slice(0, 4)
+  const dateLabel = new Date().toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { weekday: 'long', month: 'long', day: 'numeric' })
   return (<>
-    <Head eyebrow={`${new Date().toDateString().toUpperCase()} · ${t('What matters today')}`} title={`${greet}, ${profile?.fullName.split(' ')[0] || ''}.`}><RangePills r={r} set={setR} /><CollectButton />{canWrite && <button className="btn" onClick={() => setAdd(true)}>{t('Add a post')}</button>}</Head>
-    <DayBrief />
-    <div className="hero"><GridPattern seed={21} n={30} /><div><div className="eyebrow">{t('What matters today')}</div>
-      <h2>{top ? (lang === 'ar' ? `أعلى إشارة سلبية: ${top.author} على ${top.source} بوصول ${fmt(top.reach)}. ردّ قبل أن تنتشر.` : `The top negative mention is from ${top.author} on ${top.source} (reach ${fmt(top.reach)}). Reply before it spreads.`) : lang === 'ar' ? 'لا إشارات سلبية في هذه الفترة. حافظ على الزخم.' : 'No negative mentions in this period. Keep the momentum.'}</h2>{top && <div style={{ display: 'flex', gap: 10 }}><button className="btn coral" onClick={() => window.dispatchEvent(new CustomEvent('lens-open-post', { detail: top }))}>{t('Draft a reply')}</button>{safeUrl(top.url) && <a className="btn ghost" style={{ color: '#fff', borderColor: 'rgba(255,255,255,.5)', textDecoration: 'none' }} href={safeUrl(top.url)} target="_blank" rel="noreferrer">{t('See the thread')}</a>}</div>}</div>
-      <div className="kpi"><div><div className="eyebrow">{t('Urgent')}</div><b>{urgent.length}</b></div><div><div className="eyebrow">{t('Needs a reply')}</div><b>{queue.length}</b></div><div><div className="eyebrow">{t('Negative')}</div><b>{st.neg}%</b></div></div></div>
-    <h2 style={{ margin: '4px 0 12px' }}>{t('Do next')}</h2>
-    <div className="grid g3" style={{ marginBottom: 22 }}>
-      <div className="next"><span className="eyebrow">REPLY</span><h2>{top ? `${t('Reply')} ${top.author}` : '—'}</h2><p className="muted" dir="auto">{top?.text.slice(0, 90)}</p></div>
-      <div className="next"><span className="eyebrow">CONTENT IDEA</span><h2>{fieldTop[0] ? `${t('Post about')} ${fieldTop[0].word}` : '—'}</h2><p className="muted">{lang === 'ar' ? 'مجالك يتحدث عن هذا الموضوع الآن.' : 'Your field is talking about this right now.'}</p></div>
-      <div className="next"><span className="eyebrow">WATCH</span><h2>{peerVoice[1] ? `${t('Track')} ${peerVoice[1].name}` : '—'}</h2><p className="muted">{lang === 'ar' ? `${all.length} منشور في الفترة.` : `${all.length} posts in this period.`}</p></div>
+    <Head eyebrow={dateLabel} title={`${greet}, ${profile?.fullName.split(' ')[0] || ''}.`}><RangePills r={r} set={setR} /><CollectButton />{canWrite && <button className="btn" onClick={() => setAdd(true)}>{t('Add a post')}</button>}</Head>
+    <div className="card focus">
+      <div className="focus-main">
+        <span className="eyebrow">{t('What matters today')}</span>
+        {top ? <>
+          <h2>{lang === 'ar' ? `${top.author} على ${top.source} يحتاج ردًا الآن.` : `${top.author} on ${top.source} needs a reply.`}</h2>
+          <p className="quote" dir="auto">{top.text}</p>
+          <span className="meta">{lang === 'ar' ? `وصول ${fmt(top.reach)} · ردّ قبل أن تنتشر.` : `Reach ${fmt(top.reach)}. Reply before it spreads.`}</span>
+          <div className="actions"><button className="btn coral" onClick={() => window.dispatchEvent(new CustomEvent('lens-open-post', { detail: top }))}>{t('Draft a reply')}</button>{safeUrl(top.url) && <a className="btn ghost" href={safeUrl(top.url)} target="_blank" rel="noreferrer">{t('See the thread')}</a>}</div>
+        </> : <><h2>{lang === 'ar' ? 'لا إشارات سلبية في هذه الفترة.' : 'No negative mentions in this period.'}</h2><span className="meta">{lang === 'ar' ? 'حافظ على الزخم.' : 'Keep the momentum going.'}</span></>}
+      </div>
+      <div className="focus-side">
+        <div className={urgent.length ? 'hot' : ''}><b>{urgent.length}</b><span>{t('Urgent')}</span></div>
+        <div><b>{queue.length}</b><span>{t('Needs a reply')}</span></div>
+        <div><b>{st.neg}%</b><span>{t('Negative')}</span></div>
+      </div>
     </div>
-    <div className="grid g4 stats" style={{ margin: '0 0 20px' }}>
-      {[{ k: 'Mentions', v: String(st.total), d: <Delta cur={st.total} prev={prevSt.total} /> }, { k: 'Reach', v: fmt(st.reach), d: <Delta cur={st.reach} prev={prevSt.reach} /> }, { k: 'Positive', v: st.pos + '%', d: <Delta cur={st.pos} prev={prevSt.pos} /> }, { k: 'Negative', v: st.neg + '%', d: <Delta cur={st.neg} prev={prevSt.neg} goodWhenUp={false} /> }].map((c) => <div className="card" key={c.k}><div className="eyebrow">{t(c.k)}</div><span className="big">{c.v}</span><br />{c.d}</div>)}</div>
-    <div className="grid g2" style={{ marginBottom: 18 }}>
-      <div className="card"><div className="head" style={{ marginBottom: 6 }}><h2>{t('Trend')}</h2><span className="eyebrow">{t('Mentions')} · <span style={{ color: 'var(--err)' }}>{t('Negative')}</span></span></div><TrendChart posts={name} days={r === 1 ? 7 : Math.min(r, 30)} /></div>
+    <div className="grid g21" style={{ marginBottom: 20 }}>
+      <div className="card queue"><h2>{t('Do next')}</h2>{moves.length ? moves.map((m, i) => <div className="qrow" key={m.k}><span className="qn">{i + 1}</span><div style={{ minWidth: 0 }}><h3>{m.h}</h3><p dir="auto">{m.p}</p></div>{m.act ? <button className="btn ghost small" onClick={m.act}>{m.label}</button> : <span className="tag">{m.label}</span>}</div>) : <p className="muted" style={{ padding: '0 20px 18px' }}>{t('Nothing urgent.')}</p>}</div>
+      {profile?.accountType === 'individual' ? <div className="card"><h2 style={{ marginBottom: 6 }}>{t('Your day in brief')}</h2><DayBrief bare /></div> : <div className="card"><h2 style={{ marginBottom: 12 }}>{t('By source')}</h2>{bySrc.length ? bySrc.slice(0, 5).map((x) => <Meter key={x.s} label={`${x.s} · ${x.n}`} value={Math.round((x.n / (allIn.length || 1)) * 100)} />) : <p className="muted">—</p>}</div>}
+    </div>
+    <div className="grid g4 stats">
+      {[{ k: 'Mentions', v: String(st.total), d: <Delta cur={st.total} prev={prevSt.total} /> }, { k: 'Reach', v: fmt(st.reach), d: <Delta cur={st.reach} prev={prevSt.reach} /> }, { k: 'Positive', v: st.pos + '%', d: <Delta cur={st.pos} prev={prevSt.pos} /> }, { k: 'Negative', v: st.neg + '%', d: <Delta cur={st.neg} prev={prevSt.neg} goodWhenUp={false} /> }].map((c) => <div className="card" key={c.k}><span className="eyebrow">{t(c.k)}</span><span className="big">{c.v}</span>{c.d}</div>)}</div>
+    <div className="grid g2" style={{ marginBottom: 20 }}>
+      <div className="card"><div className="head" style={{ marginBottom: 6 }}><h2>{t('Trend')}</h2><span className="muted">{t('Mentions')} · <span style={{ color: 'var(--neg)' }}>{t('Negative')}</span></span></div><TrendChart posts={name} days={r === 1 ? 7 : Math.min(r, 30)} /></div>
       <div className="card" style={{ display: 'flex', flexDirection: 'column' }}><h2 style={{ marginBottom: 14 }}>{t('Sentiment mix')}</h2><div style={{ flex: 1, display: 'grid', placeItems: 'center' }}><Donut posts={name} /></div></div></div>
-    <div className="grid g21" style={{ marginBottom: 18 }}>
-      <div className="card"><div className="head" style={{ marginBottom: 4 }}><h2>{t('Needs a reply')}</h2>{queue.length > 0 && <span className="tag warn">{queue.length}</span>}</div>{queue.length ? queue.slice(0, 5).map((p) => <PostRow key={p.id} p={p} />) : <p className="muted">{t('Nothing urgent.')}</p>}</div>
+    <div className="grid g21" style={{ marginBottom: 20 }}>
+      <div className="card"><div className="head"><h2>{t('Name Lens')}</h2><Link to="/name" className="muted">{t('Name Lens')}</Link></div>{name.slice(0, 5).map((p) => <PostRow key={p.id} p={p} />)}</div>
       <div className="stack">
         <div className="card"><h2 style={{ marginBottom: 12 }}>{t('By source')}</h2>{bySrc.length ? bySrc.slice(0, 6).map((x) => <Meter key={x.s} label={`${x.s} · ${x.n}`} value={Math.round((x.n / (allIn.length || 1)) * 100)} />) : <p className="muted">—</p>}</div>
         <div className="card"><h2 style={{ marginBottom: 6 }}>{t('Top voices')}</h2><TopVoices posts={allIn} /></div></div></div>
-    <div className="card" style={{ padding: 0 }}><div className="grid g3" style={{ gap: 0 }}>
-      <div style={{ padding: 22 }}><h2>{t('Name Lens')}</h2><div className="stats" style={{ margin: '12px 0' }}><span className="big">{st.total}</span> <span className="muted">{t('Mentions')}</span></div><SentimentBars posts={name} days={r === 1 ? 7 : Math.min(r, 14)} />{name.filter((p) => !queue.some((q) => q.id === p.id)).slice(0, 2).map((p) => <PostRow key={p.id} p={p} />)}</div>
-      <div style={{ padding: 22, borderInlineStart: '1px solid var(--line)' }}><h2>{t('Field Lens')}</h2><div className="eyebrow" style={{ margin: '14px 0 10px' }}>{t('Top topics')}</div>{fieldTop.length ? fieldTop.map((w) => <Meter key={w.word} label={`${w.word} · ${w.count}`} value={Math.round((w.count / (fieldTop[0].count || 1)) * 100)} color="var(--coral)" />) : <p className="muted">—</p>}</div>
-      <div style={{ padding: 22, borderInlineStart: '1px solid var(--line)' }}><h2>{t('Peer Lens')}</h2><div className="eyebrow" style={{ margin: '14px 0 10px' }}>{t('Share of voice')}</div>{peerVoice.map((v, i) => <Meter key={v.name} label={v.name} value={v.pct} color={['var(--navy)', 'var(--s2)', 'var(--neu)'][i % 3]} />)}</div></div></div>
+    <div className="grid g2" style={{ gridTemplateColumns: '1fr 1fr' }}>
+      <div className="card"><h2 style={{ marginBottom: 12 }}>{t('Field Lens')}</h2>{fieldTop.length ? fieldTop.map((w) => <Meter key={w.word} label={`${w.word} · ${w.count}`} value={Math.round((w.count / (fieldTop[0].count || 1)) * 100)} color="var(--accent)" />) : <p className="muted">—</p>}</div>
+      <div className="card"><h2 style={{ marginBottom: 12 }}>{t('Peer Lens')} · {t('Share of voice')}</h2>{peerVoice.map((v, i) => <Meter key={v.name} label={v.name} value={v.pct} color={['var(--ink)', 'var(--accent)', 'var(--neu)'][i % 3]} />)}</div></div>
     {add && <AddPost onClose={() => setAdd(false)} />}
   </>)
 }

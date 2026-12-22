@@ -3,7 +3,7 @@ import { fmt } from './nlp'
 import type { Post } from './types'
 
 const DAY = 86400000
-const COL = { pos: '#19B58A', neu: '#8D97B3', neg: '#E5484D', navy: '#06133D', coral: '#1D4BFF' }
+const COL = { pos: '#0F9D74', neu: '#8E97AB', neg: '#D93F25', navy: '#0C1222', coral: '#2447F5' }
 
 export function dayBuckets(posts: Post[], days: number) {
   const start = new Date(); start.setHours(0, 0, 0, 0)
