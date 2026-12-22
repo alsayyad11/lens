@@ -1,5 +1,5 @@
-import { useEffect } from 'react'
-import { Navigate, NavLink, Route, Routes } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { backend } from './backend'
 import { firebaseConfigured } from './firebase'
 import { supabaseConfigured } from './supabase'
@@ -15,12 +15,17 @@ import { ICONS, Logo } from './ui'
 
 function Layout() {
   const { t, profile, user, wsId, posts, theme } = useApp()
+  const [open, setOpen] = useState(false)
+  const loc = useLocation()
+  useEffect(() => { setOpen(false) }, [loc.pathname])
+  useEffect(() => { document.body.style.overflow = open ? 'hidden' : '' ; return () => { document.body.style.overflow = '' } }, [open])
   useEffect(() => { if (wsId && profile) ensureFreshDemo(wsId, profile) }, [wsId, profile])
   const items: [string, string, string][] = [['/overview', 'Overview', 'overview'], ['/name', 'Name Lens', 'name'], ['/field', 'Field Lens', 'field'], ['/peer', 'Peer Lens', 'peer'], ['/alerts', 'Alerts', 'alerts'], ['/reports', 'Reports', 'reports'], ['/decision', 'Decision', 'decision'], ['/ask', 'Ask LENS', 'ask']]
   const ini = (s?: string) => (s || '?').split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()
   return (
     <div className="shell">
-      <aside className="side"><Logo light={theme === 'dark'} height={32} />
+      <aside className={'side' + (open ? ' open' : '')}><div className="sidetop"><Logo light={theme === 'dark'} height={32} /><button className="burger" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}><i /><i /><i /></button></div>
+        <div className="sidepanel">
         <div className="ws"><div className="av">{ini(profile?.orgName)[0]}</div><div><b>{profile?.orgName}</b><small>{profile?.accountType === 'company' ? 'Company workspace' : 'Personal workspace'}</small></div></div>
         {items.filter(([to]) => to === '/overview').map(([to, label, ic]) => <NavLink key={to} to={to} end className={({ isActive }) => 'nav' + (isActive ? ' active' : '')}>{ICONS[ic]}{t(label)}</NavLink>)}
         <div className="navgrp">{t('Listen')}</div>
@@ -31,7 +36,9 @@ function Layout() {
          <NavLink to="/plans" className={({ isActive }) => 'nav' + (isActive ? ' active' : '')}>{ICONS.plans}{t('Plans')}</NavLink>
         <NavLink to="/settings" className={({ isActive }) => 'nav' + (isActive ? ' active' : '')}>{ICONS.settings}{t('Settings')}</NavLink>
         <div className="me"><div className="av">{ini(profile?.fullName)}</div><div style={{ flex: 1 }}><b>{profile?.fullName}</b><small>{user?.email}</small></div><button className="nav" style={{ width: 'auto', padding: 6 }} onClick={() => backend.signOut()} title={t('Sign out')}>⏻</button></div>
+        </div>
       </aside>
+      <div className="scrim" onClick={() => setOpen(false)} />
       <a className="skip" href="#content">{t('Skip to content')}</a>
       <main className="main" id="content">
         {user?.email === DEMO_EMAIL && <div className="banner noprint">{t('Demo workspace: every post, name and number here is sample data written for the demo.')}</div>}
