@@ -18,7 +18,7 @@ function Art() {
   )
 }
 const Shell = ({ children, progress }: { children: React.ReactNode; progress?: number }) => (
-  <div className="auth"><Art /><div className="auth-main">{progress !== undefined && <div className="progress"><i style={{ width: progress + '%' }} /></div>}{children}</div></div>
+  <div className="auth"><Art /><div className="auth-main"><div className="authcard">{progress !== undefined && <div className="progress"><i style={{ width: progress + '%' }} /></div>}{children}</div></div></div>
 )
 
 export function SignUp() {
@@ -79,15 +79,17 @@ export function SignIn() {
   const go = async () => { setBusy(true); setErr(''); try { await backend.signIn(email.trim(), pw); nav('/overview') } catch { setErr(t('Wrong email or password. Try again.')) } finally { setBusy(false) } }
   return (
     <Shell>
-      <div className="topline"><span><Link to="/signup">{t('Create account')}</Link></span>&nbsp;&nbsp;<button className="pill" onClick={() => setLang(lang === 'en' ? 'ar' : 'en')}>{lang === 'en' ? 'العربية' : 'English'}</button></div>
-      <h1>{t('Sign in')}</h1><div style={{ height: 20 }} />
-      <Field label={t('Email')}><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
-      <Field label={t('Password')}><input type="password" value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && go()} /></Field>
-      {err && <div className="err">{err}</div>}
-      {err && <p className="noacct">{t("You don't have an account yet? Let's create one.")} <Link to="/signup">{t('Create account')} →</Link></p>}
-      <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}><button className="btn coral" disabled={busy} onClick={go}>{t('Sign in')} →</button><Link to="/reset">{t('Forgot password?')}</Link></div>
-      {!err && <p className="muted" style={{ marginTop: 22, fontSize: 14 }}>{t("Don't have an account?")} <Link to="/signup">{t("Let's create one")}</Link></p>}
-      {backend.mode === 'local' && <div style={{ marginTop: 26, paddingTop: 20, borderTop: '1px solid var(--line)' }}><p className="muted" style={{ marginBottom: 10 }}>{t('Just looking? Open a workspace that is already filled with sample data.')}</p><button className="btn ghost" disabled={busy} onClick={async () => { setBusy(true); try { await openDemo(); nav('/overview') } finally { setBusy(false) } }}>{t('Open the demo workspace')} →</button></div>}
+      <div className="topline"><span /><button className="pill" onClick={() => setLang(lang === 'en' ? 'ar' : 'en')}>{lang === 'en' ? 'العربية' : 'English'}</button></div>
+      <h1>{t('Welcome back')}</h1><p className="muted sub">{t('Log in to your LENS workspace.')}</p>
+      <form onSubmit={(e) => { e.preventDefault(); go() }} noValidate>
+        <Field label={t('Email')}><input type="email" autoComplete="email" placeholder="you@company.com" value={email} onChange={(e) => setEmail(e.target.value)} /></Field>
+        <Field label={t('Password')}><input type="password" autoComplete="current-password" placeholder="••••••••" value={pw} onChange={(e) => setPw(e.target.value)} /></Field>
+        <div className="forgot"><Link to="/reset">{t('Forgot password?')}</Link></div>
+        {err && <div className="autherr" role="alert">{err}</div>}
+        <button type="submit" className="btn coral wide" disabled={busy}>{busy ? '…' : t('Log in')}</button>
+      </form>
+      <div className={'noacct' + (err ? ' hot' : '')}>{err ? t("You don't have an account yet?") : t("Don't have an account?")} <Link to="/signup">{t("Let's create one")} →</Link></div>
+      {backend.mode === 'local' && <div style={{ marginTop: 22, paddingTop: 18, borderTop: '1px solid var(--line)' }}><p className="muted" style={{ marginBottom: 10 }}>{t('Just looking? Open a workspace that is already filled with sample data.')}</p><button className="btn ghost" disabled={busy} onClick={async () => { setBusy(true); try { await openDemo(); nav('/overview') } finally { setBusy(false) } }}>{t('Open the demo workspace')} →</button></div>}
     </Shell>
   )
 }
