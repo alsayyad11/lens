@@ -2,260 +2,488 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>LENS | Hear the market. Know what to do now.</title>
-<meta name="description" content="LENS follows what is said about your name, your field and your competitors, then an operations research engine turns it into one plan that fits your time and budget. A Mansoura University graduation project.">
-<meta name="robots" content="index,follow,max-image-preview:large">
-<link rel="canonical" href="https://lens-listen.web.app/">
-<meta name="theme-color" content="#06133D">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icon-180.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LENS | Hear what people say. Know what to do next.</title>
+<meta name="description" content="LENS follows what is said about your name, your field and your competitors, then turns it into one plan that fits the time and budget you have.">
+<meta property="og:title" content="LENS | Hear what people say. Know what to do next.">
+<meta property="og:description" content="Social listening that turns what people say into one plan that fits your time and budget.">
 <meta property="og:type" content="website">
+<link rel="canonical" href="https://lens-listen.web.app/">
 <meta property="og:site_name" content="LENS">
-<meta property="og:title" content="LENS | Hear the market. Know what to do now.">
-<meta property="og:description" content="Social listening with an operations research plan for your time and budget.">
 <meta property="og:url" content="https://lens-listen.web.app/">
-<meta property="og:image" content="https://lens-listen.web.app/og.jpg">
+<meta property="og:image" content="https://lens-listen.web.app/img/og-image.jpg">
+<meta property="og:image:secure_url" content="https://lens-listen.web.app/img/og-image.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="LENS logo and the line Hear the market. Know what to do now.">
+<meta property="og:image:alt" content="LENS: Hear what people say. Know what to do next.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="LENS | Hear the market. Know what to do now.">
-<meta name="twitter:description" content="Social listening with an operations research plan for your time and budget.">
-<meta name="twitter:image" content="https://lens-listen.web.app/og.jpg">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"LENS","url":"https://lens-listen.web.app/","description":"Social listening with an operations research decision layer. A Mansoura University graduation project."}</script>
-<script src="./vendor/react.js"></script>
-<script src="./vendor/react-dom.js"></script>
-<script src="./support.js"></script>
-</head>
-<body>
-<noscript><h1>LENS: hear the market, know what to do now.</h1><p>Social listening with an operations research plan for your time and budget. A Mansoura University graduation project. Open the prototype at /login</p></noscript>
-<x-dc>
-<helmet>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,900&amp;display=swap" rel="stylesheet">
+<meta name="twitter:title" content="LENS | Hear what people say. Know what to do next.">
+<meta name="twitter:description" content="Social listening that turns what people say into one plan that fits your time and budget.">
+<meta name="twitter:image" content="https://lens-listen.web.app/img/og-image.jpg">
+
+<link rel="icon" type="image/svg+xml" href="favicon.svg"><link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#06133D">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
 <style>
 body{margin:0}
-a{color:#1D4BFF}a:hover{opacity:.82}
+a{color:#1D4BFF}a:hover{opacity:.85}
 summary{list-style:none}summary::-webkit-details-marker{display:none}
-input[type=range]{width:100%;accent-color:#1D4BFF;height:28px}
-@keyframes lmRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
-.rise{animation:lmRise .6s ease-out both}
-@media (prefers-reduced-motion:reduce){.rise{animation:none}}
+input[type=range]{width:100%;accent-color:#38C6FF;height:28px}
+@keyframes lmRise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes lmFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes lmDrift{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(40px,30px) scale(1.12)}}
+@keyframes lmMarquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes lmGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes lmPulse{0%{box-shadow:0 0 0 0 rgba(255,90,54,.55)}70%{box-shadow:0 0 0 10px rgba(255,90,54,0)}100%{box-shadow:0 0 0 0 rgba(255,90,54,0)}}
+@keyframes lmFlow{0%{transform:translateX(0);opacity:0}15%{opacity:1}85%{opacity:1}100%{transform:translateX(64px);opacity:0}}
+@keyframes lmSpin{to{transform:rotate(360deg)}}
+@keyframes lmChip{8%{transform:translateY(-4px);border-color:#38C6FF;box-shadow:0 10px 20px -10px rgba(56,198,255,.9)}}
+@keyframes lmNxt{13%{transform:translateX(8px);border-color:#38C6FF}}
+@keyframes lmRing{0%{transform:scale(.62);opacity:.5}100%{transform:scale(1.15);opacity:0}}
+@keyframes lmReveal{from{transform:translateY(48px) scale(.97)}to{transform:translateY(0) scale(1)}}
+.rise{animation:lmRise .8s cubic-bezier(.2,.7,.2,1) both}
+.d1{animation-delay:.08s}.d2{animation-delay:.18s}.d3{animation-delay:.28s}.d4{animation-delay:.4s}.d5{animation-delay:.55s}
+.float{animation:lmFloat 6s ease-in-out infinite}.float2{animation:lmFloat 7.5s ease-in-out -2s infinite}.float3{animation:lmFloat 8s ease-in-out -4s infinite}
+.blob{animation:lmDrift 16s ease-in-out infinite}.blob2{animation:lmDrift 21s ease-in-out -6s infinite reverse}
+.marq{animation:lmMarquee 38s linear infinite}
+.grow{transform-origin:left center;animation:lmGrow 1.4s cubic-bezier(.2,.7,.2,1) .3s both}
+.pulse{animation:lmPulse 2s ease-out infinite}
+.ring{animation:lmRing 3.6s ease-out infinite}
+.flow{animation:lmFlow 2.4s linear infinite}
+.orbit{animation:lmSpin 18s linear infinite}
+.chipg{animation:lmChip 6.5s ease-in-out infinite}
+.nxt{animation:lmNxt 4.5s ease-in-out infinite}
+@media (max-width:1100px){.hubl{display:none}}
+.lift{transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s ease,border-color .35s ease}
+.lift:hover{transform:translateY(-6px);box-shadow:0 28px 60px -30px rgba(6,19,61,.35);border-color:#C3CCF2}
+.btn{transition:transform .25s ease,box-shadow .25s ease,background .25s ease}
+.btn:hover{transform:translateY(-2px);box-shadow:0 14px 30px -14px rgba(6,19,61,.55);opacity:1}
+.btn span{display:inline-block;transition:transform .25s ease}
+.btn:hover span{transform:translate(3px,-3px)}
+.nav a{transition:color .2s ease}
+details>p{animation:lmRise .4s ease-out both}
+@supports (animation-timeline:view()){.reveal{animation:lmReveal linear both;animation-timeline:view();animation-range:entry 0% entry 55%}}
+@media (max-width:900px){.chipf{display:none !important}.vsarrow{display:none !important}.vshead{display:none !important}}
+@media (prefers-reduced-motion:reduce){.rise,.float,.float2,.float3,.blob,.blob2,.marq,.grow,.pulse,.ring,.flow,.orbit,.chipg,.nxt,.reveal,details>p{animation:none !important}.lift,.btn,.btn span{transition:none}}
+
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
-</helmet>
-<div style="font-family:'Source Serif 4',Georgia,serif;color:#1B2236;background:#F4EDE0;font-size:18px;line-height:1.65">
+</head>
+<body>
 
-<div style="background:#06133D;color:#C9D0E4;font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.08em;text-transform:uppercase;line-height:1.5"><div style="max-width:1200px;margin:0 auto;padding:10px 24px;display:flex;flex-wrap:wrap;gap:4px 28px;align-items:center;box-sizing:border-box"><span>Graduation project · Mansoura University</span><span>Working prototype, live in demo mode</span><span style="margin-left:auto">Operations research decision layer</span></div></div>
+<div style="font-family:'Inter',Arial,sans-serif;color:#06133D;background:#FFFFFF;font-size:16px;line-height:1.55">
+<div style="position:sticky;top:0;z-index:20;background:rgba(255,255,255,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(227,231,245,.8)"><header style="max-width:1200px;margin:0 auto;padding:12px 24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px;box-sizing:border-box">
+<a href="#top" aria-label="LENS home" style="display:flex;align-items:center;min-height:44px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 98" width="116" height="38" role="img" aria-label="LENS"><defs><linearGradient id="lgh" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1D4BFF"></stop><stop offset="1" stop-color="#38C6FF"></stop></linearGradient></defs><g transform="translate(-4,0)"><path d="M8 4 H28 V42 A32 32 0 0 0 60 74 A67.60 67.60 0 0 1 108 94 H60 A52 52 0 0 1 8 42 Z" fill="url(#lgh)"></path><circle cx="68" cy="40" r="9" fill="#06133D"></circle></g><g transform="translate(130,38) scale(0.56)"><path d="M0 0 H20 V80 A54.10 54.10 0 0 1 62 100 H0 Z M75 0 H129 A41.11 41.11 0 0 1 95 18 V41 A48.06 48.06 0 0 1 123 50 A48.06 48.06 0 0 1 95 59 V82 A41.11 41.11 0 0 1 129 100 H75 Z M142 0 H162 L204 66 V0 H224 V100 H204 L162 34 V100 H142 Z M285.47 6.36 A30 30 0 1 0 267 60 A10 10 0 1 1 260.84 77.88 L248.53 93.64 A30 30 0 1 0 267 40 A10 10 0 1 1 273.16 22.12 Z" fill="#06133D"></path></g></svg></a>
+<button class="burger" id="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="mnav"><i></i><i></i><i></i></button>
+<nav class="nav" id="mnav" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 28px;font-size:16px">
+<a href="#lenses" style="color:#06133D;text-decoration:none;font-weight:500;padding:10px 0">Three lenses</a>
+<a href="#plan" style="color:#06133D;text-decoration:none;font-weight:500;padding:10px 0">Decision plan</a>
+<a href="#how" style="color:#06133D;text-decoration:none;font-weight:500;padding:10px 0">How it works</a>
+<a href="#plans" style="color:#06133D;text-decoration:none;font-weight:500;padding:10px 0">Plans</a>
+<a href="#faq" style="color:#06133D;text-decoration:none;font-weight:500;padding:10px 0">Questions</a>
+<a class="btn" href="/login" style="display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:0 28px;box-sizing:border-box;border-radius:999px;background:#06133D;color:#FFFFFF;border:1px solid #06133D;text-decoration:none;font-weight:600;font-size:17px">Login</a>
+</nav></header></div><section id="top" style="position:relative;overflow:hidden;background:#FFFFFF">
+<div class="blob" aria-hidden="true" style="position:absolute;left:-8%;top:-10%;width:640px;height:640px;border-radius:50%;background:radial-gradient(circle,rgba(29,75,255,.20),transparent 68%)"></div>
+<div class="blob2" aria-hidden="true" style="position:absolute;right:-8%;top:2%;width:620px;height:620px;border-radius:50%;background:radial-gradient(circle,rgba(56,198,255,.28),transparent 68%)"></div>
+<div class="blob" aria-hidden="true" style="position:absolute;left:35%;bottom:-18%;width:700px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(130,105,255,.16),transparent 68%)"></div>
+<div style="position:relative;max-width:1200px;margin:0 auto;padding:clamp(28px,3.4vw,48px) 24px clamp(56px,6vw,84px);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:32px">
+<div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:24px;max-width:860px">
+<span class="rise" style="font-size:14px;font-weight:600;padding:7px 18px;border-radius:999px;background:rgba(255,255,255,.8);border:1px solid #D6DDF7;color:#1D4BFF">Arabic AI social listening</span>
+<h1 class="rise d1" style="text-wrap:balance;margin:0;font-family:'Inter',sans-serif;font-weight:600;letter-spacing:-.015em;font-size:clamp(32px,3.9vw,54px);line-height:1.06;color:#06133D">Hear what people say. <span style="color:#1D4BFF">Know what to do next.</span></h1>
+<p class="rise d2" style="margin:0;font-size:clamp(16px,1.3vw,18px);line-height:1.6;color:#4A5575;max-width:680px">LENS follows what is said about your name, your field and your competitors, then turns it into one plan that fits the time and budget you actually have.</p>
+<div class="rise d3" style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px"><a class="btn" href="/login" style="display:inline-flex;align-items:center;gap:10px;min-height:54px;padding:0 28px;box-sizing:border-box;border-radius:999px;background:#06133D;color:#FFFFFF;border:1px solid #06133D;text-decoration:none;font-weight:600;font-size:17px">Open LENS</a><a class="btn" href="#how" style="display:inline-flex;align-items:center;gap:10px;min-height:54px;padding:0 28px;box-sizing:border-box;border-radius:999px;background:#FFFFFF;color:#06133D;border:1px solid #C9D0E8;text-decoration:none;font-weight:600;font-size:17px">See how it works</a></div>
+<p class="rise d4" style="margin:0;font-size:14px;color:#4A5575">Free to try. Create an account in a minute.</p>
+</div>
+<div class="rise d5 hv"><div class="hvframe"><div class="hvbar"><i></i><i></i><i></i><span>lens-listen.web.app</span></div><img src="img/app-overview.jpg" alt="The LENS overview: the one reply that matters today, a ranked Do next list and key numbers, shown with sample data" width="2040" height="1290" fetchpriority="high"></div>
+<div class="hvfloat" role="img" aria-label="Decision plan card: 5 actions, 55 of 60 minutes, 50 of 100 dollars"><div class="hvft">Today's plan <em>Sample</em></div><div class="hvrow"><b>1</b>Reply to the urgent complaint<span>5 min</span></div><div class="hvrow"><b>2</b>Thank and share the praise<span>10 min</span></div><div class="hvrow"><b>3</b>Boost the best positive post<span>10 min</span></div><div class="hvmeter"><span style="width:92%"></span></div><div class="hvfoot"><span>55 / 60 min</span><span>$50 / $100</span></div></div></div></div><style>
+.hv{position:relative;width:100%;max-width:1080px;margin:8px auto 0}
+.hvframe{border-radius:20px;background:#fff;border:1px solid #D6DDF7;box-shadow:0 50px 100px -40px rgba(6,19,61,.45),0 10px 30px -18px rgba(6,19,61,.25);overflow:hidden}
+.hvbar{display:flex;align-items:center;gap:7px;padding:11px 16px;background:#F5F6FB;border-bottom:1px solid #E3E7F5}
+.hvbar i{width:10px;height:10px;border-radius:50%;background:#D6DDF7}
+.hvbar span{margin-left:12px;font-size:12.5px;color:#6A7494;background:#fff;border:1px solid #E3E7F5;border-radius:8px;padding:3px 14px}
+.hvframe img{display:block;width:100%;height:auto}
+.hvfloat{position:absolute;right:-18px;bottom:-34px;width:min(330px,62%);background:#06133D;color:#fff;border-radius:22px;padding:18px 20px;box-shadow:0 40px 70px -30px rgba(6,19,61,.7);border:1px solid #1B2F7A;animation:hvIn .9s .5s cubic-bezier(.2,.7,.2,1) both}
+.hvft{font-weight:600;font-size:15px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+.hvft em{font-style:normal;font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;background:#13236B;color:#7FDBFF}
+.hvrow{display:flex;align-items:center;gap:10px;font-size:13.5px;padding:7px 0;border-top:1px solid rgba(255,255,255,.1)}
+.hvrow b{flex:none;width:22px;height:22px;border-radius:11px;background:#38C6FF;color:#06133D;font-size:12px;display:inline-flex;align-items:center;justify-content:center}
+.hvrow span{margin-left:auto;color:#9FB0E6;font-size:12.5px;white-space:nowrap}
+.hvmeter{height:6px;border-radius:3px;background:#13236B;margin-top:10px;overflow:hidden}
+.hvmeter span{display:block;height:100%;background:linear-gradient(90deg,#1D4BFF,#38C6FF);transform-origin:left;animation:lmGrow 1.4s 1.2s cubic-bezier(.2,.7,.2,1) both}
+.hvfoot{display:flex;justify-content:space-between;font-size:12.5px;color:#9FB0E6;margin-top:7px}
+@keyframes hvIn{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+@media (max-width:700px){.hvframe img{aspect-ratio:3/4;object-fit:cover;object-position:36% 12%}.hvfloat{position:relative;right:auto;bottom:auto;width:auto;margin:14px 4px 0}.hvbar span{display:none}}
+@media (prefers-reduced-motion:reduce){.hvfloat,.hvmeter span{animation:none!important}}
+</style></section><section aria-label="Sources LENS listens to" style="border-top:1px solid #E3E7F5;border-bottom:1px solid #E3E7F5;background:#FFFFFF;overflow:hidden"><div style="display:flex;align-items:center;gap:40px;padding:22px 0"><div class="marq" style="display:flex;align-items:center;gap:32px;flex:none;padding-left:56px"><span style="display:inline-flex;align-items:center;gap:32px;white-space:nowrap;font-family:'Inter',sans-serif;font-weight:600;font-size:22px;color:#6A7494">Google News<span aria-hidden="true" style="width:7px;height:7px;border-radius:4px;background:#C3CCF2"></span></span><span style="display:inline-flex;align-items:center;gap:32px;white-space:nowrap;font-family:'Inter',sans-serif;font-weight:600;font-size:22px;color:#6A7494">Bing News<span aria-hidden="true" style="width:7px;height:7px;border-radius:4px;background:#C3CCF2"></span></span><span style="display:inline-flex;align-items:center;gap:32px;white-space:nowrap;font-family:'Inter',sans-serif;font-weight:600;font-size:22px;color:#6A7494">Reddit<span aria-hidden="true" style="width:7px;height:7px;border-radius:4px;background:#C3CCF2"></span></span><span style="display:inline-flex;align-items:center;gap:32px;white-space:nowrap;font-family:'Inter',sans-serif;font-weight:600;font-size:22px;color:#6A7494">Mastodon<span aria-hidden="true" style="width:7px;height:7px;border-radius:4px;background:#C3CCF2"></span></span><span style="display:inline-flex;align-items:center;gap:32px;white-space:nowrap;font-family:'Inter',sans-serif;font-weight:600;font-size:22px;color:#6A7494">GDELT<span aria-hidden="true" style="width:7px;height:7px;border-radius:4px;background:#C3CCF2"></span></span><span style="display:inline-flex;align-items:center;gap:32px;white-space:nowrap;font-family:'Inter',sans-serif;font-weight:600;font-size:22px;color:#6A7494">Hacker News<span aria-hidden="true" style="width:7px;height:7px;border-radius:4px;background:#C3CCF2"></span></span><span style="display:inline-flex;align-items:center;gap:32px;white-space:nowrap;font-family:'Inter',sans-serif;font-weight:600;font-size:22px;color:#6A7494">Blogs by RSS<span aria-hidden="true" style="width:7px;height:7px;border-radius:4px;background:#C3CCF2"></span></span><span style="display:inline-flex;align-items:center;gap:32px;white-space:nowrap;font-family:'Inter',sans-serif;font-weight:600;font-size:22px;color:#6A7494">X<span aria-hidden="true" style="width:7px;height:7px;border-radius:4px;background:#C3CCF2"></span></span><span style="display:inline-flex;align-items:center;gap:32px;white-space:nowrap;font-family:'Inter',sans-serif;font-weight:600;font-size:22px;color:#6A7494">Facebook Pages<span aria-hidden="true" style="width:7px;height:7px;border-radius:4px;background:#C3CCF2"></span></span><span style="display:inline-flex;align-items:center;gap:32px;white-space:nowrap;font-family:'Inter',sans-serif;font-weight:600;font-size:22px;color:#6A7494">Instagram Business<span aria-hidden="true" style="width:7px;height:7px;border-radius:4px;background:#C3CCF2"></span></span><span style="display:inline-flex;align-items:center;gap:32px;white-space:nowrap;font-family:'Inter',sans-serif;font-weight:600;font-size:22px;color:#6A7494">LinkedIn posts<span aria-hidden="true" style="width:7px;height:7px;border-radius:4px;background:#C3CCF2"></span></span><span style="display:inline-flex;align-items:center;gap:32px;white-space:nowrap;font-family:'Inter',sans-serif;font-weight:600;font-size:22px;color:#6A7494">Google News<span aria-hidden="true" style="width:7px;height:7px;border-radius:4px;background:#C3CCF2"></span></span><span style="display:inline-flex;align-items:center;gap:32px;white-space:nowrap;font-family:'Inter',sans-serif;font-weight:600;font-size:22px;color:#6A7494">Bing News<span aria-hidden="true" style="width:7px;height:7px;border-radius:4px;background:#C3CCF2"></span></span><span style="display:inline-flex;align-items:center;gap:32px;white-space:nowrap;font-family:'Inter',sans-serif;font-weight:600;font-size:22px;color:#6A7494">Reddit<span aria-hidden="true" style="width:7px;height:7px;border-radius:4px;background:#C3CCF2"></span></span><span style="display:inline-flex;align-items:center;gap:32px;white-space:nowrap;font-family:'Inter',sans-serif;font-weight:600;font-size:22px;color:#6A7494">Mastodon<span aria-hidden="true" style="width:7px;height:7px;border-radius:4px;background:#C3CCF2"></span></span><span style="display:inline-flex;align-items:center;gap:32px;white-space:nowrap;font-family:'Inter',sans-serif;font-weight:600;font-size:22px;color:#6A7494">GDELT<span aria-hidden="true" style="width:7px;height:7px;border-radius:4px;background:#C3CCF2"></span></span><span style="display:inline-flex;align-items:center;gap:32px;white-space:nowrap;font-family:'Inter',sans-serif;font-weight:600;font-size:22px;color:#6A7494">Hacker News<span aria-hidden="true" style="width:7px;height:7px;border-radius:4px;background:#C3CCF2"></span></span><span style="display:inline-flex;align-items:center;gap:32px;white-space:nowrap;font-family:'Inter',sans-serif;font-weight:600;font-size:22px;color:#6A7494">Blogs by RSS<span aria-hidden="true" style="width:7px;height:7px;border-radius:4px;background:#C3CCF2"></span></span><span style="display:inline-flex;align-items:center;gap:32px;white-space:nowrap;font-family:'Inter',sans-serif;font-weight:600;font-size:22px;color:#6A7494">X<span aria-hidden="true" style="width:7px;height:7px;border-radius:4px;background:#C3CCF2"></span></span><span style="display:inline-flex;align-items:center;gap:32px;white-space:nowrap;font-family:'Inter',sans-serif;font-weight:600;font-size:22px;color:#6A7494">Facebook Pages<span aria-hidden="true" style="width:7px;height:7px;border-radius:4px;background:#C3CCF2"></span></span><span style="display:inline-flex;align-items:center;gap:32px;white-space:nowrap;font-family:'Inter',sans-serif;font-weight:600;font-size:22px;color:#6A7494">Instagram Business<span aria-hidden="true" style="width:7px;height:7px;border-radius:4px;background:#C3CCF2"></span></span><span style="display:inline-flex;align-items:center;gap:32px;white-space:nowrap;font-family:'Inter',sans-serif;font-weight:600;font-size:22px;color:#6A7494">LinkedIn posts<span aria-hidden="true" style="width:7px;height:7px;border-radius:4px;background:#C3CCF2"></span></span></div></div></section><section style="background:#F5F6FB"><div style="max-width:1200px;margin:0 auto;padding:clamp(44px,4.6vw,64px) 24px;box-sizing:border-box;display:flex;flex-direction:column;gap:28px;align-items:center"><div style="display:flex;flex-direction:column;gap:18px;align-items:center;text-align:center;max-width:820px"><span style="display:inline-block;font-size:14px;font-weight:600;padding:7px 16px;border-radius:999px;background:#EEF1FF;color:#1D4BFF">Why LENS</span><h2 style="margin:0;font-family:'Inter',sans-serif;font-weight:600;letter-spacing:-.01em;font-size:clamp(26px,3vw,40px);line-height:1.1;color:#06133D">Dashboards tell you what happened. LENS tells you what to do first.</h2></div><div id="vs" style="display:flex;flex-direction:column;gap:24px;margin-top:8px;width:100%;align-items:center"></div></div></section><style>
+.vstabs{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:5px;background:#fff;border:1px solid #E3E7F5;border-radius:999px;align-self:center;box-shadow:0 12px 30px -22px rgba(6,19,61,.4)}
+.vstab{font-family:inherit;min-height:42px;padding:0 20px;border-radius:999px;border:0;background:transparent;color:#4A5575;font-size:15px;font-weight:600;cursor:pointer;transition:background .25s,color .25s}
+.vstab:hover{color:#06133D}.vstab[aria-selected=true]{background:#06133D;color:#fff}
+.vstab:focus-visible{outline:2px solid #1D4BFF;outline-offset:2px}
+.vst{width:100%;max-width:1100px;display:flex;flex-direction:column;gap:14px}
+.vsq{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.vsq p{margin:0;font-size:clamp(17px,1.6vw,20px);font-weight:600;color:#06133D;max-width:760px;line-height:1.4}
+.vsre{font-family:inherit;display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#1D4BFF;background:#fff;border:1px solid #D6DDF7;border-radius:999px;padding:9px 16px;cursor:pointer}
+.vsre:hover{border-color:#1D4BFF}
+.vsl{display:grid;grid-template-columns:190px minmax(0,1fr) 170px;align-items:center;gap:8px 20px;border-radius:26px;padding:26px 28px;position:relative}
+.vsl.no{background:#fff;border:1px solid #E3E7F5}
+.vsl.yes{background:linear-gradient(150deg,#06133D,#0B2275);color:#fff;box-shadow:0 30px 60px -36px rgba(6,19,61,.75)}
+.vsw{display:flex;align-items:center;gap:12px;font-size:16px;font-weight:700}
+.vsw i{flex:none;width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:16px}
+.no .vsw{color:#4A5575}.no .vsw i{background:#F0F1F7;color:#8A93B2}
+.yes .vsw i{background:#38C6FF;color:#06133D}
+.vsw small{display:block;font-size:12.5px;font-weight:500;margin-top:2px}.no .vsw small{color:#8A93B2}.yes .vsw small{color:#9FB4E8}
+.trk{position:relative;height:118px;margin:0 56px}
+.trk:before{content:"";position:absolute;left:0;right:0;top:20px;height:4px;border-radius:2px;background:#E8ECF8}
+.yes .trk:before{background:rgba(255,255,255,.14)}
+.tf{position:absolute;left:0;top:20px;height:4px;border-radius:2px;width:0}
+.no .tf{background:linear-gradient(90deg,#FFB199,#FF5A36)}.yes .tf{background:linear-gradient(90deg,#38C6FF,#3DDC97)}
+.ev{position:absolute;top:10px;width:0;opacity:.35;transition:opacity .4s}
+.ev.on{opacity:1}
+.ev u{position:absolute;left:-12px;top:0;width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid #C9D0E8;box-sizing:border-box;transition:all .35s;transform:scale(.8)}
+.yes .ev u{background:#0B2275;border-color:rgba(255,255,255,.3)}
+.ev.on u{transform:scale(1)}
+.no .ev.on u{border-color:#FF5A36;background:#fff}.yes .ev.on u{border-color:#38C6FF;background:#38C6FF;box-shadow:0 0 0 6px rgba(56,198,255,.2)}
+.ev span{position:absolute;left:-70px;top:36px;width:140px;text-align:center;font-size:14px;font-weight:600;line-height:1.3;color:#06133D}
+.yes .ev span{color:#fff}
+.ev span small{display:block;font-size:12px;font-weight:500;margin-bottom:3px;font-variant-numeric:tabular-nums}.no .ev span small{color:#8A93B2}.yes .ev span small{color:#7FDBFF}
+.ev.bad span{color:#C73A1A}
+.vsm{text-align:right}
+.vsm small{display:block;font-size:12.5px;font-weight:600;line-height:1.3}.no .vsm small{color:#8A93B2}.yes .vsm small{color:#9FB4E8}
+.vsm b{display:block;font-family:'Inter',sans-serif;font-weight:600;font-size:40px;letter-spacing:-.02em;line-height:1.1;margin-top:4px;font-variant-numeric:tabular-nums}
+.no .vsm b{color:#E5421F}.yes .vsm b{color:#3DDC97}
+.vsm em{display:block;font-style:normal;font-size:12.5px;margin-top:2px}.no .vsm em{color:#8A93B2}.yes .vsm em{color:#9FB4E8}
+.vsn{font-size:12.5px;color:#8A93B2;text-align:center}
+@media (max-width:900px){.vsl{grid-template-columns:1fr auto;padding:20px}.vsw{grid-column:1}.vsm{grid-column:2;grid-row:1}.vsm b{font-size:30px}.trk{grid-column:1/-1;height:auto;margin:6px 0 0;display:flex;flex-direction:column;gap:12px;padding-left:4px}.trk:before,.tf{display:none}.ev{position:static;width:auto;display:flex;gap:12px;align-items:flex-start;padding:0}.ev u{position:static;flex:none;margin-top:1px}.ev span{position:static;width:auto;text-align:left;left:0;top:0}.ev span small{display:inline;margin:0 8px 0 0}}
+@media (prefers-reduced-motion:reduce){.ev,.ev u{transition:none}}
+</style><script>(function(){
+var root=document.getElementById('vs');if(!root)return;
+var S=[
+{tab:'A complaint',q:'A customer complains. How long until someone answers?',m:'Reach of the complaint',u:'K',d:1,
+ no:{ev:[[0,'0:00','Post goes up'],[.4,'3 h','Shared, nobody on the team sees it'],[.75,'6 h','Their friends read it'],[1,'1 day','Customer posts again']],end:1,val:23.7,cap:'and still growing',who:'Checking feeds by hand'},
+ yes:{ev:[[0,'0:00','Post goes up'],[.12,'0:02','Flagged urgent, ranked first'],[.3,'0:05','Reply drafted for you'],[.55,'0:20','You reply. It stops there']],end:.55,val:1.4,cap:'when you reply fast',who:'Listening all day'}},
+{tab:'A trend',q:'A topic in your field is rising. Do you post before the peak or after?',m:'Reach of your post',u:'K',d:1,
+ no:{ev:[[0,'Mon','Topic starts to rise'],[.45,'Wed','Peak. Everyone has posted'],[.8,'Fri','You notice it'],[1,'Sun','You post. It is old news']],end:1,val:2,cap:'posted after the peak',who:'Noticing by luck'},
+ yes:{ev:[[0,'Mon','Topic starts to rise'],[.15,'Mon','Marked rising, still early'],[.35,'Tue','You publish first'],[.55,'Wed','Peak. Your post is ready']],end:.8,val:18,cap:'posted before the peak',who:'Seeing it early'}},
+{tab:'Ten tasks',q:'Ten things look important and you have one hour. Which ones first?',m:'Value of the work done',u:' pts',d:0,
+ no:{ev:[[0,'0 min','Start with the loudest task'],[.4,'20 min','Two more tasks, one is minor'],[.8,'50 min','The best task is still waiting'],[1,'60 min','Time is over']],end:1,val:41,cap:'out of a possible 93',who:'Doing them in order'},
+ yes:{ev:[[0,'0 min','Plan picks the best mix'],[.25,'10 min','Reply to the urgent complaint'],[.6,'30 min','Thank and share the praise'],[1,'55 min','Publish the post. Done']],end:1,val:93,cap:'the best mix for the hour',who:'Following the plan'}},
+{tab:'The report',q:'Your manager asks for a report. How long does it take?',m:'Time to a finished report',u:'t',d:0,
+ no:{ev:[[0,'6 pm','Take screenshots'],[.4,'8 pm','Paste into slides'],[.8,'10 pm','Write the summary'],[1,'Night','Send it, tired']],end:1,val:190,cap:'the night before',who:'Building by hand'},
+ yes:{ev:[[0,'0 s','Click Download PDF'],[.5,'5 s','Numbers and charts are in'],[1,'10 s','Ends with what to do next']],end:.35,val:1,cap:'one click',who:'Reports in one click'}}];
+var cur=0,raf=0,t0=0,DUR=5200,drawn=null;
+function fmtV(sc,v,ln){if(sc.u==='t'){var m=Math.round(v);return m>=60?Math.floor(m/60)+' h '+('0'+(m%60)).slice(-2)+' m':m<=1?'1 click':m+' min'}var x=sc.d?v.toFixed(1):Math.round(v);return x+sc.u}
+function lane(sc,key){var L=sc[key],yes=key==='yes';
+ var h='<div class="vsl '+key+'"><div class="vsw"><i>'+(yes?'&#10003;':'&#10005;')+'</i><div>'+(yes?'With LENS':'Without LENS')+'<small>'+L.who+'</small></div></div><div class="trk"><span class="tf"></span>';
+ L.ev.forEach(function(e,i){h+='<div class="ev'+(!yes&&i>0&&i===L.ev.length-1?' bad':'')+'" style="left:'+(i/(L.ev.length-1)*100)+'%"><u></u><span><small>'+e[1]+'</small>'+e[2]+'</span></div>'});
+ return h+'</div><div class="vsm"><small>'+sc.m+'</small><b>0</b><em>'+L.cap+'</em></div></div>'}
+function build(){var sc=S[cur];
+ root.innerHTML='<div class="vstabs" role="tablist">'+S.map(function(x,i){return '<button type="button" role="tab" class="vstab" aria-selected="'+(i===cur)+'" data-i="'+i+'">'+x.tab+'</button>'}).join('')+'</div><div class="vst"><div class="vsq"><p>'+sc.q+'</p><button type="button" class="vsre" id="vsre">&#8635; Replay</button></div>'+lane(sc,'no')+lane(sc,'yes')+'<div class="vsn">Illustrative example with sample numbers.</div></div>';
+ root.querySelectorAll('.vstab').forEach(function(b){b.onclick=function(){cur=+b.dataset.i;build();play()}});
+ document.getElementById('vsre').onclick=play}
+function ease(x){return 1-Math.pow(1-x,3)}
+function frame(ts){if(!t0)t0=ts;var p=Math.min(1,(ts-t0)/DUR),sc=S[cur];
+ ['no','yes'].forEach(function(k){var L=sc[k],ln=root.querySelector('.vsl.'+k),n=L.ev.length,tt=Math.min(1,p/L.end);
+  var idx=0;for(var i=0;i<n-1;i++){var a=L.ev[i][0],b=L.ev[i+1][0];if(tt>=b)idx=i+1;else if(tt>a){idx=i+(tt-a)/(b-a);break}else{idx=i;break}}
+  ln.querySelector('.tf').style.width=(idx/(n-1)*100)+'%';
+  var evs=ln.querySelectorAll('.ev');L.ev.forEach(function(e,i){evs[i].classList.toggle('on',tt>=e[0]-.001)});
+  ln.querySelector('.vsm b').textContent=fmtV(sc,L.val*ease(tt),L)});
+ if(p<1)raf=requestAnimationFrame(frame)}
+function play(){cancelAnimationFrame(raf);t0=0;root.querySelectorAll('.ev').forEach(function(e){e.classList.remove('on')});
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches){t0=-1e9;raf=requestAnimationFrame(function(ts){t0=ts-DUR*2;frame(ts)});return}
+ raf=requestAnimationFrame(frame)}
+build();
+var started=false;if('IntersectionObserver' in window){new IntersectionObserver(function(es,o){if(es[0].isIntersecting&&!started){started=true;play();o.disconnect()}},{threshold:.35}).observe(root)}else{play()}
+})();</script>
+<section id="lenses"><style>
+.ln{max-width:1200px;margin:0 auto;padding:clamp(48px,6vw,88px) 24px;box-sizing:border-box}
+.lnh{max-width:720px;margin:0 auto 40px;text-align:center}
+.lng{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.lnc{background:#fff;border:1px solid #E3E7F5;border-radius:28px;padding:26px;display:flex;flex-direction:column;gap:14px;transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .35s}
+.lnc:hover{transform:translateY(-5px);box-shadow:0 28px 60px -34px rgba(6,19,61,.35)}
+.lnq{font-size:13.5px;font-weight:600;color:#1D4BFF}
+.lnc h3{margin:0;font-family:'Inter',sans-serif;font-weight:600;font-size:24px;letter-spacing:-.01em;color:#06133D}
+.lnc p{margin:0;font-size:16px;line-height:1.55;color:#4A5575}
+.lnv{margin-top:auto;border-radius:18px;background:#F5F6FB;padding:14px;display:flex;flex-direction:column;gap:8px;font-size:13.5px;color:#06133D}
+.lnv .r{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.lnv .t{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px}
+.t.c{background:#FFE5DF;color:#C73A1A}.t.u{background:#06133D;color:#fff}.t.g{background:#DDF6EA;color:#0B7A55}
+.lnv .bar{height:7px;border-radius:4px;background:#E3E7F5;overflow:hidden}.lnv .bar i{display:block;height:100%;border-radius:4px;background:#1D4BFF}
+@media (max-width:900px){.lng{grid-template-columns:1fr}}
+</style><div class="ln"><div class="lnh"><span style="display:inline-block;font-size:14px;font-weight:600;padding:7px 16px;border-radius:999px;background:#EEF1FF;color:#1D4BFF">Three lenses</span><h2 style="font-family:'Inter',sans-serif;font-weight:600;letter-spacing:-.01em;line-height:1.1;color:#06133D;margin:0;font-size:clamp(28px,3.2vw,44px);margin-top:16px">Three questions you already ask. One place to answer them.</h2></div>
+<div class="lng">
+<article class="lnc"><span class="lnq">What is said about me?</span><h3>Name Lens</h3><p>Every spelling, handle and hashtag of your name in one feed, sorted by praise, complaint or question, with a reply drafted for you.</p><div class="lnv"><div class="r"><span>Order arrived two days late…</span><span class="t c">Complaint</span></div><div class="r"><span>Suggested reply ready</span><span class="t u">Urgent</span></div></div></article>
+<article class="lnc"><span class="lnq">What is moving in my field?</span><h3>Field Lens</h3><p>Pick topics and hashtags. LENS groups the noise into the few worth your time and marks the ones about to rise.</p><div class="lnv"><div class="r"><span>#specialtycoffee</span><span class="t g">Rising +42%</span></div><div class="r"><span>Cold brew at home</span><span class="t g">Rising +38%</span></div></div></article>
+<article class="lnc"><span class="lnq">What are my rivals doing?</span><h3>Peer Lens</h3><p>Add a rival by name and paste their pages. See your share of voice next to theirs, and get peers suggested from your field.</p><div class="lnv"><div class="r"><span>You</span><b>34%</b></div><div class="bar"><i style="width:34%"></i></div><div class="r"><span>Rival A</span><b>29%</b></div><div class="bar"><i style="width:29%;background:#06133D"></i></div></div></article>
+</div><p style="text-align:center;margin:22px 0 0;font-size:14px;color:#6A7494">Cards show sample data.</p></div></section>
+</div>
 
-<header style="max-width:1200px;margin:0 auto;padding:22px 24px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;box-sizing:border-box">
-<a href="#top" aria-label="LENS home" style="display:flex;align-items:center;min-height:44px"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 98" width="116" height="38" role="img" aria-label="LENS"><defs><linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1D4BFF"></stop><stop offset="1" stop-color="#38C6FF"></stop></linearGradient></defs><g transform="translate(-4,0)"><path d="M8 4 H28 V42 A32 32 0 0 0 60 74 A67.60 67.60 0 0 1 108 94 H60 A52 52 0 0 1 8 42 Z" fill="url(#lg1)"></path><circle cx="68" cy="40" r="9" fill="#06133D"></circle></g><g transform="translate(130,38) scale(0.56)"><path d="M0 0 H20 V80 A54.10 54.10 0 0 1 62 100 H0 Z M75 0 H129 A41.11 41.11 0 0 1 95 18 V41 A48.06 48.06 0 0 1 123 50 A48.06 48.06 0 0 1 95 59 V82 A41.11 41.11 0 0 1 129 100 H75 Z M142 0 H162 L204 66 V0 H224 V100 H204 L162 34 V100 H142 Z M285.47 6.36 A30 30 0 1 0 267 60 A10 10 0 1 1 260.84 77.88 L248.53 93.64 A30 30 0 1 0 267 40 A10 10 0 1 1 273.16 22.12 Z" fill="#06133D"></path></g></svg></a>
-<nav style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 28px;font-size:16px;font-family:'IBM Plex Sans',sans-serif">
-<a href="#lenses" style="color:#06133D;text-decoration:none;font-weight:600;padding:10px 0">Three lenses</a>
-<a href="#engine" style="color:#06133D;text-decoration:none;font-weight:600;padding:10px 0">Decision Engine</a>
-<a href="#plans" style="color:#06133D;text-decoration:none;font-weight:600;padding:10px 0">Plans</a>
-<a href="#faq" style="color:#06133D;text-decoration:none;font-weight:600;padding:10px 0">Questions</a>
-<a href="/login" style="display:inline-flex;align-items:center;height:46px;padding:0 22px;border-radius:999px;background:#06133D;color:#FFFFFF;text-decoration:none;font-weight:600">Open the prototype</a>
-</nav>
-</header>
-
-<section id="top" style="max-width:1200px;margin:0 auto;padding:clamp(24px,4vw,56px) 24px clamp(56px,7vw,104px);display:flex;flex-wrap:wrap;align-items:center;gap:56px;box-sizing:border-box">
-<div class="rise" style="flex:1 1 460px;min-width:0;display:flex;flex-direction:column;gap:26px">
-<p style="margin:0;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:#1D4BFF">Social listening · Operations research</p>
-<h1 style="margin:0;font-size:clamp(42px,5.6vw,80px);line-height:.98;font-weight:900;letter-spacing:-.02em;color:#06133D">Hear the market. <span style="color:#1D4BFF">Know what to do now.</span></h1>
-<p style="margin:0;font-size:21px;line-height:1.6;color:#3A4460;max-width:560px">LENS follows what is said about your name, your field and your competitors. Then an operations research engine turns it into one plan that fits the time and the budget you actually have.</p>
-<ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px;font-size:18px">
-<li style="display:flex;gap:14px;align-items:baseline"><span aria-hidden="true" style="width:9px;height:9px;border-radius:2px;background:#1D4BFF;flex:none"></span><span>Catch a complaint while it is still one post</span></li>
-<li style="display:flex;gap:14px;align-items:baseline"><span aria-hidden="true" style="width:9px;height:9px;border-radius:2px;background:#1D4BFF;flex:none"></span><span>See a topic rising before it peaks</span></li>
-<li style="display:flex;gap:14px;align-items:baseline"><span aria-hidden="true" style="width:9px;height:9px;border-radius:2px;background:#1D4BFF;flex:none"></span><span>Get the best set of actions for 60 minutes and 100 dollars, not a pile of charts</span></li>
-</ul>
-<div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;font-family:'IBM Plex Sans',sans-serif"><a href="/login" style="display:inline-flex;align-items:center;min-height:58px;padding:8px 32px;box-sizing:border-box;border-radius:999px;background:#1D4BFF;color:#FFFFFF;text-decoration:none;font-weight:600;font-size:19px">Open the live prototype</a><a href="#engine" style="font-weight:600;color:#06133D;padding:12px 0">Try the Decision Engine</a></div>
-</div>
-<div class="rise" style="flex:1.1 1 480px;min-width:0;display:flex;flex-direction:column;line-height:1.45">
-<div style="background:#06133D;border-radius:24px;padding:24px 24px 88px;font-family:'IBM Plex Mono',monospace;color:#FFFFFF">
-<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;padding-bottom:16px"><span style="color:#38C6FF">Needs attention first</span><span style="color:#D5DBEE">Priority score</span></div>
-<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;padding:13px 0;border-top:1px solid #1C2C63"><span style="font-family:'IBM Plex Sans',sans-serif;font-size:15px">Order arrived late, nobody answered the phone</span><span style="font-size:12px;padding:5px 10px;border-radius:6px;background:#FF5A36;color:#06133D;white-space:nowrap">98.5</span></div>
-<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;padding:13px 0;border-top:1px solid #1C2C63"><span style="font-family:'IBM Plex Sans',sans-serif;font-size:15px">Is this shop a scam? I paid and nothing arrived</span><span style="font-size:12px;padding:5px 10px;border-radius:6px;background:#FF5A36;color:#06133D;white-space:nowrap">95.5</span></div>
-<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;padding:13px 0;border-top:1px solid #1C2C63"><span style="font-family:'IBM Plex Sans',sans-serif;font-size:15px">Support was rude and slow</span><span style="font-size:12px;padding:5px 10px;border-radius:6px;border:1px solid #6B7692;color:#D5DBEE;white-space:nowrap">56.9</span></div>
-<div style="display:flex;justify-content:space-between;gap:12px;align-items:center;padding:13px 0;border-top:1px solid #1C2C63"><span style="font-family:'IBM Plex Sans',sans-serif;font-size:15px">Best cold brew I had this year</span><span style="font-size:12px;padding:5px 10px;border-radius:6px;border:1px solid #3DDC97;color:#3DDC97;white-space:nowrap">37.0</span></div>
-</div>
-<div style="margin:-60px 20px 0;background:#FFFBF4;border:1px solid #DDD2BD;border-radius:20px;padding:22px 24px;display:flex;flex-direction:column;gap:12px;box-shadow:0 24px 60px rgba(6,19,61,.22);font-family:'IBM Plex Sans',sans-serif">
-<span style="font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:#1D4BFF">Best plan for 60 minutes and $100</span>
-<p style="margin:0;font-size:19px;line-height:1.35;font-weight:600;color:#06133D">Reply to the three complaints, boost the post that already works, thank the customer who praised you, study the rival offer. 55 minutes, $50.</p>
-</div>
-<p style="margin:16px 0 0;font-family:'IBM Plex Sans',sans-serif;font-size:13px;color:#5A6480">Sample data from a demo workspace.</p>
-</div>
-</section>
-
-<section style="background:#FFFBF4;border-top:1px solid #DDD2BD;border-bottom:1px solid #DDD2BD">
-<div style="max-width:1200px;margin:0 auto;padding:clamp(56px,7vw,96px) 24px;box-sizing:border-box;display:flex;flex-direction:column;gap:40px">
-<h2 style="margin:0;font-size:clamp(34px,4.4vw,62px);line-height:1.04;font-weight:900;letter-spacing:-.02em;color:#06133D;max-width:860px">Dashboards tell you what happened. <span style="color:#1D4BFF">They never tell you what to do first.</span></h2>
-<div style="display:flex;flex-direction:column">
-<div style="display:flex;flex-wrap:wrap;gap:0 48px;padding-bottom:14px;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase"><span style="flex:1 1 320px;color:#5A6480">Without LENS</span><span style="flex:1 1 320px;color:#1D4BFF">With LENS</span></div>
-<div style="display:flex;flex-wrap:wrap;gap:8px 48px;padding:24px 0;border-top:1px solid #DDD2BD"><p style="flex:1 1 320px;min-width:0;margin:0;font-size:20px;line-height:1.5;color:#5A6480">A complaint spreads for hours before anyone on your team sees it.</p><p style="flex:1 1 320px;min-width:0;margin:0;font-size:20px;line-height:1.5;font-weight:600;color:#06133D">It is flagged urgent and ranked first, with a reply drafted for you to edit.</p></div>
-<div style="display:flex;flex-wrap:wrap;gap:8px 48px;padding:24px 0;border-top:1px solid #DDD2BD"><p style="flex:1 1 320px;min-width:0;margin:0;font-size:20px;line-height:1.5;color:#5A6480">A trend peaks, and then you post about it.</p><p style="flex:1 1 320px;min-width:0;margin:0;font-size:20px;line-height:1.5;font-weight:600;color:#06133D">A forecast marks the topic as rising while it is still early.</p></div>
-<div style="display:flex;flex-wrap:wrap;gap:8px 48px;padding:24px 0;border-top:1px solid #DDD2BD"><p style="flex:1 1 320px;min-width:0;margin:0;font-size:20px;line-height:1.5;color:#5A6480">Ten things look important and you have one hour.</p><p style="flex:1 1 320px;min-width:0;margin:0;font-size:20px;line-height:1.5;font-weight:600;color:#06133D">The engine picks the combination of actions with the most value inside your limits.</p></div>
-<div style="display:flex;flex-wrap:wrap;gap:8px 48px;padding:24px 0;border-top:1px solid #DDD2BD"><p style="flex:1 1 320px;min-width:0;margin:0;font-size:20px;line-height:1.5;color:#5A6480">Reports are screenshots pasted into slides the night before.</p><p style="flex:1 1 320px;min-width:0;margin:0;font-size:20px;line-height:1.5;font-weight:600;color:#06133D">A PDF or CSV report is one click away, ending with what to do next.</p></div>
-</div>
-</div>
-</section>
-
-<section id="lenses" style="max-width:1200px;margin:0 auto;padding:clamp(64px,8vw,112px) 24px;box-sizing:border-box;display:flex;flex-direction:column;gap:40px">
-<div style="display:flex;flex-direction:column;gap:14px;max-width:760px">
-<h2 style="margin:0;font-size:clamp(34px,4.4vw,62px);line-height:1.04;font-weight:900;letter-spacing:-.02em;color:#06133D">Three lenses. <span style="color:#1D4BFF">One clear picture.</span></h2>
-<p style="margin:0;font-size:21px;color:#3A4460">Each lens answers a question you already ask every day. Ask LENS answers the follow-ups from your own data. Cards show sample data.</p>
-</div>
-<div style="display:flex;flex-wrap:wrap;gap:20px">
-<div style="flex:1 1 320px;min-width:0;background:#EDE3D0;border-radius:28px;padding:32px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px"><p style="margin:0;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:#1D4BFF">Name Lens</p><h3 style="margin:0;font-size:30px;line-height:1.1;font-weight:900;color:#06133D">What are people saying about me?</h3><p style="margin:0;color:#3A4460">Every spelling, handle and hashtag of your name in one feed. Each mention arrives classified: praise, complaint or inquiry, and how urgent. For complaints, a reply is drafted for you to edit and send.</p><div style="margin-top:auto;padding-top:18px"><div style="background:#FFFBF4;border:1px solid #DDD2BD;border-radius:16px;padding:16px;font-family:'IBM Plex Sans',sans-serif;font-size:14px;line-height:1.4;display:flex;flex-direction:column;gap:8px"><span style="display:flex;flex-wrap:wrap;gap:6px;align-items:center"><b style="color:#06133D">Mona K.</b><span style="color:#5A6480">X · 2h</span><span style="font-size:12px;padding:3px 9px;border-radius:999px;background:#FDE7E5;color:#A8221A">Complaint</span><span style="font-size:12px;padding:3px 9px;border-radius:999px;background:#FFE4DB;color:#8F2A0E">Urgent</span></span><span style="color:#06133D">Order arrived two days late and nobody answered.</span><span style="font-size:13px;color:#5A6480">Suggested reply ready to edit</span></div></div></div>
-<div style="flex:1 1 320px;min-width:0;background:#EDE3D0;border-radius:28px;padding:32px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px"><p style="margin:0;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:#1D4BFF">Field Lens</p><h3 style="margin:0;font-size:30px;line-height:1.1;font-weight:900;color:#06133D">What is moving in my field?</h3><p style="margin:0;color:#3A4460">Pick your topics and hashtags and LENS groups the noise into the few worth your time. A least-squares forecast marks which ones are about to rise, so you publish before the peak.</p><div style="margin-top:auto;padding-top:18px"><div style="background:#FFFBF4;border:1px solid #DDD2BD;border-radius:16px;padding:6px 16px;font-family:'IBM Plex Sans',sans-serif;font-size:14px;display:flex;flex-direction:column"><div style="display:flex;justify-content:space-between;padding:11px 0"><span style="font-weight:600;color:#06133D">#specialtycoffee</span><span style="font-weight:600;color:#0B6B36">Rising +42%</span></div><div style="display:flex;justify-content:space-between;padding:11px 0;border-top:1px solid #DDD2BD"><span style="font-weight:600;color:#06133D">Cold brew at home</span><span style="font-weight:600;color:#0B6B36">Rising +38%</span></div><div style="display:flex;justify-content:space-between;padding:11px 0;border-top:1px solid #DDD2BD"><span style="font-weight:600;color:#06133D">Coffee prices</span><span style="color:#5A6480">Stable</span></div></div></div></div>
-<div style="flex:1 1 320px;min-width:0;background:#EDE3D0;border-radius:28px;padding:32px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px"><p style="margin:0;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:#1D4BFF">Peer Lens</p><h3 style="margin:0;font-size:30px;line-height:1.1;font-weight:900;color:#06133D">What are my competitors doing?</h3><p style="margin:0;color:#3A4460">Add a rival by name and paste their page on each platform. LENS follows what they publish, shows your share of voice against theirs, and suggests peers from your field so you never start from an empty list.</p><div style="margin-top:auto;padding-top:18px"><div style="background:#FFFBF4;border:1px solid #DDD2BD;border-radius:16px;padding:16px;font-family:'IBM Plex Sans',sans-serif;font-size:14px;display:flex;flex-direction:column;gap:10px"><span style="font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#5A6480">Share of voice, 7 days</span><div style="display:flex;justify-content:space-between"><span>You</span><b style="color:#06133D">34%</b></div><div style="height:8px;border-radius:4px;background:#EDE3D0"><div style="width:68%;height:8px;border-radius:4px;background:#1D4BFF"></div></div><div style="display:flex;justify-content:space-between"><span>Rival A</span><b style="color:#06133D">29%</b></div><div style="height:8px;border-radius:4px;background:#EDE3D0"><div style="width:58%;height:8px;border-radius:4px;background:#06133D"></div></div></div></div></div>
-</div>
-</section>
-
-<section id="engine" style="background:#06133D;color:#FFFFFF">
-<div style="max-width:1200px;margin:0 auto;padding:clamp(64px,8vw,112px) 24px;box-sizing:border-box;display:flex;flex-direction:column;gap:56px">
-<div style="display:flex;flex-direction:column;gap:16px;max-width:820px">
-<p style="margin:0;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:#38C6FF">The Decision Engine</p>
-<h2 style="margin:0;font-size:clamp(34px,4.4vw,62px);line-height:1.04;font-weight:900;letter-spacing:-.02em">Not a guess from a chatbot. <span style="color:#38C6FF">A plan that is solved.</span></h2>
-<p style="margin:0;font-size:20px;color:#C9D0E4">Four small, checkable methods from operations research. The same data always gives the same plan, and the action selection is tested against brute force.</p>
-</div>
-<div style="display:flex;flex-wrap:wrap;gap:36px 28px">
-<div style="flex:1 1 440px;min-width:0;border-top:2px solid #38C6FF;padding-top:18px;display:flex;flex-direction:column;gap:10px"><span style="font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#38C6FF">1 · Forecast</span><h3 style="margin:0;font-size:24px;line-height:1.2;font-weight:900">Which topics are about to rise?</h3><p style="margin:0;color:#C9D0E4;font-size:16px">A straight line is fitted to 14 days of mentions and extended 7 days ahead. The fit quality is shown as confidence.</p><svg viewBox="0 0 320 70" width="100%" height="70" role="img" aria-label="Sample mentions per day rising, with a dashed forecast" style="margin-top:6px"><polyline points="0,58 24,54 48,56 72,48 96,50 120,42 144,44 168,36 192,30" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round"/><polyline points="192,30 232,24 272,17 316,10" fill="none" stroke="#38C6FF" stroke-width="2.5" stroke-dasharray="5 5"/><circle cx="192" cy="30" r="4" fill="#38C6FF"/></svg><span style="font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#8E9BC0">Sample: solid is history, dashed is the 7-day forecast</span></div>
-<div style="flex:1 1 440px;min-width:0;border-top:2px solid #38C6FF;padding-top:18px;display:flex;flex-direction:column;gap:10px"><span style="font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#38C6FF">2 · Rank</span><h3 style="margin:0;font-size:24px;line-height:1.2;font-weight:900">Which mentions come first?</h3><p style="margin:0;color:#C9D0E4;font-size:16px">One score from urgency, negativity, reach and recency, with older posts fading. Handled mentions drop out of the way.</p><div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;font-family:'IBM Plex Mono',monospace;font-size:12px"><div style="display:flex;justify-content:space-between;color:#C9D0E4"><span>urgent + negative + reach 480K</span><span style="color:#FF5A36">98.5</span></div><div style="height:6px;border-radius:3px;background:#26357A"><div style="width:98%;height:6px;border-radius:3px;background:#FF5A36"></div></div><div style="display:flex;justify-content:space-between;color:#C9D0E4"><span>praise + reach 220K</span><span style="color:#3DDC97">37.0</span></div><div style="height:6px;border-radius:3px;background:#26357A"><div style="width:37%;height:6px;border-radius:3px;background:#3DDC97"></div></div></div></div>
-<div style="flex:1 1 440px;min-width:0;border-top:2px solid #38C6FF;padding-top:18px;display:flex;flex-direction:column;gap:10px"><span style="font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#38C6FF">3 · Choose</span><h3 style="margin:0;font-size:24px;line-height:1.2;font-weight:900">Which actions fit my time and budget?</h3><p style="margin:0;color:#C9D0E4;font-size:16px">Every action has a value, a time cost and a money cost. LENS finds the exact best combination inside both limits, and shows how much it beats picking the highest values first.</p></div>
-<div style="flex:1 1 440px;min-width:0;border-top:2px solid #38C6FF;padding-top:18px;display:flex;flex-direction:column;gap:10px"><span style="font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#38C6FF">4 · Allocate</span><h3 style="margin:0;font-size:24px;line-height:1.2;font-weight:900">Where should collection effort go?</h3><p style="margin:0;color:#C9D0E4;font-size:16px">Collection calls are limited. LENS spreads them across your names, topics and rivals so each extra call goes where it adds the most.</p></div>
-</div>
-
-<div style="background:#0E1F5A;border-radius:28px;padding:clamp(24px,3.5vw,44px);display:flex;flex-direction:column;gap:28px;font-family:'IBM Plex Sans',sans-serif;line-height:1.45">
-<div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px"><h3 style="margin:0;font-family:'Source Serif 4',serif;font-size:30px;font-weight:900">Try it. Move the limits.</h3><span style="font-size:13px;color:#B9C0D4">Eight sample actions from a demo workspace. The solver below is the real method.</span></div>
+<div style="font-family:'Inter',Arial,sans-serif;color:#06133D;background:#FFFFFF;font-size:16px;line-height:1.55">
+<section id="plan" style="padding:clamp(16px,3vw,32px)"><div style="max-width:1344px;margin:0 auto;background:#06133D;color:#FFFFFF;border-radius:44px;overflow:hidden"><div style="max-width:1200px;margin:0 auto;padding:clamp(44px,4.6vw,64px) 24px;box-sizing:border-box;display:flex;flex-direction:column;gap:28px;"><div style="display:flex;flex-direction:column;gap:18px;max-width:820px"><span style="display:inline-block;align-self:flex-start;font-size:14px;font-weight:600;padding:7px 16px;border-radius:999px;background:#13236B;color:#38C6FF">The decision plan</span><h2 style="margin:0;font-family:'Inter',sans-serif;font-weight:600;letter-spacing:-.01em;font-size:clamp(26px,3vw,40px);line-height:1.1;color:#FFFFFF">Not a pile of charts. One plan that fits your limits.</h2><p style="margin:0;font-size:20px;line-height:1.6;color:#C9D0E4;max-width:640px">Tell LENS how many minutes and how much budget you have today. It picks the set of actions worth the most inside both limits, so you stop guessing what to do first.</p></div><div class="reveal" style="background:#0E1F5A;border-radius:28px;padding:clamp(20px,3.5vw,40px);display:flex;flex-direction:column;gap:28px;line-height:1.45">
+<div style="display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 24px"><h3 style="margin:0;font-family:'Inter',sans-serif;font-weight:600;font-size:28px">Try it. Move the limits.</h3><span style="font-size:14px;color:#C9D0E4">Eight sample actions from a demo workspace.</span></div>
 <div style="display:flex;flex-wrap:wrap;gap:24px 48px">
-<label style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:6px"><span style="display:flex;justify-content:space-between;font-weight:600"><span>Time you have today</span><span>{{ time }} min</span></span><input type="range" min="10" max="120" step="5" value="{{ time }}" onInput="{{ setTime }}"></label>
-<label style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:6px"><span style="display:flex;justify-content:space-between;font-weight:600"><span>Budget you can spend</span><span>${{ budget }}</span></span><input type="range" min="0" max="200" step="10" value="{{ budget }}" onInput="{{ setBudget }}"></label>
+<label style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:6px"><span style="display:flex;justify-content:space-between;font-weight:600"><span>Time you have today</span><span><span data-b="time"></span> min</span></span><input type="range" min="10" max="120" step="5" id="rt" value="60"></label>
+<label style="flex:1 1 300px;min-width:0;display:flex;flex-direction:column;gap:6px"><span style="display:flex;justify-content:space-between;font-weight:600"><span>Budget you can spend</span><span>$<span data-b="budget"></span></span></span><input type="range" min="0" max="200" step="10" id="rb" value="100"></label>
 </div>
 <div style="display:flex;flex-wrap:wrap;gap:28px">
 <div style="flex:1.5 1 420px;min-width:0;display:flex;flex-direction:column;gap:8px">
-<sc-for list="{{ items }}" as="it" hint-placeholder-count="8"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 16px;padding:12px 16px;border-radius:14px;border:1px solid {{ it.border }};background:{{ it.bg }};color:{{ it.fg }}"><span style="flex:1 1 220px;min-width:0;font-weight:600">{{ it.title }}</span><span style="font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.04em">{{ it.meta }} · {{ it.status }}</span></div></sc-for>
+<div id="plan-items" style="display:contents"></div>
 </div>
-<div style="flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:18px;background:#06133D;border-radius:20px;padding:24px;align-self:flex-start">
-<span style="font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#38C6FF">Best plan</span>
-<span style="font-family:'Source Serif 4',serif;font-size:56px;line-height:1;font-weight:900">{{ value }}</span>
-<span style="font-size:14px;color:#C9D0E4">{{ lift }}</span>
-<div style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;font-size:13px;color:#C9D0E4"><span>Time used</span><span>{{ minutes }} / {{ time }} min</span></div><div style="height:6px;border-radius:3px;background:#26357A"><div style="width:{{ timePct }};height:6px;border-radius:3px;background:#38C6FF"></div></div></div>
-<div style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;font-size:13px;color:#C9D0E4"><span>Budget used</span><span>${{ cost }} / ${{ budget }}</span></div><div style="height:6px;border-radius:3px;background:#26357A"><div style="width:{{ costPct }};height:6px;border-radius:3px;background:#38C6FF"></div></div></div>
-</div>
-</div>
-</div>
-</div>
-</section>
-
-<section style="background:#FFFBF4;border-bottom:1px solid #DDD2BD">
-<div style="max-width:1200px;margin:0 auto;padding:clamp(56px,7vw,96px) 24px;box-sizing:border-box;display:flex;flex-wrap:wrap;gap:48px">
-<h2 style="flex:1 1 340px;min-width:0;margin:0;font-size:clamp(32px,3.8vw,52px);line-height:1.06;font-weight:900;letter-spacing:-.02em;color:#06133D">It listens where people talk. <span style="color:#1D4BFF">It reports where you already work.</span></h2>
-<div style="flex:1.2 1 420px;min-width:0;display:flex;flex-direction:column;gap:30px;font-family:'IBM Plex Sans',sans-serif;line-height:1.4">
-<div style="display:flex;flex-direction:column;gap:14px"><span style="font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#5A6480">Listens to, no keys needed</span><div style="display:flex;flex-wrap:wrap;gap:10px;font-weight:500;color:#06133D"><span style="padding:10px 18px;border-radius:999px;border:1px solid #DDD2BD;background:#F4EDE0">Google News</span><span style="padding:10px 18px;border-radius:999px;border:1px solid #DDD2BD;background:#F4EDE0">Bing News</span><span style="padding:10px 18px;border-radius:999px;border:1px solid #DDD2BD;background:#F4EDE0">Reddit</span><span style="padding:10px 18px;border-radius:999px;border:1px solid #DDD2BD;background:#F4EDE0">Mastodon</span><span style="padding:10px 18px;border-radius:999px;border:1px solid #DDD2BD;background:#F4EDE0">GDELT</span><span style="padding:10px 18px;border-radius:999px;border:1px solid #DDD2BD;background:#F4EDE0">Hacker News</span><span style="padding:10px 18px;border-radius:999px;border:1px solid #DDD2BD;background:#F4EDE0">Blogs by RSS</span></div></div>
-<div style="display:flex;flex-direction:column;gap:14px"><span style="font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#5A6480">With your own access</span><div style="display:flex;flex-wrap:wrap;gap:10px;font-weight:500;color:#06133D"><span style="padding:10px 18px;border-radius:999px;border:1px solid #DDD2BD;background:#F4EDE0">X API</span><span style="padding:10px 18px;border-radius:999px;border:1px solid #DDD2BD;background:#F4EDE0">Facebook Page</span><span style="padding:10px 18px;border-radius:999px;border:1px solid #DDD2BD;background:#F4EDE0">Instagram Business</span><span style="padding:10px 18px;border-radius:999px;border:1px solid #DDD2BD;background:#F4EDE0">LinkedIn, by pasting posts</span></div></div>
-<div style="display:flex;flex-direction:column;gap:14px"><span style="font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:#5A6480">Delivers</span><div style="display:flex;flex-wrap:wrap;gap:10px;font-weight:500"><span style="padding:10px 18px;border-radius:999px;background:#06133D;color:#FFFFFF">Alerts</span><span style="padding:10px 18px;border-radius:999px;background:#06133D;color:#FFFFFF">PDF report</span><span style="padding:10px 18px;border-radius:999px;background:#06133D;color:#FFFFFF">CSV export</span><span style="padding:10px 18px;border-radius:999px;background:#06133D;color:#FFFFFF">English and Arabic, right to left</span></div></div>
-</div>
-</div>
-</section>
-
-<section id="plans" style="max-width:1200px;margin:0 auto;padding:clamp(64px,8vw,112px) 24px;box-sizing:border-box;display:flex;flex-direction:column;gap:40px">
-<div style="display:flex;flex-direction:column;gap:14px;max-width:760px">
-<h2 style="margin:0;font-size:clamp(34px,4.4vw,62px);line-height:1.04;font-weight:900;letter-spacing:-.02em;color:#06133D">Start small. <span style="color:#1D4BFF">Add the decision layer when you need it.</span></h2>
-<p style="margin:0;font-size:21px;color:#3A4460">You choose a company or an individual account once, when you sign up. It cannot be changed later.</p>
-</div>
-<div style="display:flex;flex-wrap:wrap;gap:20px;font-family:'IBM Plex Sans',sans-serif;line-height:1.45"><div style="flex:1 1 300px;min-width:0;border-radius:24px;border:1px solid #DDD2BD;background:#FFFBF4;padding:32px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px"><span style="height:25px"></span><span style="font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#5A6480">Basic</span><div style="display:flex;align-items:baseline;gap:8px"><span style="font-family:'Source Serif 4',serif;font-size:56px;font-weight:900;line-height:1">$9</span><span style="color:#5A6480">per month</span></div><span style="font-size:14px;color:#5A6480">or $90 a year, two months free</span><p style="margin:0;color:#5A6480">For one person or one small brand that wants to know what is said about them.</p><div style="display:flex;flex-direction:column;color:#1B2236"><p style="margin:0;padding:10px 0;border-top:1px solid #DDD2BD;display:flex;gap:10px"><span style="color:#1D4BFF;font-weight:700">✓</span><span>Name Lens: every mention of you, sorted by good, neutral and bad</span></p><p style="margin:0;padding:10px 0;border-top:1px solid #DDD2BD;display:flex;gap:10px"><span style="color:#1D4BFF;font-weight:700">✓</span><span>Urgent complaints flagged, with a reply drafted for you to edit</span></p><p style="margin:0;padding:10px 0;border-top:1px solid #DDD2BD;display:flex;gap:10px"><span style="color:#1D4BFF;font-weight:700">✓</span><span>Field Lens: up to 5 topics and hashtags</span></p><p style="margin:0;padding:10px 0;border-top:1px solid #DDD2BD;display:flex;gap:10px"><span style="color:#1D4BFF;font-weight:700">✓</span><span>Peer Lens: follow up to 3 rivals</span></p><p style="margin:0;padding:10px 0;border-top:1px solid #DDD2BD;display:flex;gap:10px"><span style="color:#1D4BFF;font-weight:700">✓</span><span>Alerts when something spikes or a keyword appears</span></p><p style="margin:0;padding:10px 0;border-top:1px solid #DDD2BD;display:flex;gap:10px"><span style="color:#1D4BFF;font-weight:700">✓</span><span>CSV export</span></p><p style="margin:0;padding:10px 0;border-top:1px solid #DDD2BD;display:flex;gap:10px"><span style="color:#1D4BFF;font-weight:700">✓</span><span>English and Arabic, right to left</span></p><p style="margin:0;padding:10px 0;border-top:1px solid #DDD2BD;display:flex;gap:10px"><span style="color:#1D4BFF;font-weight:700">✓</span><span>Reads Google News, Bing News, Reddit and Mastodon with no keys</span></p></div><a href="/login" style="margin-top:auto;text-align:center;text-decoration:none;font-weight:600;padding:14px 20px;border-radius:999px;background:#06133D;color:#fff">Try Basic in the prototype</a></div><div style="flex:1 1 300px;min-width:0;border-radius:24px;border:2px solid #1D4BFF;background:#FFFFFF;box-shadow:0 24px 60px -28px rgba(29,75,255,.45);padding:32px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px"><span style="align-self:flex-start;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:5px 12px;border-radius:999px;background:#1D4BFF;color:#fff">Most popular</span><span style="font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#5A6480">Pro</span><div style="display:flex;align-items:baseline;gap:8px"><span style="font-family:'Source Serif 4',serif;font-size:56px;font-weight:900;line-height:1">$29</span><span style="color:#5A6480">per month</span></div><span style="font-size:14px;color:#5A6480">or $290 a year, two months free</span><p style="margin:0;color:#5A6480">For creators and teams that watch a field, not just a name.</p><div style="display:flex;flex-direction:column;color:#1B2236"><p style="margin:0;padding:10px 0;border-top:1px solid #DDD2BD;display:flex;gap:10px"><span style="color:#1D4BFF;font-weight:700">✓</span><span>Everything in Basic</span></p><p style="margin:0;padding:10px 0;border-top:1px solid #DDD2BD;display:flex;gap:10px"><span style="color:#1D4BFF;font-weight:700">✓</span><span>Up to 10 rivals and 15 topics</span></p><p style="margin:0;padding:10px 0;border-top:1px solid #DDD2BD;display:flex;gap:10px"><span style="color:#1D4BFF;font-weight:700">✓</span><span>Competitor suggestions picked for your field</span></p><p style="margin:0;padding:10px 0;border-top:1px solid #DDD2BD;display:flex;gap:10px"><span style="color:#1D4BFF;font-weight:700">✓</span><span>PDF reports to send or print</span></p><p style="margin:0;padding:10px 0;border-top:1px solid #DDD2BD;display:flex;gap:10px"><span style="color:#1D4BFF;font-weight:700">✓</span><span>Ask LENS: questions answered from your own data</span></p></div><a href="/login" style="margin-top:auto;text-align:center;text-decoration:none;font-weight:600;padding:14px 20px;border-radius:999px;background:#1D4BFF;color:#fff">Try Pro in the prototype</a></div><div style="flex:1 1 300px;min-width:0;border-radius:24px;background:#06133D;color:#FFFFFF;padding:32px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px"><span style="align-self:flex-start;font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding:5px 12px;border-radius:999px;background:#38C6FF;color:#06133D">The decision layer</span><span style="font-family:'IBM Plex Mono',monospace;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#38C6FF">Business</span><div style="display:flex;align-items:baseline;gap:8px"><span style="font-family:'Source Serif 4',serif;font-size:56px;font-weight:900;line-height:1">$79</span><span style="color:#B7C0DD">per month</span></div><span style="font-size:14px;color:#B7C0DD">or $790 a year, two months free</span><p style="margin:0;color:#B7C0DD">For teams that have limited hours and money and need to know what to do first.</p><div style="display:flex;flex-direction:column;color:#E6EAF5"><p style="margin:0;padding:10px 0;border-top:1px solid #3A4A80;display:flex;gap:10px"><span style="color:#38C6FF;font-weight:700">✓</span><span>Everything in Pro</span></p><p style="margin:0;padding:10px 0;border-top:1px solid #3A4A80;display:flex;gap:10px"><span style="color:#38C6FF;font-weight:700">✓</span><span>Unlimited rivals and topics</span></p><p style="margin:0;padding:10px 0;border-top:1px solid #3A4A80;display:flex;gap:10px"><span style="color:#38C6FF;font-weight:700">✓</span><span>Decision plan: the best set of actions for your time and budget</span></p><p style="margin:0;padding:10px 0;border-top:1px solid #3A4A80;display:flex;gap:10px"><span style="color:#38C6FF;font-weight:700">✓</span><span>Forecast: topics about to rise, with a fit score</span></p><p style="margin:0;padding:10px 0;border-top:1px solid #3A4A80;display:flex;gap:10px"><span style="color:#38C6FF;font-weight:700">✓</span><span>Growth actions with the data behind each one</span></p><p style="margin:0;padding:10px 0;border-top:1px solid #3A4A80;display:flex;gap:10px"><span style="color:#38C6FF;font-weight:700">✓</span><span>Team roles: owner, admin, analyst, viewer</span></p></div><a href="/login" style="margin-top:auto;text-align:center;text-decoration:none;font-weight:600;padding:14px 20px;border-radius:999px;background:#38C6FF;color:#06133D">Try the Decision plan</a></div></div>
-<p style="margin:0;font-size:14px;color:#5A6480;max-width:760px">Prices are in US dollars. Billing is not connected in the prototype yet, so every plan is free to try there.</p>
-</section>
-
-<section id="faq" style="background:#FFFBF4;border-top:1px solid #DDD2BD;border-bottom:1px solid #DDD2BD">
-<div style="max-width:1200px;margin:0 auto;padding:clamp(56px,7vw,96px) 24px;box-sizing:border-box;display:flex;flex-wrap:wrap;gap:48px">
-<div style="flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:16px"><h2 style="margin:0;font-size:clamp(32px,3.8vw,52px);line-height:1.06;font-weight:900;letter-spacing:-.02em;color:#06133D">Questions people ask first.</h2><p style="margin:0;color:#3A4460">Something else? <a href="https://www.linkedin.com/in/ahmdalsayyad/" style="color:#1D4BFF;font-weight:600">Message the team lead on LinkedIn</a> and you will get an answer.</p></div>
-<div style="flex:1.6 1 480px;min-width:0;display:flex;flex-direction:column">
-<details open="" style="border-top:1px solid #CFC2A6;padding:6px 0"><summary style="cursor:pointer;font-weight:600;font-size:20px;color:#06133D;padding:16px 0;min-height:44px;box-sizing:border-box">Is the Decision plan an AI guess?</summary><p style="margin:0 0 20px;color:#3A4460">No. The forecast and the ranking use simple formulas you can inspect. The choice of actions is solved exactly, not estimated, and the tests compare it with brute force. AI is used to read and draft text, not to decide the plan.</p></details>
-<details style="border-top:1px solid #CFC2A6;padding:6px 0"><summary style="cursor:pointer;font-weight:600;font-size:20px;color:#06133D;padding:16px 0;min-height:44px;box-sizing:border-box">Where does the data come from?</summary><p style="margin:0 0 20px;color:#3A4460">News and open sources need no keys. Facebook and Instagram expose only your own page or account, X needs a paid API tier, and LinkedIn has no public mentions API, so you paste posts. A sources page shows whether each one is working.</p></details>
-<details style="border-top:1px solid #CFC2A6;padding:6px 0"><summary style="cursor:pointer;font-weight:600;font-size:20px;color:#06133D;padding:16px 0;min-height:44px;box-sizing:border-box">Does it work in Arabic?</summary><p style="margin:0 0 20px;color:#3A4460">The interface and the reports work in Arabic, right to left, and in English. Reading posts uses the AI provider you pick, with a built-in word list as a fallback, so accuracy on dialects depends on that provider.</p></details>
-<details style="border-top:1px solid #CFC2A6;padding:6px 0"><summary style="cursor:pointer;font-weight:600;font-size:20px;color:#06133D;padding:16px 0;min-height:44px;box-sizing:border-box">Can I follow any person I want?</summary><p style="margin:0 0 20px;color:#3A4460">No. An individual account follows your own name, your brand and public entities. Private individuals cannot be tracked.</p></details>
-<details style="border-top:1px solid #CFC2A6;padding:6px 0"><summary style="cursor:pointer;font-weight:600;font-size:20px;color:#06133D;padding:16px 0;min-height:44px;box-sizing:border-box">Can I switch between company and individual later?</summary><p style="margin:0 0 20px;color:#3A4460">No. The account type is chosen at sign-up and stays fixed, because the two workspaces are built differently.</p></details>
-<details style="border-top:1px solid #CFC2A6;border-bottom:1px solid #CFC2A6;padding:6px 0"><summary style="cursor:pointer;font-weight:600;font-size:20px;color:#06133D;padding:16px 0;min-height:44px;box-sizing:border-box">Can I try it now?</summary><p style="margin:0 0 20px;color:#3A4460">Yes. The prototype is live in demo mode: it comes with sample data and keeps everything in your own browser. Nothing is sent anywhere.</p></details>
-</div>
-</div>
-</section>
-
-<section style="background:#06133D;color:#FFFFFF">
-<div style="max-width:1200px;margin:0 auto;padding:clamp(64px,8vw,112px) 24px 56px;box-sizing:border-box;display:flex;flex-direction:column;gap:72px">
-<div style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:40px">
-<h2 style="flex:1 1 520px;min-width:0;margin:0;font-size:clamp(38px,5.6vw,80px);line-height:1;font-weight:900;letter-spacing:-.02em">Stop reading the feed. <span style="color:#38C6FF">Start with the plan.</span></h2>
-<a href="/login" style="display:inline-flex;align-items:center;height:62px;padding:0 36px;border-radius:999px;background:#1D4BFF;color:#FFFFFF;text-decoration:none;font-weight:600;font-size:20px;font-family:'IBM Plex Sans',sans-serif">Open the live prototype</a>
-</div>
-<div style="display:flex;flex-wrap:wrap;gap:48px;border-top:1px solid #26357A;padding-top:48px">
-<div style="flex:1.4 1 420px;min-width:0;display:flex;flex-direction:column;gap:14px">
-<p style="margin:0;font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:#38C6FF">A note from the team</p>
-<p style="margin:0;font-size:22px;line-height:1.6;color:#E6EAF5">LENS began as a graduation project at Mansoura University. We built it because knowing what people say is not enough. The useful question is what to do about it, with the hours and the money you really have.</p>
-<p style="margin:0;color:#B9C0D4">The LENS team</p>
-</div>
-<div style="flex:1 1 260px;min-width:0;display:flex;flex-direction:column;gap:20px;align-items:flex-start;font-family:'IBM Plex Sans',sans-serif">
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 98" width="122" height="40" role="img" aria-label="LENS"><defs><linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3D6BFF"></stop><stop offset="1" stop-color="#38C6FF"></stop></linearGradient></defs><g transform="translate(-4,0)"><path d="M8 4 H28 V42 A32 32 0 0 0 60 74 A67.60 67.60 0 0 1 108 94 H60 A52 52 0 0 1 8 42 Z" fill="url(#lg2)"></path><circle cx="68" cy="40" r="9" fill="#38C6FF"></circle></g><g transform="translate(130,38) scale(0.56)"><path d="M0 0 H20 V80 A54.10 54.10 0 0 1 62 100 H0 Z M75 0 H129 A41.11 41.11 0 0 1 95 18 V41 A48.06 48.06 0 0 1 123 50 A48.06 48.06 0 0 1 95 59 V82 A41.11 41.11 0 0 1 129 100 H75 Z M142 0 H162 L204 66 V0 H224 V100 H204 L162 34 V100 H142 Z M285.47 6.36 A30 30 0 1 0 267 60 A10 10 0 1 1 260.84 77.88 L248.53 93.64 A30 30 0 1 0 267 40 A10 10 0 1 1 273.16 22.12 Z" fill="#FFFFFF"></path></g></svg>
-<div style="display:flex;flex-wrap:wrap;gap:8px 24px;font-size:16px"><a href="#lenses" style="color:#C9D0E4;padding:8px 0">Three lenses</a><a href="#engine" style="color:#C9D0E4;padding:8px 0">Decision Engine</a><a href="#plans" style="color:#C9D0E4;padding:8px 0">Plans</a><a href="#faq" style="color:#C9D0E4;padding:8px 0">Questions</a><a href="https://github.com/alsayyad11/lens" style="color:#C9D0E4;padding:8px 0">Source code</a></div>
-<p style="margin:0;font-size:14px;color:#B9C0D4">© 2026 LENS</p>
-</div>
-</div>
-</div>
-</section>
-
-</div>
-</x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":7600}}'>
-class Component extends DCLogic {
-constructor(props) {
-super(props);
-this.state = { time: 60, budget: 100 };
+<div style="flex:1 1 280px;min-width:0;display:flex;flex-direction:column;gap:18px;background:#06133D;border-radius:22px;padding:24px;align-self:flex-start">
+<span style="font-size:14px;font-weight:600;color:#38C6FF">Best plan</span>
+<span style="font-family:'Inter',sans-serif;font-weight:600;font-size:60px;line-height:1;letter-spacing:-.02em;font-variant-numeric:lining-nums tabular-nums"><span data-b="value"></span></span>
+<span style="font-size:14px;color:#C9D0E4"><span data-b="lift"></span></span>
+<div style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;font-size:14px;color:#C9D0E4"><span>Time used</span><span><span data-b="minutes"></span> / <span data-b="time"></span> min</span></div><div style="height:6px;border-radius:3px;background:#26357A"><div data-w="timePct" style="width:0%;height:6px;border-radius:3px;background:#38C6FF"></div></div></div>
+<div style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;font-size:14px;color:#C9D0E4"><span>Budget used</span><span>$<span data-b="cost"></span> / $<span data-b="budget"></span></span></div><div style="height:6px;border-radius:3px;background:#26357A"><div data-w="costPct" style="width:0%;height:6px;border-radius:3px;background:#38C6FF"></div></div></div>
+</div></div></div></div></div></section><section id="how" style="background:#F5F6FB"><style>
+.hw{max-width:1040px;margin:0 auto;padding:clamp(56px,7vw,104px) 24px;box-sizing:border-box}
+.hwh{text-align:center;max-width:680px;margin:0 auto 56px}
+.hwl{position:relative;display:flex;flex-direction:column;gap:56px}
+.hwline{position:absolute;left:23px;top:24px;bottom:24px;width:2px;background:#DDE3FA;border-radius:1px}
+.hwline i{display:block;width:100%;height:calc(var(--p,0)*100%);background:linear-gradient(#1D4BFF,#38C6FF);border-radius:1px}
+.hws{position:relative;display:grid;grid-template-columns:48px minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:center}
+.hwn{position:relative;z-index:1;width:48px;height:48px;border-radius:24px;background:#fff;border:2px solid #C9D0E8;color:#6A7494;font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;transition:all .5s}
+.hws.on .hwn{background:#06133D;border-color:#06133D;color:#38C6FF;box-shadow:0 0 0 8px rgba(56,198,255,.18)}
+.hwt{opacity:.45;transform:translateY(10px);transition:all .7s cubic-bezier(.2,.7,.2,1)}
+.hws.on .hwt{opacity:1;transform:none}
+.hwt h3{margin:0 0 8px;font-family:'Inter',sans-serif;font-weight:600;font-size:clamp(22px,2.2vw,28px);letter-spacing:-.01em;color:#06133D}
+.hwt p{margin:0;font-size:17px;line-height:1.55;color:#4A5575}
+.hwv{min-height:170px;background:#fff;border:1px solid #E3E7F5;border-radius:24px;padding:20px;display:flex;flex-direction:column;justify-content:center;gap:10px;box-shadow:0 24px 50px -34px rgba(6,19,61,.35);overflow:hidden}
+.hwin{display:flex;align-items:center;border:1.5px solid #C9D0E8;border-radius:14px;padding:12px 14px;font-size:16px;font-weight:600;color:#06133D;background:#fff}
+.hws.on .hwin{border-color:#1D4BFF}
+.hwtype{display:inline-block;overflow:hidden;white-space:nowrap;width:0;border-right:2px solid #1D4BFF}
+.hws.on .hwtype{animation:hwType 1.6s steps(15) .3s forwards,hwCaret .7s step-end 5}
+@keyframes hwType{to{width:15ch;border-right-color:transparent}}
+@keyframes hwCaret{50%{border-color:transparent}}
+.hwchips{display:flex;flex-wrap:wrap;gap:8px}
+.hwc{font-size:13.5px;font-weight:600;padding:7px 13px;border-radius:999px;background:#EEF1FF;color:#1D4BFF;opacity:0;transform:scale(.8)}
+.hwc.d{background:#F0F1F7;color:#06133D}
+.hws.on .hwc{animation:hwPop .5s calc(var(--i)*.22s + 1.2s) cubic-bezier(.2,.7,.2,1) forwards}
+.hws.on .hwc.e{animation-delay:calc(var(--i)*.22s + .3s)}
+@keyframes hwPop{to{opacity:1;transform:none}}
+.hwlab{font-size:12.5px;font-weight:600;color:#6A7494}
+.hwsrc{display:flex;gap:8px;flex-wrap:wrap}
+.hwsrc span{font-size:13px;font-weight:600;padding:6px 12px;border-radius:10px;background:#F5F6FB;border:1px solid #E3E7F5;color:#4A5575;opacity:.4}
+.hws.on .hwsrc span{animation:hwSrc .6s calc(var(--i)*.18s) forwards}
+@keyframes hwSrc{to{opacity:1;background:#fff;border-color:#1D4BFF;color:#1D4BFF}}
+.hwscan{height:4px;border-radius:2px;background:#E3E7F5;overflow:hidden}
+.hwscan i{display:block;height:100%;width:40%;border-radius:2px;background:linear-gradient(90deg,#1D4BFF,#38C6FF);transform:translateX(-100%)}
+.hws.on .hwscan i{animation:hwScan 1.5s linear 3}
+@keyframes hwScan{to{transform:translateX(260%)}}
+.hwtags{display:flex;gap:8px;flex-wrap:wrap}
+.hwtag{font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px;opacity:0;transform:translateY(8px)}
+.hws.on .hwtag{animation:hwPop .5s calc(var(--i)*.25s + 1.4s) forwards}
+.hwrow{display:flex;align-items:center;gap:10px;font-size:14.5px;font-weight:600;color:#06133D;padding:10px 12px;border-radius:12px;background:#F5F6FB;opacity:0;transform:translateX(-14px)}
+.hwrow b{flex:none;width:24px;height:24px;border-radius:12px;background:#06133D;color:#38C6FF;font-size:12px;display:inline-flex;align-items:center;justify-content:center}
+.hwrow em{white-space:nowrap;margin-left:auto;font-style:normal;font-size:12.5px;color:#1D4BFF;background:#EEF1FF;border-radius:999px;padding:3px 9px}
+.hws.on .hwrow{animation:hwSl .55s calc(var(--i)*.3s + .2s) cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes hwSl{to{opacity:1;transform:none}}
+.hwm{height:7px;border-radius:4px;background:#E3E7F5;overflow:hidden}
+.hwm i{display:block;height:100%;width:92%;border-radius:4px;background:linear-gradient(90deg,#1D4BFF,#38C6FF);transform:scaleX(0);transform-origin:left}
+.hws.on .hwm i{animation:lmGrow 1.2s 1.3s cubic-bezier(.2,.7,.2,1) forwards}
+.hwmt{display:flex;justify-content:space-between;font-size:12.5px;color:#6A7494}
+@media (min-width:821px){
+.hwl{gap:36px;padding-bottom:8px}
+.hwline{display:none}
+.hws{position:sticky;top:calc(104px + var(--k)*22px);background:#fff;border:1px solid #E3E7F5;border-radius:30px;padding:34px 34px;box-shadow:0 -10px 40px -22px rgba(6,19,61,.28),0 30px 60px -40px rgba(6,19,61,.35);transform-origin:50% 0;will-change:transform;min-height:300px}
+.hwv{background:#F5F6FB;box-shadow:none;border-color:#E8EBF7;height:100%;min-height:230px}
+.hwc.d{background:#E6E9F4}
+.hwin,.hwrow{background:#fff}
 }
-renderVals() {
-var time = this.state.time, budget = this.state.budget;
-var A = [
-{ title: 'Reply to the urgent complaint on X', v: 99, m: 5, c: 0 },
-{ title: 'Reply to the scam question on Instagram', v: 96, m: 5, c: 0 },
-{ title: 'Reply to the slow-support post on Facebook', v: 57, m: 5, c: 0 },
-{ title: 'Publish about cold brew, a rising topic', v: 130, m: 45, c: 0 },
-{ title: 'Boost the best positive post', v: 74, m: 10, c: 50 },
-{ title: 'Boost a cold brew post', v: 58, m: 15, c: 80 },
-{ title: 'Thank and share the praise', v: 46, m: 10, c: 0 },
-{ title: 'Study a rival offer', v: 30, m: 20, c: 0 }
-];
-var n = A.length, bestMask = 0, bestV = 0, mask, i, v, m, c;
-for (mask = 0; mask < (1 << n); mask++) {
-v = 0; m = 0; c = 0;
-for (i = 0; i < n; i++) { if (mask & (1 << i)) { v += A[i].v; m += A[i].m; c += A[i].c; } }
-if (m <= time && c <= budget && v > bestV) { bestV = v; bestMask = mask; }
+
+.hws.wf{grid-template-columns:48px minmax(0,1fr);background:#06133D!important;border-color:#06133D!important;box-shadow:0 -10px 40px -22px rgba(6,19,61,.5),0 40px 70px -40px rgba(6,19,61,.6)!important}
+.hws.wf .hwt h3{color:#fff}.hws.wf .hwt p{color:#B9C3E6}
+.hws.wf .hwn{background:#0E1F5C;border-color:#38C6FF;color:#38C6FF}
+.hws.wf .hwt{opacity:1;transform:none}
+.hws.wf .hwv{grid-column:1/-1;background:transparent;border:0;min-height:0;height:auto;padding:6px 0 0;gap:16px;overflow:visible}
+.wfr{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.wfr:before{content:"";position:absolute;left:10%;right:10%;top:29px;height:2px;background:#26357A}
+.wfd{position:absolute;left:10%;top:23px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#38C6FF;box-shadow:0 0 0 5px rgba(56,198,255,.22),0 0 18px 4px rgba(56,198,255,.55);opacity:0;z-index:0}
+.hws.on .wfd{animation:wfDot 7.5s linear infinite}
+@keyframes wfDot{0%{left:10%;opacity:1}80%{left:90%;opacity:1}86%,100%{left:90%;opacity:0}}
+.wfn{position:relative;z-index:1;display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:18px;background:#0E1F5C;border:1px solid #26357A;color:#fff;min-height:0;transition:none}
+.hws.on .wfn{animation:wfCard 7.5s infinite;animation-delay:calc(var(--j)*1.5s)}
+@keyframes wfCard{0%{border-color:#26357A;transform:none;box-shadow:none}2%,15%{border-color:#38C6FF;transform:translateY(-6px);box-shadow:0 18px 40px -16px rgba(56,198,255,.45)}21%,100%{border-color:#26357A;transform:none;box-shadow:none}}
+.wfh{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:600}
+.wfh i{flex:none;display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:10px;background:#16296E;color:#38C6FF}
+.hws.on .wfh i{animation:wfIco 7.5s infinite;animation-delay:calc(var(--j)*1.5s)}
+@keyframes wfIco{0%{background:#16296E;color:#38C6FF}2%,15%{background:#38C6FF;color:#06133D}21%,100%{background:#16296E;color:#38C6FF}}
+.wfh svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.wfm{display:flex;flex-direction:column;gap:7px;font-size:12px;color:#B9C3E6;line-height:1.35}
+.wfq{background:#16296E;border-radius:10px;padding:8px 9px;color:#E6EBFF}
+.wft{display:flex;gap:5px;flex-wrap:wrap}.wft b{font-size:11px;font-weight:700;border-radius:999px;padding:3px 8px}
+.wfk{display:flex;justify-content:space-between;gap:6px;align-items:center}.wfk em{font-style:normal;color:#38C6FF;font-weight:600}
+.wfbar{height:4px;border-radius:2px;background:#26357A;overflow:hidden}.wfbar u{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,#1D4BFF,#38C6FF)}
+.wfbtn{align-self:flex-start;font-size:12px;font-weight:700;background:#38C6FF;color:#06133D;border-radius:9px;padding:6px 11px}
+.wfb{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:#B9C3E6}
+.wfb b{display:inline-block;width:8px;height:8px;border-radius:50%;background:#35D3A2}
+.hws.on .wfb b{animation:wfPulse 1.6s infinite}
+@keyframes wfPulse{50%{opacity:.25}}
+@media (max-width:820px){.wfr{grid-template-columns:1fr;gap:10px}.wfr:before,.wfd{display:none}.wfn{min-height:0}}
+@media (prefers-reduced-motion:reduce){.wfd{display:none}.hws.wf .wfn,.hws.wf .wfh i{animation:none!important}}
+@media (min-width:1000px){
+.hw{max-width:1220px;display:grid;grid-template-columns:320px minmax(0,1fr);column-gap:56px;align-items:start}
+.hwh{position:sticky;top:112px;text-align:left;margin:0;max-width:none}
+.hwh h2{font-size:38px!important;margin-top:18px!important}
+.hws{min-height:0;padding:30px}
+.hwv{min-height:210px;height:auto}
+.hwnav{list-style:none;margin:30px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.hwnav li{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:14px;font-size:15px;font-weight:600;color:#8A93B2;transition:background .3s,color .3s}
+.hwnav b{flex:none;width:26px;height:26px;border-radius:13px;border:2px solid #C9D0E8;display:flex;align-items:center;justify-content:center;font-size:12px;color:#8A93B2;transition:all .3s}
+.hwnav li.a{background:#fff;color:#06133D;box-shadow:0 10px 24px -16px rgba(6,19,61,.4)}
+.hwnav li.a b{background:#06133D;border-color:#06133D;color:#38C6FF}
+.hwnav li.d b{background:#DDF6EA;border-color:#DDF6EA;color:#0B7A55}.hwnav li.d{color:#4A5575}
 }
-var order = A.map(function (a, k) { return k; }).sort(function (a, b) { return A[b].v - A[a].v; });
-var gv = 0, gm = 0, gc = 0;
-order.forEach(function (k) { if (gm + A[k].m <= time && gc + A[k].c <= budget) { gm += A[k].m; gc += A[k].c; gv += A[k].v; } });
-var usedM = 0, usedC = 0;
-var items = A.map(function (a, k) {
-var inPlan = (bestMask & (1 << k)) !== 0;
-if (inPlan) { usedM += a.m; usedC += a.c; }
-return {
-title: a.title,
-meta: a.m + ' min' + (a.c ? ' · $' + a.c : '') + ' · value ' + a.v,
-status: inPlan ? 'In plan' : 'Skipped',
-bg: inPlan ? '#1D4BFF' : 'transparent',
-border: inPlan ? '#1D4BFF' : '#3A4A80',
-fg: inPlan ? '#FFFFFF' : '#B9C0D4'
-};
-});
-var gain = bestV - gv;
-var lift = gain > 0 ? '+' + gain + ' over picking the highest values first' : 'Same as picking the highest values first at these limits';
-var self = this;
-return {
-time: time, budget: budget, items: items, value: bestV, minutes: usedM, cost: usedC, lift: lift,
-timePct: Math.min(100, Math.round(usedM / time * 100)) + '%',
-costPct: (budget ? Math.min(100, Math.round(usedC / budget * 100)) : 0) + '%',
-setTime: function (e) { self.setState({ time: Number(e.target.value) }); },
-setBudget: function (e) { self.setState({ budget: Number(e.target.value) }); }
-};
+@media (max-width:999px){.hwnav{display:none}}
+@media (max-width:820px){.hws{grid-template-columns:48px minmax(0,1fr);gap:14px 18px}.hwv{grid-column:2}.hwl{gap:44px}}
+@media (prefers-reduced-motion:reduce){.hwt,.hwc,.hwsrc span,.hwtag,.hwrow,.hwn{transition:none!important;animation:none!important;opacity:1!important;transform:none!important}.hwtype{width:15ch!important;border-right:0!important;animation:none!important}.hwm i{transform:none!important;animation:none!important}.hwsrc span{background:#fff;border-color:#1D4BFF;color:#1D4BFF}.hws .hwn{background:#06133D;color:#38C6FF}.hwline i{height:100%!important}}
+</style><div class="hw"><div class="hwh"><span style="display:inline-block;font-size:14px;font-weight:600;padding:7px 16px;border-radius:999px;background:#EEF1FF;color:#1D4BFF">How it works</span><h2 style="font-family:'Inter',sans-serif;font-weight:600;letter-spacing:-.01em;line-height:1.1;color:#06133D;margin:0;font-size:clamp(28px,3.2vw,44px);margin-top:16px">From a name to a next step in four moves</h2><p style="margin:14px 0 0;font-size:17px;line-height:1.55;color:#4A5575" class="hwsub">Four short steps, then it repeats by itself.</p><ul class="hwnav" aria-hidden="true"><li><b>1</b>Enter a name</li><li><b>2</b>Pick your set</li><li><b>3</b>LENS listens</li><li><b>4</b>Act on it</li><li><b>↻</b>It keeps going</li></ul></div>
+<div class="hwl" id="hwl"><div class="hwline" aria-hidden="true"><i></i></div>
+<div class="hws" style="--k:0"><div class="hwn">1</div><div class="hwt"><h3>Enter a name</h3><p>Your brand, company or personal name, and the spellings people use.</p></div><div class="hwv" aria-hidden="true"><div class="hwin"><span class="hwtype">Cairo Coffee Co</span></div><div class="hwchips"><span class="hwc e" style="--i:6">@cairocoffee</span><span class="hwc e" style="--i:7">#cairocoffee</span><span class="hwc e" style="--i:8">Cairo Coffee</span></div></div></div>
+<div class="hws" style="--k:1"><div class="hwn">2</div><div class="hwt"><h3>Pick your set</h3><p>Choose the rivals and the topics you want to follow.</p></div><div class="hwv" aria-hidden="true"><span class="hwlab">Rivals</span><div class="hwchips"><span class="hwc d" style="--i:0">Rival A</span><span class="hwc d" style="--i:1">Rival B</span></div><span class="hwlab">Topics</span><div class="hwchips"><span class="hwc" style="--i:2">#specialtycoffee</span><span class="hwc" style="--i:3">cold brew</span><span class="hwc" style="--i:4">coffee prices</span></div></div></div>
+<div class="hws" style="--k:2"><div class="hwn">3</div><div class="hwt"><h3>LENS listens</h3><p>It reads news and social media in Arabic and English and sorts every mention.</p></div><div class="hwv" aria-hidden="true"><div class="hwsrc"><span style="--i:0">Google News</span><span style="--i:1">Reddit</span><span style="--i:2">Mastodon</span><span style="--i:3">Blogs</span></div><div class="hwscan"><i></i></div><div class="hwtags"><span class="hwtag" style="--i:0;background:#DDF6EA;color:#0B7A55">Praise</span><span class="hwtag" style="--i:1;background:#FFE5DF;color:#C73A1A">Complaint</span><span class="hwtag" style="--i:2;background:#EEF1FF;color:#1D4BFF">Question</span></div></div></div>
+<div class="hws" style="--k:3"><div class="hwn">4</div><div class="hwt"><h3>Act on it</h3><p>See what matters first, with a plan for the time and budget you have.</p></div><div class="hwv" aria-hidden="true"><div class="hwrow" style="--i:0"><b>1</b>Reply to the urgent complaint<em>5 min</em></div><div class="hwrow" style="--i:1"><b>2</b>Thank and share the praise<em>10 min</em></div><div class="hwrow" style="--i:2"><b>3</b>Publish about cold brew<em>45 min</em></div><div class="hwm"><i></i></div><div class="hwmt"><span>Time used 55 / 60 min</span><span>Sample data</span></div></div></div>
+<div class="hws wf" style="--k:4"><div class="hwn"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg></div><div class="hwt"><h3>Then it keeps going</h3><p>The loop runs again on its own, so tomorrow's plan starts from today's results.</p></div><div class="hwv" aria-hidden="true"><div class="wfr"><span class="wfd"></span>
+<div class="wfn" style="--j:0"><div class="wfh"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></i>Name</div><div class="wfm"><div class="wfq"><b style="color:#fff">Cairo Coffee Co</b></div><div class="wft"><b style="background:#16296E;color:#8FB0FF">@cairocoffee</b><b style="background:#16296E;color:#8FB0FF">#cairocoffee</b></div></div></div>
+<div class="wfn" style="--j:1"><div class="wfh"><i><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></i>Sources</div><div class="wfm"><div class="wfk"><span>Google News</span><em>14</em></div><div class="wfbar"><u style="width:90%"></u></div><div class="wfk"><span>Reddit</span><em>6</em></div><div class="wfbar"><u style="width:45%"></u></div><div class="wfk"><span>Mastodon</span><em>3</em></div><div class="wfbar"><u style="width:25%"></u></div></div></div>
+<div class="wfn" style="--j:2"><div class="wfh"><i><svg viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></svg></i>Sort</div><div class="wfm"><div class="wfq">Delivery was two days late and nobody answered.</div><div class="wft"><b style="background:#FFE5DF;color:#C73A1A">Complaint</b><b style="background:#FFD2C7;color:#9B2A10">Urgent</b></div></div></div>
+<div class="wfn" style="--j:3"><div class="wfh"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg></i>Plan</div><div class="wfm"><div class="wfk"><span>1 Reply to complaint</span><em>5m</em></div><div class="wfk"><span>2 Thank the praise</span><em>10m</em></div><div class="wfk"><span>3 Publish</span><em>45m</em></div><div class="wfbar"><u style="width:92%"></u></div></div></div>
+<div class="wfn" style="--j:4"><div class="wfh"><i><svg viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg></i>Act</div><div class="wfm"><div class="wfq">Hi Mona, sorry about the delay. Your order ships today.</div><span class="wfbtn">Send reply</span></div></div>
+</div><div class="wfb"><b></b>Repeats every 30 minutes</div></div></div>
+</div></div><script>(function(){var L=document.getElementById('hwl');if(!L)return;var st=L.querySelectorAll('.hws'),ln=L.querySelector('.hwline');
+var rm=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+if(!('IntersectionObserver' in window)||rm){st.forEach(function(x){x.classList.add('on')});ln.style.setProperty('--p',1);return}
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting)e.target.classList.add('on')})},{threshold:.45});st.forEach(function(x){io.observe(x)});
+function up(){var r=L.getBoundingClientRect(),vh=innerHeight;var nv=document.querySelectorAll('.hwnav li');if(nv.length){var cur=0;st.forEach(function(x,i){if(x.getBoundingClientRect().top<=vh*.55)cur=i});nv.forEach(function(li,i){li.className=i===cur?'a':i<cur?'d':''})}var p=(vh*.6-r.top)/r.height;ln.style.setProperty('--p',Math.max(0,Math.min(1,p)));
+if(innerWidth>820){for(var i=0;i<st.length-1;i++){var a=st[i],b=st[i+1];var top=parseFloat(getComputedStyle(a).top)||0;var bt=b.getBoundingClientRect().top;var d=Math.max(0,Math.min(1,1-(bt-top-a.offsetHeight*.15)/(a.offsetHeight*.85)));a.style.transform='scale('+(1-.05*d)+')'}}else{st.forEach(function(x){x.style.transform=''})}}
+addEventListener('scroll',up,{passive:true});addEventListener('resize',up);up()})();</script></section><section id="plans"><div style="max-width:1200px;margin:0 auto;padding:clamp(44px,4.6vw,64px) 24px;box-sizing:border-box;display:flex;flex-direction:column;gap:28px;align-items:center"><div style="display:flex;flex-direction:column;gap:18px;align-items:center;text-align:center;max-width:820px"><span style="display:inline-block;font-size:14px;font-weight:600;padding:7px 16px;border-radius:999px;background:#EEF1FF;color:#1D4BFF">Plans</span><h2 style="margin:0;font-family:'Inter',sans-serif;font-weight:600;letter-spacing:-.01em;font-size:clamp(26px,3vw,40px);line-height:1.1;color:#06133D">Start small. Add the decision layer when you need it.</h2><p style="margin:0;font-size:20px;line-height:1.6;color:#4A5575;max-width:640px">You choose a company or an individual account once, when you sign up. It cannot be changed later.</p></div><div style="display:flex;flex-wrap:wrap;gap:20px;width:100%"><div class="lift reveal" style="flex:1 1 300px;min-width:0;border-radius:28px;background:#FFFFFF;border:1px solid #E3E7F5;padding:32px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px"><span style="height:28px"></span><span style="font-size:15px;font-weight:600;color:#4A5575">Basic</span><div style="display:flex;align-items:baseline;gap:8px"><span style="font-family:'Inter',sans-serif;font-weight:600;font-size:52px;line-height:1;letter-spacing:-.02em;font-variant-numeric:lining-nums tabular-nums">$49</span><span style="color:#4A5575">per month</span></div><span style="font-size:14px;color:#4A5575">or $490 a year, two months free</span><p style="margin:0;color:#4A5575;font-size:16px;line-height:1.5">For one person or one small brand that wants to know what is said about them.</p><div style="display:flex;flex-direction:column"><p style="margin:0;padding:10px 0;border-top:1px solid #E3E7F5;display:flex;gap:10px;font-size:16px;line-height:1.45"><span style="color:#1D4BFF;font-weight:700">✓</span><span>Name Lens: every mention of you, sorted by good, neutral and bad</span></p><p style="margin:0;padding:10px 0;border-top:1px solid #E3E7F5;display:flex;gap:10px;font-size:16px;line-height:1.45"><span style="color:#1D4BFF;font-weight:700">✓</span><span>Urgent complaints flagged, with a reply drafted for you to edit</span></p><p style="margin:0;padding:10px 0;border-top:1px solid #E3E7F5;display:flex;gap:10px;font-size:16px;line-height:1.45"><span style="color:#1D4BFF;font-weight:700">✓</span><span>Field Lens: up to 5 topics and hashtags</span></p><p style="margin:0;padding:10px 0;border-top:1px solid #E3E7F5;display:flex;gap:10px;font-size:16px;line-height:1.45"><span style="color:#1D4BFF;font-weight:700">✓</span><span>Peer Lens: follow up to 3 rivals</span></p><p style="margin:0;padding:10px 0;border-top:1px solid #E3E7F5;display:flex;gap:10px;font-size:16px;line-height:1.45"><span style="color:#1D4BFF;font-weight:700">✓</span><span>Alerts when something spikes or a keyword appears</span></p><p style="margin:0;padding:10px 0;border-top:1px solid #E3E7F5;display:flex;gap:10px;font-size:16px;line-height:1.45"><span style="color:#1D4BFF;font-weight:700">✓</span><span>CSV export</span></p><p style="margin:0;padding:10px 0;border-top:1px solid #E3E7F5;display:flex;gap:10px;font-size:16px;line-height:1.45"><span style="color:#1D4BFF;font-weight:700">✓</span><span>English and Arabic, right to left</span></p><p style="margin:0;padding:10px 0;border-top:1px solid #E3E7F5;display:flex;gap:10px;font-size:16px;line-height:1.45"><span style="color:#1D4BFF;font-weight:700">✓</span><span>Reads Google News, Bing News, Reddit and Mastodon with no keys</span></p></div><a href="/login" style="margin-top:auto;text-align:center;text-decoration:none;font-weight:600;padding:15px 20px;border-radius:999px;background:#06133D;color:#FFFFFF">Start with Basic</a></div><div class="lift reveal" style="flex:1 1 300px;min-width:0;border-radius:28px;background:#FFFFFF;border:2px solid #1D4BFF;box-shadow:0 24px 60px -28px rgba(29,75,255,.45);padding:32px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px"><span style="align-self:flex-start;font-size:13px;font-weight:600;padding:5px 12px;border-radius:999px;background:#1D4BFF;color:#FFFFFF">Most popular</span><span style="font-size:15px;font-weight:600;color:#4A5575">Pro</span><div style="display:flex;align-items:baseline;gap:8px"><span style="font-family:'Inter',sans-serif;font-weight:600;font-size:52px;line-height:1;letter-spacing:-.02em;font-variant-numeric:lining-nums tabular-nums">$99</span><span style="color:#4A5575">per month</span></div><span style="font-size:14px;color:#4A5575">or $990 a year, two months free</span><p style="margin:0;color:#4A5575;font-size:16px;line-height:1.5">For creators and teams that watch a field, not just a name.</p><div style="display:flex;flex-direction:column"><p style="margin:0;padding:10px 0;border-top:1px solid #E3E7F5;display:flex;gap:10px;font-size:16px;line-height:1.45"><span style="color:#1D4BFF;font-weight:700">✓</span><span>Everything in Basic</span></p><p style="margin:0;padding:10px 0;border-top:1px solid #E3E7F5;display:flex;gap:10px;font-size:16px;line-height:1.45"><span style="color:#1D4BFF;font-weight:700">✓</span><span>Up to 10 rivals and 15 topics</span></p><p style="margin:0;padding:10px 0;border-top:1px solid #E3E7F5;display:flex;gap:10px;font-size:16px;line-height:1.45"><span style="color:#1D4BFF;font-weight:700">✓</span><span>Competitor suggestions picked for your field</span></p><p style="margin:0;padding:10px 0;border-top:1px solid #E3E7F5;display:flex;gap:10px;font-size:16px;line-height:1.45"><span style="color:#1D4BFF;font-weight:700">✓</span><span>PDF reports to send or print</span></p><p style="margin:0;padding:10px 0;border-top:1px solid #E3E7F5;display:flex;gap:10px;font-size:16px;line-height:1.45"><span style="color:#1D4BFF;font-weight:700">✓</span><span>Ask LENS: questions answered from your own data</span></p></div><a href="/login" style="margin-top:auto;text-align:center;text-decoration:none;font-weight:600;padding:15px 20px;border-radius:999px;background:#1D4BFF;color:#FFFFFF">Start with Pro</a></div><div class="lift reveal" style="flex:1 1 300px;min-width:0;border-radius:28px;background:#06133D;color:#FFFFFF;border:1px solid #06133D;padding:32px;box-sizing:border-box;display:flex;flex-direction:column;gap:14px"><span style="align-self:flex-start;font-size:13px;font-weight:600;padding:5px 12px;border-radius:999px;background:#38C6FF;color:#06133D">The decision layer</span><span style="font-size:15px;font-weight:600;color:#C9D0E4">Business</span><div style="display:flex;align-items:baseline;gap:8px"><span style="font-family:'Inter',sans-serif;font-weight:600;font-size:52px;line-height:1;letter-spacing:-.02em;font-variant-numeric:lining-nums tabular-nums">$249</span><span style="color:#C9D0E4">per month</span></div><span style="font-size:14px;color:#C9D0E4">or $2,490 a year, two months free</span><p style="margin:0;color:#C9D0E4;font-size:16px;line-height:1.5">For teams that have limited hours and money and need to know what to do first.</p><div style="display:flex;flex-direction:column"><p style="margin:0;padding:10px 0;border-top:1px solid #3A4A80;display:flex;gap:10px;font-size:16px;line-height:1.45"><span style="color:#38C6FF;font-weight:700">✓</span><span>Everything in Pro</span></p><p style="margin:0;padding:10px 0;border-top:1px solid #3A4A80;display:flex;gap:10px;font-size:16px;line-height:1.45"><span style="color:#38C6FF;font-weight:700">✓</span><span>Unlimited rivals and topics</span></p><p style="margin:0;padding:10px 0;border-top:1px solid #3A4A80;display:flex;gap:10px;font-size:16px;line-height:1.45"><span style="color:#38C6FF;font-weight:700">✓</span><span>Decision plan: the best set of actions for your time and budget</span></p><p style="margin:0;padding:10px 0;border-top:1px solid #3A4A80;display:flex;gap:10px;font-size:16px;line-height:1.45"><span style="color:#38C6FF;font-weight:700">✓</span><span>Forecast: topics about to rise</span></p><p style="margin:0;padding:10px 0;border-top:1px solid #3A4A80;display:flex;gap:10px;font-size:16px;line-height:1.45"><span style="color:#38C6FF;font-weight:700">✓</span><span>Growth actions with the data behind each one</span></p><p style="margin:0;padding:10px 0;border-top:1px solid #3A4A80;display:flex;gap:10px;font-size:16px;line-height:1.45"><span style="color:#38C6FF;font-weight:700">✓</span><span>Team roles: owner, admin, analyst, viewer</span></p></div><a href="/login" style="margin-top:auto;text-align:center;text-decoration:none;font-weight:600;padding:15px 20px;border-radius:999px;background:#38C6FF;color:#06133D">Try the Decision plan</a></div></div><p style="margin:0;font-size:14px;color:#4A5575;max-width:760px;text-align:center">Prices are in US dollars. Billing is not connected yet, so every plan is free to try.</p></div></section><section id="faq" class="sec alt"><div class="wrap two">
+<div class="intro"><span class="pillx">FAQ</span><h2 class="h2">Questions people ask first.</h2><p class="lead">Something else? Send us a message or reach us on LinkedIn.</p><a class="btn2 ghostb" href="#contact">Contact us</a></div>
+<div class="qas"><details class="qa" open><summary>Is the Decision plan an AI guess?<span class="qi" aria-hidden="true"></span></summary><p>No. The plan is calculated from your data with operations research, so the same data always gives the same plan. AI is used to read and draft text, not to decide the plan.</p></details><details class="qa"><summary>Where does the data come from?<span class="qi" aria-hidden="true"></span></summary><p>News and open sources need no keys. Facebook and Instagram expose only your own page or account, X needs a paid API tier, and LinkedIn has no public mentions API, so you paste posts. A sources page shows whether each one is working.</p></details><details class="qa"><summary>Does it work in Arabic?<span class="qi" aria-hidden="true"></span></summary><p>The interface and the reports work in Arabic, right to left, and in English. Reading posts uses the AI provider you pick, with a built-in word list as a fallback, so accuracy on dialects depends on that provider.</p></details><details class="qa"><summary>Can I follow any person I want?<span class="qi" aria-hidden="true"></span></summary><p>No. An individual account follows your own name, your brand and public entities. Private individuals cannot be tracked.</p></details><details class="qa"><summary>Can I switch between company and individual later?<span class="qi" aria-hidden="true"></span></summary><p>No. The account type is chosen at sign-up and stays fixed, because the two workspaces are built differently.</p></details><details class="qa"><summary>Can I try it now?<span class="qi" aria-hidden="true"></span></summary><p>Yes. Log in or create a free account and your workspace opens right away.</p></details></div></div></section><section id="contact" class="sec"><div class="wrap two">
+<div class="intro"><span class="pillx">Contact</span><h2 class="h2">Tell us what you want LENS to listen for.</h2><p class="lead">Send a short message about your brand, your field or your questions.</p>
+<div class="nores"><b>Did not get a reply?</b><p>If you have not heard back, reach us directly on LinkedIn.</p><a class="btn2 ghostb" href="https://www.linkedin.com/company/lens4u" target="_blank" rel="noopener">Contact us on LinkedIn</a></div></div>
+<div class="panel" id="ch-form"><form id="cf" action="https://formsubmit.co/ajax/lens.listen4u@gmail.com" method="POST" class="cform"><input type="hidden" name="_subject" value="New message from the LENS landing page"><input type="hidden" name="_template" value="table"><input type="hidden" name="_captcha" value="false"><input type="text" name="_honey" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0"><div class="frow"><label class="fl"><span>Your name</span><input type="text" name="name" required autocomplete="name"></label><label class="fl"><span>Your email</span><input type="email" name="email" required autocomplete="email"></label></div><label class="fl"><span>Your message</span><textarea name="message" required rows="5"></textarea></label><div class="fact"><button type="submit" class="btn2">Send message</button><span class="note">We only use your email to reply.</span></div><p id="cf-ok" class="fmsg ok" role="status" hidden>Thank you. We got your message and will reply by email soon.</p><p id="cf-err" class="fmsg bad" role="alert" hidden>Something went wrong. Please try again in a moment.</p></form></div>
+</div></section><section class="ctas"><div class="ctab"><div class="ctain"><div class="ctatop"><h2 class="ctah">Stop reading the feed. <span>Start with the plan.</span></h2><a class="btn2 light" href="/login">Open LENS</a></div>
+<div class="ctafoot"><div class="flogo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 98" width="122" height="40" role="img" aria-label="LENS"><defs><linearGradient id="lgf" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3D6BFF"></stop><stop offset="1" stop-color="#38C6FF"></stop></linearGradient></defs><g transform="translate(-4,0)"><path d="M8 4 H28 V42 A32 32 0 0 0 60 74 A67.60 67.60 0 0 1 108 94 H60 A52 52 0 0 1 8 42 Z" fill="url(#lgf)"></path><circle cx="68" cy="40" r="9" fill="#38C6FF"></circle></g><g transform="translate(130,38) scale(0.56)"><path d="M0 0 H20 V80 A54.10 54.10 0 0 1 62 100 H0 Z M75 0 H129 A41.11 41.11 0 0 1 95 18 V41 A48.06 48.06 0 0 1 123 50 A48.06 48.06 0 0 1 95 59 V82 A41.11 41.11 0 0 1 129 100 H75 Z M142 0 H162 L204 66 V0 H224 V100 H204 L162 34 V100 H142 Z M285.47 6.36 A30 30 0 1 0 267 60 A10 10 0 1 1 260.84 77.88 L248.53 93.64 A30 30 0 1 0 267 40 A10 10 0 1 1 273.16 22.12 Z" fill="#FFFFFF"></path></g></svg></div><nav class="fnav" aria-label="Footer"><a href="#lenses">Three lenses</a><a href="#how">How it works</a><a href="#plans">Plans</a><a href="#faq">Questions</a><a href="#contact">Contact</a><a href="https://www.linkedin.com/company/lens4u" target="_blank" rel="noopener">LinkedIn</a></nav><span class="copy">© 2026 LENS</span></div></div></div></section>
+</div>
+
+<script>
+(function(){
+var A=[{t:'Reply to the urgent complaint on X',v:99,m:5,c:0},{t:'Reply to the scam question on Instagram',v:96,m:5,c:0},{t:'Reply to the slow-support post on Facebook',v:57,m:5,c:0},{t:'Publish about cold brew, a rising topic',v:130,m:45,c:0},{t:'Boost the best positive post',v:74,m:10,c:50},{t:'Boost a cold brew post',v:58,m:15,c:80},{t:'Thank and share the praise',v:46,m:10,c:0},{t:'Study a rival offer',v:30,m:20,c:0}];
+var rt=document.getElementById('rt'),rb=document.getElementById('rb'),box=document.getElementById('plan-items');
+if(!rt||!rb||!box)return;
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function render(){
+var time=+rt.value,budget=+rb.value,n=A.length,bestMask=0,bestV=0,mask,i,v,m,c;
+for(mask=0;mask<(1<<n);mask++){v=0;m=0;c=0;for(i=0;i<n;i++){if(mask&(1<<i)){v+=A[i].v;m+=A[i].m;c+=A[i].c}}if(m<=time&&c<=budget&&v>bestV){bestV=v;bestMask=mask}}
+var order=A.map(function(a,k){return k}).sort(function(a,b){return A[b].v-A[a].v});
+var gv=0,gm=0,gc=0;order.forEach(function(k){if(gm+A[k].m<=time&&gc+A[k].c<=budget){gm+=A[k].m;gc+=A[k].c;gv+=A[k].v}});
+var usedM=0,usedC=0,html='';
+A.forEach(function(a,k){var inP=(bestMask&(1<<k))!==0;if(inP){usedM+=a.m;usedC+=a.c}
+var meta=a.m+' min'+(a.c?' \u00b7 $'+a.c:'')+' \u00b7 value '+a.v+' \u00b7 '+(inP?'In plan':'Skipped');
+html+='<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 16px;padding:12px 16px;border-radius:14px;border:1px solid '+(inP?'#1D4BFF':'#3A4A80')+';background:'+(inP?'#1D4BFF':'transparent')+';color:'+(inP?'#FFFFFF':'#B9C0D4')+'"><span style="flex:1 1 220px;min-width:0;font-weight:600">'+esc(a.t)+'</span><span style="font-size:13px">'+esc(meta)+'</span></div>'});
+box.innerHTML=html;
+var gain=bestV-gv;
+var vals={time:time,budget:budget,value:bestV,minutes:usedM,cost:usedC,lift:gain>0?'+'+gain+' over picking the highest values first':'Same as picking the highest values first at these limits'};
+document.querySelectorAll('[data-b]').forEach(function(e){e.textContent=vals[e.getAttribute('data-b')]});
+var pc={timePct:Math.min(100,Math.round(usedM/time*100))+'%',costPct:(budget?Math.min(100,Math.round(usedC/budget*100)):0)+'%'};
+document.querySelectorAll('[data-w]').forEach(function(e){e.style.width=pc[e.getAttribute('data-w')]});
 }
-}
+rt.addEventListener('input',render);rb.addEventListener('input',render);render();
+})();
 </script>
-</body>
+<script>(function(){var f=document.getElementById('cf');if(!f)return;f.addEventListener('submit',function(e){e.preventDefault();var b=f.querySelector('button[type=submit]'),ok=document.getElementById('cf-ok'),er=document.getElementById('cf-err');ok.hidden=er.hidden=true;b.disabled=true;b.style.opacity='.6';fetch(f.action,{method:'POST',headers:{'Accept':'application/json'},body:new FormData(f)}).then(function(r){return r.json()}).then(function(d){if(d&&(d.success===true||d.success==='true')){f.reset();ok.hidden=false;b.style.display='none'}else{throw 0}}).catch(function(){er.hidden=false;b.disabled=false;b.style.opacity='1'})})})();</script><style>
+.sec{background:#FFFFFF}.sec.alt{background:#F5F6FB}
+.wrap{max-width:1200px;margin:0 auto;padding:clamp(40px,5vw,72px) clamp(16px,3vw,24px);box-sizing:border-box}
+.wrap.two{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:start}
+.intro{display:flex;flex-direction:column;gap:16px;align-items:flex-start;min-width:0}
+.pillx{display:inline-block;font-size:14px;font-weight:600;padding:7px 16px;border-radius:999px;background:#EEF1FF;color:#1D4BFF}
+.h2{margin:0;font-family:'Inter',sans-serif;font-weight:600;letter-spacing:-.015em;color:#06133D;font-size:clamp(24px,2.7vw,36px);line-height:1.12}
+.lead{margin:0;color:#4A5575;font-size:16.5px;line-height:1.6}
+.btn2{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 26px;box-sizing:border-box;border-radius:999px;background:#06133D;color:#fff;border:1px solid #06133D;text-decoration:none;font-weight:600;font-size:16.5px;cursor:pointer;font-family:inherit;transition:transform .2s,box-shadow .2s}
+.btn2:hover{transform:translateY(-2px);box-shadow:0 12px 24px -14px rgba(6,19,61,.7)}
+.btn2.ghostb{background:#fff;color:#06133D;border-color:#C9D0E8}
+.btn2.light{background:#fff;color:#06133D;border-color:#fff;min-height:58px;padding:0 32px}
+.qas{display:flex;flex-direction:column;border-bottom:1px solid #E3E7F5;min-width:0}
+.qa{border-top:1px solid #E3E7F5}
+.qa summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:16px;font-weight:600;font-size:17px;line-height:1.4;color:#06133D;padding:20px 0;min-height:44px;box-sizing:border-box}
+.qa summary::-webkit-details-marker{display:none}
+.qi{flex:none;position:relative;width:28px;height:28px;border-radius:14px;background:#fff;border:1px solid #D6DDF7;transition:background .2s,transform .25s}
+.qi:before,.qi:after{content:"";position:absolute;left:50%;top:50%;width:12px;height:2px;background:#1D4BFF;border-radius:1px;transform:translate(-50%,-50%);transition:transform .25s}
+.qi:after{transform:translate(-50%,-50%) rotate(90deg)}
+.qa[open] .qi{background:#06133D;border-color:#06133D}.qa[open] .qi:before,.qa[open] .qi:after{background:#fff}.qa[open] .qi:after{transform:translate(-50%,-50%) rotate(0)}
+.qa p{margin:0 0 22px;color:#4A5575;font-size:16px;line-height:1.6;max-width:62ch;animation:qaIn .35s ease}
+@keyframes qaIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.chan{display:flex;flex-direction:column;gap:10px;width:100%;margin-top:6px}
+.chb{display:flex;align-items:center;gap:14px;width:100%;text-align:start;padding:14px 16px;border-radius:18px;border:1px solid #E3E7F5;background:#fff;color:#06133D;font-family:inherit;cursor:pointer;transition:border-color .2s,box-shadow .2s}
+.chb b{display:block;font-size:16px}.chb small{display:block;font-size:14px;color:#4A5575;font-weight:400}
+.chb:hover{border-color:#1D4BFF}.chb.on{border-color:#1D4BFF;box-shadow:0 0 0 3px rgba(29,75,255,.12)}
+.chi{flex:none;width:40px;height:40px;border-radius:12px;background:#EEF1FF;color:#1D4BFF;display:grid;place-items:center;font-weight:700;font-size:17px}
+.chi.big{width:56px;height:56px;border-radius:16px;font-size:22px;background:#06133D;color:#38C6FF}
+.panel{background:#fff;border:1px solid #E3E7F5;border-radius:28px;box-sizing:border-box;padding:clamp(20px,3vw,36px);min-width:0;box-shadow:0 30px 60px -44px rgba(6,19,61,.4)}
+.panel[hidden]{display:none}
+.nores{margin-top:10px;padding:18px 20px;border-radius:20px;background:#fff;border:1px solid #E3E7F5;display:flex;flex-direction:column;gap:8px;align-items:flex-start}.nores b{font-size:16px;color:#06133D}.nores p{margin:0;font-size:15px;line-height:1.5;color:#4A5575}
+.cform{display:flex;flex-direction:column;gap:18px}
+.frow{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.fl{display:flex;flex-direction:column;gap:8px;min-width:0}.fl span{font-size:15px;font-weight:600;color:#06133D}
+.fl input,.fl textarea{width:100%;box-sizing:border-box;min-height:52px;padding:14px 18px;border-radius:16px;border:1px solid #E3E7F5;background:#F5F6FB;color:#06133D;font-family:inherit;font-size:16px;line-height:1.4;transition:border-color .2s,box-shadow .2s}
+.fl textarea{min-height:140px;resize:vertical}
+.fl input:focus,.fl textarea:focus{outline:0;border-color:#1D4BFF;box-shadow:0 0 0 3px rgba(29,75,255,.16);background:#fff}
+.fact{display:flex;flex-wrap:wrap;align-items:center;gap:14px 18px}
+.note{font-size:14px;color:#4A5575}
+.fmsg{margin:0;padding:16px 20px;border-radius:16px;font-weight:600;font-size:16px}.fmsg[hidden]{display:none}
+.fmsg.ok{background:#E8F8EF;color:#0B5B33}.fmsg.bad{background:#FDECEC;color:#8A1C1C}
+.li{display:flex}.lic{display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:clamp(4px,1vw,12px) 0}
+.lic h3{margin:0;font-size:24px;font-weight:600;letter-spacing:-.01em;color:#06133D}.lic p{margin:0;color:#4A5575;font-size:16.5px;line-height:1.6;max-width:48ch}
+.lnk{background:none;border:0;padding:0;font:inherit;color:#1D4BFF;font-weight:600;cursor:pointer;text-decoration:underline}
+.ctas{padding:clamp(12px,3vw,32px)}
+.ctab{max-width:1344px;margin:0 auto;background:radial-gradient(60% 80% at 85% 10%,rgba(56,198,255,.28),transparent 70%),#06133D;color:#fff;border-radius:clamp(28px,4vw,44px);overflow:hidden}
+.ctain{max-width:1200px;margin:0 auto;padding:clamp(36px,5vw,64px) clamp(20px,3vw,32px) 28px;box-sizing:border-box;display:flex;flex-direction:column;gap:clamp(36px,5vw,56px)}
+.ctatop{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:28px 40px}
+.ctah{flex:1 1 440px;min-width:0;margin:0;font-family:'Inter',sans-serif;font-weight:600;letter-spacing:-.015em;font-size:clamp(28px,3.4vw,46px);line-height:1.08}.ctah span{color:#38C6FF}.ctah,.h2{text-wrap:balance}
+.ctafoot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px 32px;border-top:1px solid #26357A;padding-top:28px}
+.flogo svg{display:block;width:110px;height:auto}
+.fnav{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:15.5px}.fnav a{color:#C9D0E4;text-decoration:none;padding:8px 0}.fnav a:hover{color:#fff}
+.copy{font-size:14px;color:#B9C0D4}
+@media (max-width:900px){.wrap.two{grid-template-columns:1fr}.chan{flex-direction:row;flex-wrap:wrap}.chb{flex:1 1 240px}}
+@media (max-width:560px){.frow{grid-template-columns:1fr}.btn2{width:100%}.ctatop .btn2{width:100%}.ctafoot{flex-direction:column;align-items:flex-start}.fnav{gap:2px 18px}.lic .btn2{width:100%}.qa summary{font-size:16px}}
+@media (prefers-reduced-motion:reduce){.qa p{animation:none}.btn2{transition:none}}
+</style><script>(function(){var tabs=document.querySelectorAll('[data-ch]'),pf=document.getElementById('ch-form'),pl=document.getElementById('ch-li');if(!pf||!pl)return;function show(k){pf.hidden=k!=='form';pl.hidden=k!=='li';document.querySelectorAll('.chb').forEach(function(b){var on=b.getAttribute('data-ch')===k;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)})}tabs.forEach(function(t){t.addEventListener('click',function(){show(t.getAttribute('data-ch'))})})})();</script><style id="glow">a.btn,.btn2,button.chb,.fnav a{transition:box-shadow .25s ease,transform .25s ease,background-color .25s ease,border-color .25s ease!important}
+a.btn:hover,.btn2:hover{transform:translateY(-1px);box-shadow:0 0 0 4px rgba(56,198,255,.22),0 10px 30px rgba(29,75,255,.38)!important}
+a.btn:focus-visible,.btn2:focus-visible{box-shadow:0 0 0 4px rgba(56,198,255,.35),0 10px 30px rgba(29,75,255,.38)!important;outline:none}
+.btn2.light:hover{box-shadow:0 0 0 4px rgba(255,255,255,.22),0 10px 34px rgba(56,198,255,.55)!important}
+.btn2.ghostb:hover{box-shadow:0 0 0 4px rgba(29,75,255,.12),0 8px 24px rgba(29,75,255,.22)!important}
+button.chb:hover{box-shadow:0 0 0 3px rgba(29,75,255,.12),0 6px 20px rgba(29,75,255,.16)}
+.fnav a:hover{text-shadow:0 0 14px rgba(56,198,255,.8)}
+@media (prefers-reduced-motion:reduce){a.btn:hover,.btn2:hover{transform:none}}</style><style id="mnavcss">
+.burger{display:none}
+@media (max-width:860px){
+  header{flex-wrap:nowrap!important;padding:8px 16px!important}
+  .burger{display:inline-flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;width:44px;height:44px;border:1px solid #E3E7F5;border-radius:12px;background:#fff;padding:0;cursor:pointer;transition:border-color .2s ease}
+  .burger:hover{border-color:#C9D0E4}
+  .burger i{display:block;width:17px;height:1.5px;border-radius:2px;background:#06133D;transition:transform .3s cubic-bezier(.22,1,.36,1),opacity .2s ease}
+  .burger.open i:nth-child(1){transform:translateY(6.5px) rotate(45deg)}
+  .burger.open i:nth-child(2){opacity:0}
+  .burger.open i:nth-child(3){transform:translateY(-6.5px) rotate(-45deg)}
+  #mnav{position:absolute;top:100%;left:0;right:0;display:flex!important;flex-direction:column;align-items:stretch!important;flex-wrap:nowrap!important;gap:0!important;padding:8px 16px 18px;background:#fff;border-bottom:1px solid #E3E7F5;box-shadow:0 24px 40px -24px rgba(6,19,61,.25);max-height:calc(100dvh - 62px);overflow-y:auto;opacity:0;visibility:hidden;transform:translateY(-8px);pointer-events:none;transition:opacity .22s ease,transform .28s cubic-bezier(.22,1,.36,1),visibility 0s linear .28s}
+  #mnav.open{opacity:1;visibility:visible;transform:none;pointer-events:auto;transition:opacity .22s ease,transform .28s cubic-bezier(.22,1,.36,1)}
+  #mnav a:not(.btn){padding:15px 4px!important;font-size:18px!important;border-bottom:1px solid #EEF1F8}
+  #mnav a.btn{margin-top:14px;justify-content:center;min-height:50px!important}
+}
+@media (prefers-reduced-motion:reduce){#mnav,.burger i{transition:none!important}}
+</style>
+<script>(function(){var b=document.getElementById('burger'),n=document.getElementById('mnav');if(!b||!n)return;function set(o){b.classList.toggle('open',o);n.classList.toggle('open',o);b.setAttribute('aria-expanded',o?'true':'false')}b.addEventListener('click',function(){set(!n.classList.contains('open'))});n.addEventListener('click',function(e){if(e.target.closest('a'))set(false)});document.addEventListener('keydown',function(e){if(e.key==='Escape')set(false)});document.addEventListener('click',function(e){if(!e.target.closest('#mnav,#burger'))set(false)})})();</script>
+<script>(function(){try{var raw=null;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(/^sb-.*-auth-token$/.test(k)){raw=localStorage.getItem(k);break}}if(!raw)return;var d=JSON.parse(raw);if(!d||!d.access_token||(d.expires_at&&d.expires_at*1000<Date.now()-86400000*30))return;var a=document.querySelector('#mnav a.btn');if(a){a.textContent='Open LENS';a.setAttribute('href','/overview')}}catch(e){}})();</script>
+<script>(function(){
+var M={lenses:'three-lenses',plan:'decision-plan',how:'how-it-works',plans:'pricing',faq:'faq',contact:'contact'},R={};Object.keys(M).forEach(function(k){R[M[k]]=k});
+function go(id,smooth){var el=document.getElementById(id);if(!el)return;el.scrollIntoView({behavior:smooth?'smooth':'auto',block:'start'})}
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a||e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey)return;var h=a.getAttribute('href').slice(1);
+ if(h==='top'||h===''){e.preventDefault();history.pushState(null,'','/');scrollTo({top:0,behavior:'smooth'});return}
+ if(M[h]&&document.getElementById(h)){e.preventDefault();history.pushState(null,'','/'+M[h]);go(h,true)}});
+function fromUrl(smooth){var p=location.pathname.replace(/^\/+|\/+$/g,''),h=location.hash.slice(1);
+ if(!p&&M[h]){history.replaceState(null,'','/'+M[h]);p=M[h]}
+ if(R[p])go(R[p],smooth);else if(!p&&!h)scrollTo(0,0)}
+addEventListener('popstate',function(){fromUrl(true)});
+if(document.readyState==='complete')setTimeout(function(){fromUrl(false)},50);else addEventListener('load',function(){setTimeout(function(){fromUrl(false)},80)});
+})();</script></body>
 </html>
