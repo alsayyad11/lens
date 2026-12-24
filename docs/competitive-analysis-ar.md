@@ -2,7 +2,7 @@
 
 تاريخ التحليل: 24 ديسمبر 2026.
 
-**المصادر:** [قائمة Octolens (21 أداة)](https://octolens.com/blog/best-social-listening-tools) و[صفحة Hootsuite Listening](https://www.hootsuite.com/platform/listening) قريتهم مباشرة. Lucidya وCrowd Analyzer من [صفحة Lucidya](https://www.lucidya.com/products/social-listening) و[Capterra](https://www.capterra.com/p/10026975/Crowd-Analyzer/) ونتائج بحث.
+**المصادر:** [قائمة Octolens (21 أداة)](https://octolens.com/blog/best-social-listening-tools) و[صفحة Hootsuite Listening](https://www.hootsuite.com/platform/listening) قريتهم مباشرة. [صفحة Lucidya](https://www.lucidya.com/products/social-listening) قريتها مباشرة. Crowd Analyzer من [Capterra](https://www.capterra.com/p/10026975/Crowd-Analyzer/) ونتائج بحث بس: موقعهم `www.crowdanalyzer.com` يوم 24-12-2026 بيحوّل لدومين تاني (`platform.extendad.com`)، فبياناتهم ممكن تكون قديمة أو المنتج اتغير.
 
 **تنبيه:** قائمة Octolens كاتبها صاحب منتج منافس، وأرقام الدقة والتغطية هي كلام الشركات نفسها. الأسعار تقريبية، راجعها قبل ما تستخدمها في تسويق.
 
@@ -19,6 +19,8 @@
 |---|---|---|---|---|
 | **Lucidya** | شركات، السعودية والخليج | 17 لهجة، مشاعر (تقول 92%)، X وInstagram وFacebook وYouTube وSnapchat، تنبيهات، تقارير | بعرض سعر | مفيش تسجيل ذاتي للأفراد |
 | **Crowd Analyzer** | إعلام وذكاء سوقي في MENA | مشاعر عربية، تحليل جمهور، تنبيهات، مقارنة، مراجعات، API | يبدأ 199$ للمستخدم شهريًا (Capterra) | غالي على فرد، ومراجعاته العامة قليلة |
+
+**من صفحة Lucidya نفسها:** متابعة كلمات وهاشتاجات، تنبيهات لحظية للارتفاع المفاجئ والترندات، مشاعر عربية (بيقولوا 92% على 17 لهجة)، مقارنة بالمنافسين، لوحات قابلة للتخصيص، تقارير ونشرات مجدولة، إدارة أزمات. وعندهم منتجات منفصلة: صندوق رسائل موحد، استبيانات، شات بوت، ورصد إعلام وتلفزيون وراديو. دول برة نطاق LENS الحالي.
 
 ## 3. المنافسين العالميين
 
