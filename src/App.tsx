@@ -42,7 +42,8 @@ function Layout() {
         <div className="sp" />
          <NavLink to="/plans" className={({ isActive }) => 'nav' + (isActive ? ' active' : '')}>{ICONS.plans}{t('Plans')}</NavLink>
         <NavLink to="/settings" className={({ isActive }) => 'nav' + (isActive ? ' active' : '')}>{ICONS.settings}{t('Settings')}</NavLink>
-        <div className="me"><div className="av">{ini(profile?.fullName)}</div><div style={{ flex: 1 }}><b>{profile?.fullName}</b><small>{user?.email}</small></div><button className="nav" style={{ width: 'auto', padding: 6 }} onClick={() => backend.signOut()} title={t('Sign out')}>⏻</button></div>
+        <button className="nav" onClick={() => backend.signOut()}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="M16 17l5-5-5-5" /><path d="M21 12H9" /></svg>{t('Sign out')}</button>
+        <div className="me"><div className="av">{ini(profile?.fullName)}</div><div style={{ flex: 1 }}><b>{profile?.fullName}</b><small>{user?.email}</small></div></div>
         </div>
       </aside>
       <div className="scrim" onClick={() => setOpen(false)} />
