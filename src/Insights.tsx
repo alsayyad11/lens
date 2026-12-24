@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { toneAI } from './ai'
+import { backend } from './backend'
 import { useApp } from './store'
 import { emotionOf, healthScore, heatmap, influencers, intentOf, langOf, lastDays, themes, EMOTIONS, EMOTION_LABEL, INTENTS, INTENT_LABEL } from './analyze'
 import { Empty, Meter, PostList, sentimentStats } from './ui'
@@ -10,7 +12,8 @@ const DAYS = { en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], ar: ['ال
 const share = (n: number, d: number) => (d ? Math.round((n / d) * 100) : 0)
 
 export default function Insights() {
-  const { t, lang, profile, posts, peers } = useApp()
+  const { t, lang, profile, posts, peers, ai, wsId, canWrite } = useApp()
+  const [busy, setBusy] = useState(false), [note, setNote] = useState('')
   const [r, setR] = useState<7 | 30 | 90>(30)
   const [pick, setPick] = useState<{ title: string; test: (p: Post) => boolean } | null>(null)
   const all = lastDays(posts, r), mine = all.filter((p) => p.lens === 'name')
@@ -26,8 +29,25 @@ export default function Insights() {
   const show = (title: string, test: (p: Post) => boolean) => setPick({ title, test })
   const bar = (label: string, n: number, color: string, test: (p: Post) => boolean) => <button key={label} className="barbtn" onClick={() => show(label, test)}><Meter label={`${label} · ${n}`} value={share(n, mine.length)} color={color} /></button>
 
+  const unread = all.filter((p) => !p.aiTone).sort((a, b) => b.ts - a.ts)
+  const reread = async () => {
+    setBusy(true); setNote('')
+    let done = 0
+    try {
+      // 100 at most per press, to stay inside free AI quotas
+      const batch = unread.slice(0, 100)
+      for (let i = 0; i < batch.length; i += 25) for (const x of await toneAI(ai, batch.slice(i, i + 25))) { await backend.update(wsId, 'posts', x.id, { sentiment: x.sentiment, aiTone: true }); done++ }
+    } catch (e: any) { setNote(String(e?.message || e).slice(0, 180)) }
+    setNote((m) => `${t('Read by AI')}: ${done}${m ? ' · ' + m : ''}`); setBusy(false)
+  }
+
   return (<>
     <Head eyebrow={t('Why people say what they say').toUpperCase()} title={t('Insights')}>{([7, 30, 90] as const).map((x) => <button key={x} className={'pill' + (r === x ? ' on' : '')} onClick={() => { setR(x); setPick(null) }}>{t(x === 7 ? '7 days' : x === 30 ? '30 days' : '90 days')}</button>)}</Head>
+    {canWrite && ai.provider !== 'none' && (unread.length > 0 || note) && <div className="banner">
+      {t('The dictionary can miss dialect and sarcasm. AI can read the tone again; the text of these mentions is sent to your provider.')}
+      <button className="btn" disabled={busy || !unread.length} onClick={reread} style={{ marginInlineStart: 8 }}>{busy ? t('Reading…') : `${t('Read tone with AI')} (${Math.min(100, unread.length)})`}</button>
+      {note && <span role="status" style={{ marginInlineStart: 8 }}>{note}</span>}
+    </div>}
     {!mine.length ? <div className="card"><Empty /></div> : <>
       <div className="grid g2" style={{ marginBottom: 18 }}>
         <div className="card"><h2>{t('Reputation score')}</h2>

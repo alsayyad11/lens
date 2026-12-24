@@ -45,6 +45,8 @@ export interface Post {
   /** When LENS stored it. `ts` stays the time it was published. */
   recordedAt?: number
   starred?: boolean
+  /** Set when an AI provider has read the tone, so it is not sent again. */
+  aiTone?: boolean
   note?: string
 }
 export type PostKind = 'mention' | 'post' | 'review' | 'comment' | 'news' | 'page_change'

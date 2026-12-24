@@ -1,3 +1,4 @@
+import { toneAI } from './ai'
 import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
 import { emotionOf, healthScore, intentOf, isMuted, langOf, searchMatch, influencers, heatmap } from './analyze'
@@ -102,4 +103,11 @@ describe('browser collection', () => {
     assert.equal(freshRows(run.items, rows.map((r, i) => ({ ...r, id: String(i) }))).length, 0)
     assert.equal(freshRows(run.items, [], ['great']).length, 1)
   })
+})
+
+test('toneAI keeps only valid labels and never runs with AI off', async () => {
+  const posts = [{ id: 'a', text: 'x' }, { id: 'b', text: 'y' }] as any
+  const ask = (async () => 'Here: [{"n":0,"s":"negative"},{"n":1,"s":"angry"},{"n":7,"s":"positive"}]') as any
+  assert.deepEqual(await toneAI({ provider: 'gemini', key: 'k', model: '' }, posts, ask), [{ id: 'a', sentiment: 'negative' }])
+  await assert.rejects(toneAI({ provider: 'none', key: '', model: '' }, posts, ask), /AI is off/)
 })
