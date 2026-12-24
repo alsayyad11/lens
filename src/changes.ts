@@ -131,3 +131,21 @@ export function computeChanges(posts: Post[], profile: Profile | null, peers: { 
   const items = cands.sort((a, b) => Math.abs(b.score) - Math.abs(a.score)).slice(0, 5)
   return { items, enough: uniq.some((p) => p.ts < now - 3 * DAY), folded }
 }
+
+/* ---------- peer board ---------- */
+export type PeerLevel = 'hot' | 'active' | 'light' | 'quiet' | 'new'
+export interface PeerRow { id: string; name: string; today: number; week: number; base: number | null; change: number | null; level: PeerLevel; last?: Post; sources: string[]; earlier: number }
+/** Per peer: today against its own usual day, never against a stranger's. Level is relative to the peer itself. */
+export function peerRows(posts: Post[], peers: { id: string; name: string }[], now = Date.now()): PeerRow[] {
+  const live = dedupe(posts.filter(isSignal)).items
+  return peers.map((pr) => {
+    const mine = live.filter((p) => p.peerId === pr.id)
+    const b = baseline(mine, () => true, now)
+    const week = mine.filter((p) => p.ts >= now - 7 * DAY).length
+    const base = b.base
+    const change = base !== null && base >= 1 ? Math.round(((b.now - base) / base) * 100) : null
+    const level: PeerLevel = base === null ? (week > 0 ? 'light' : 'new') : b.now >= 3 && b.now >= 2 * base ? 'hot' : b.now > 0 && b.now >= base ? 'active' : week > 0 ? 'light' : 'quiet'
+    const last = [...mine].sort((a, c) => c.ts - a.ts)[0]
+    return { id: pr.id, name: pr.name, today: b.now, week, base, change, level, last, sources: [...new Set(mine.map((p) => p.source))], earlier: mine.filter((p) => p.ts < now - 7 * DAY).length }
+  })
+}
