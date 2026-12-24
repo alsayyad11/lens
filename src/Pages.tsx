@@ -13,6 +13,7 @@ import { DayBrief, GrowthActions, PeerSuggestions } from './Pages3'
 import { can, planOf } from './plans'
 import { isAmbiguousTerm, matchRule, sourceHealth, startersFor, topicStatus, topicStatusText } from './changes'
 import { Delta, Donut, TopVoices, TrendChart } from './Dash'
+import { emotionOf, intentOf, langOf, searchMatch, INTENTS, INTENT_LABEL, type Intent } from './analyze'
 import { SOURCES, type AlertRule, type Lens, type Post, type Source } from './types'
 
 const DAY = 86400000
@@ -120,18 +121,27 @@ function voice(posts: Post[], peers: { id: string; name: string }[], me: string,
 
 /* ---------- Name Lens ---------- */
 export function NameLens() {
-  const { t, profile, posts, lang, canWrite } = useApp()
+  const { t, profile, posts, lang, canWrite, saveProfile, canAdmin } = useApp()
+  const [q, setQ] = useState(''); const [intent, setIntent] = useState<Intent | 'all'>('all'); const [tongue, setTongue] = useState<'all' | 'ar' | 'en'>('all'); const [starred, setStarred] = useState(false)
+  const searches = profile?.searches || []
   const [r, setR] = useRange(); const [src, setSrc] = useState<Source | 'all'>('all'); const [sent, setSent] = useState<string>('all'); const [add, setAdd] = useState(false)
   const base = inRange(posts.filter((p) => p.lens === 'name'), r)
-  const list = base.filter((p) => (src === 'all' || p.source === src) && (sent === 'all' || p.sentiment === sent))
+  const list = base.filter((p) => (src === 'all' || p.source === src) && (sent === 'all' || p.sentiment === sent) && (intent === 'all' || intentOf(p) === intent) && (tongue === 'all' || langOf(p.text) === tongue) && (!starred || p.starred) && searchMatch(`${p.text} ${p.author}`, q))
   const st = sentimentStats(base)
   const srcShare = SOURCES.map((s) => ({ s, pct: Math.round((base.filter((p) => p.source === s).length / (base.length || 1)) * 100) })).filter((x) => x.pct > 0).sort((a, b) => b.pct - a.pct)
   return (<>
     <Head eyebrow={`${lang === 'ar' ? 'ما يُقال عن' : 'WHAT IS SAID ABOUT'} ${profile?.orgName}`} title={t('Name Lens')}><RangePills r={r} set={setR} /><button className="btn ghost" onClick={() => exportCsv(list)}>{t('Export')}</button><CollectButton />{canWrite && <button className="btn" onClick={() => setAdd(true)}>{t('Add a post')}</button>}</Head>
     <div className="head" style={{ marginBottom: 16 }}><div className="row"><button className={'pill' + (src === 'all' ? ' on' : '')} onClick={() => setSrc('all')}>{t('All sources')}</button>{SOURCES.map((s) => <button key={s} className={'pill' + (src === s ? ' on' : '')} onClick={() => setSrc(s)}>{s}</button>)}</div>
       <div className="row">{['positive', 'neutral', 'negative'].map((s) => <button key={s} className={'pill' + (sent === s ? ' on' : '')} onClick={() => setSent(sent === s ? 'all' : s)}>{t(s[0].toUpperCase() + s.slice(1))}</button>)}</div></div>
+    <div className="card" style={{ marginBottom: 16 }}>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><input style={{ flex: '1 1 240px', width: 'auto' }} type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('Search mentions')} placeholder={lang === 'ar' ? 'ابحث: "عبارة كاملة" أو كلمة OR كلمة، و -كلمة للاستبعاد' : 'Search: "exact phrase", word OR word, -exclude'} />{canAdmin && q.trim() && !searches.includes(q.trim()) && <button className="btn ghost" onClick={() => saveProfile({ searches: [...searches, q.trim()] })}>{t('Save search')}</button>}
+        <select style={{ width: 'auto' }} aria-label={t('Type of mention')} value={intent} onChange={(e) => setIntent(e.target.value as Intent | 'all')}><option value="all">{t('All types')}</option>{INTENTS.map((i) => <option key={i} value={i}>{t(INTENT_LABEL[i])}</option>)}</select>
+        <select style={{ width: 'auto' }} aria-label={t('Language')} value={tongue} onChange={(e) => setTongue(e.target.value as 'all' | 'ar' | 'en')}><option value="all">{t('Any language')}</option><option value="ar">العربية</option><option value="en">English</option></select>
+        <button className={'pill' + (starred ? ' on' : '')} aria-pressed={starred} onClick={() => setStarred(!starred)}>★ {t('Saved')}</button></div>
+      {searches.length > 0 && <div style={{ marginTop: 10 }}>{searches.map((s) => <span className="chip" key={s}><button style={{ color: 'var(--ink)', fontSize: 13 }} onClick={() => setQ(s)}>{s}</button>{canAdmin && <button aria-label={t('Delete') + ' ' + s} onClick={() => saveProfile({ searches: searches.filter((x) => x !== s) })}>×</button>}</span>)}</div>}
+    </div>
     <div className="card stats" style={{ marginBottom: 18 }}><div className="grid g4"><div><div className="eyebrow">{t('Mentions')}</div><span className="big">{st.total}</span></div><div><div className="eyebrow">{t('Reach')}</div><span className="big">{fmt(st.reach)}</span></div><div><div className="eyebrow">{t('Positive')}</div><span className="big">{st.pos}%</span></div><div><div className="eyebrow">{t('Negative')}</div><span className="big">{st.neg}%</span></div></div></div>
-    <div className="grid g2"><div className="card"><div className="head" style={{ marginBottom: 4 }}><h2>{t('Mentions')}</h2><span className="eyebrow">{t('Newest first')}</span></div>{list.length ? <PostList posts={list} limit={10} /> : <Empty />}</div>
+    <div className="grid g2"><div className="card"><div className="head" style={{ marginBottom: 4 }}><h2>{t('Mentions')}</h2><span className="eyebrow">{t('Newest first')}</span></div>{list.length ? <PostList posts={list} limit={10} /> : base.length ? <p className="muted">{t('No mention matches these filters.')}</p> : <Empty />}</div>
       <div className="grid" style={{ alignContent: 'start' }}><div className="card"><h2>{t('Sentiment by day')}</h2><SentimentBars posts={base} days={Math.min(r === 1 ? 7 : r, 14)} /></div>
         <div className="card"><h2 style={{ marginBottom: 12 }}>{t('Top sources')}</h2>{srcShare.map((x) => <Meter key={x.s} label={x.s} value={x.pct} />)}</div></div></div>
     <YourPages />
@@ -140,7 +150,8 @@ export function NameLens() {
 }
 function exportCsv(ps: Post[]) {
   const esc = (s: string) => '"' + s.replace(/"/g, '""') + '"'
-  const csv = 'date,lens,source,author,sentiment,reach,text\n' + ps.map((p) => [new Date(p.ts).toISOString(), p.lens, p.source, esc(p.author), p.sentiment, p.reach, esc(p.text)].join(',')).join('\n')
+  const cell = (s: string) => esc(/^[=+\-@\t\r]/.test(s) ? "'" + s : s) // collected text must never run as a spreadsheet formula
+  const csv = 'date,lens,source,author,sentiment,type,emotion,reach,reactions,url,note,text\n' + ps.map((p) => [new Date(p.ts).toISOString(), p.lens, p.source, cell(p.author), p.sentiment, intentOf(p), emotionOf(p.text) || '', p.reach, p.reactions, cell(p.url || ''), cell(p.note || ''), cell(p.text)].join(',')).join('\n')
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' })); a.download = 'lens-mentions.csv'; a.click()
 }
 
@@ -340,7 +351,7 @@ export function Ask() {
 
 /* ---------- Settings ---------- */
 export function SeedButtons() {
-  const { t, wsId, profile, peers, posts } = useApp()
+  const { t, wsId, profile, peers, allPosts: posts } = useApp()
   const [busy, setBusy] = useState(false)
   return <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 10 }}>
     {posts.length === 0

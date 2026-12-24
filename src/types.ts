@@ -16,6 +16,10 @@ export interface Profile {
   topics: string[] // field lens: keywords and hashtags
   setupDone: boolean
   lang: 'en' | 'ar'
+  /** Words or authors to hide everywhere: namesakes, spam, noise. */
+  muted?: string[]
+  /** Saved Name Lens searches. */
+  searches?: string[]
 }
 export interface Post {
   id: string
@@ -40,6 +44,8 @@ export interface Post {
   origin?: PostOrigin
   /** When LENS stored it. `ts` stays the time it was published. */
   recordedAt?: number
+  starred?: boolean
+  note?: string
 }
 export type PostKind = 'mention' | 'post' | 'review' | 'comment' | 'news' | 'page_change'
 export type PostOrigin = 'manual' | 'import' | 'demo' | 'collector'

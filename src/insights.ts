@@ -1,4 +1,4 @@
-import { matchesAny, topTags, topWords } from './nlp'
+import { matchesAny, topTags, topWords, norm } from './nlp'
 import type { Peer, Post, Profile } from './types'
 
 const DAY = 864e5
@@ -29,7 +29,8 @@ export function growthActions(profile: Profile | null, posts: Post[], peers: Pee
   const open = name.filter((p) => !p.handled && (p.urgent || p.sentiment === 'negative')).sort((a, b) => b.reach - a.reach)
   if (open[0]) out.push({ kind: 'reply', title: L(`Reply to ${open[0].author} on ${open[0].source}`, `رد على ${open[0].author} على ${open[0].source}`), why: L(`Because it is your most reached open complaint (${Math.round(open[0].reach / 1000)}K reach) and ${open.length} negative or urgent mentions are still unanswered.`, `لأنها أكتر شكوى وصولًا لسه مفتوحة (${Math.round(open[0].reach / 1000)}K) وفي ${open.length} إشارة سلبية أو عاجلة لسه من غير رد.`) })
   if (name.length >= 5 && neg.length / name.length > 0.3) {
-    const w = topWords(neg.map((p) => p.text), 1)[0]
+    const mineWords = new Set([profile?.orgName || '', ...(profile?.handles || [])].flatMap((s) => norm(s).split(/\s+/)).filter(Boolean))
+    const w = topWords(neg.map((p) => p.text), 20).find((x) => !mineWords.has(x.word) && x.count >= 2)
     out.push({ kind: 'fix', title: w ? L(`Look into what people link to "${w.word}"`, `افهم ليه الناس بتربط "${w.word}" بيك`) : L('Find the root of the complaints', 'دوّر على أصل الشكاوى'), why: L(`Because ${Math.round((neg.length / name.length) * 100)}% of mentions this period are negative${w ? ` and "${w.word}" shows up ${w.count} times in them` : ''}.`, `لأن ${Math.round((neg.length / name.length) * 100)}% من الإشارات في الفترة دي سلبية${w ? ` وكلمة "${w.word}" ظهرت ${w.count} مرة فيها` : ''}.`) })
   }
   const field = win(posts.filter((p) => p.lens === 'field'), days), fprev = win(posts.filter((p) => p.lens === 'field'), days, days)

@@ -10,7 +10,7 @@
     "deploy": "npm run build && npx firebase-tools deploy",
     "build:single": "tsc --noEmit && vite build --mode single && node -e \"require('fs').copyFileSync('dist-single/index.html','LENS.html')\"",
     "typecheck": "tsc --noEmit",
-    "test": "tsc -p tsconfig.test.json && node -e \"require('fs').writeFileSync('.test-build/package.json','{\\\"type\\\":\\\"commonjs\\\"}')\" && node --test .test-build/decision.test.js .test-build/changes.test.js",
+    "test": "tsc -p tsconfig.test.json && node -e \"require('fs').writeFileSync('.test-build/package.json','{\\\"type\\\":\\\"commonjs\\\"}')\" && node --test .test-build/decision.test.js .test-build/changes.test.js .test-build/features.test.js",
     "test:all": "npm run typecheck && npm test && npm --prefix functions test"
   },
   "dependencies": {

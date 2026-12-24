@@ -7,9 +7,10 @@ import { useApp } from './store'
 import { SignIn, SignUp, Reset, Verify } from './Auth'
 import Setup from './Setup'
 import { Alerts, Ask, FieldLens, NameLens, Overview, PeerLens, Reports } from './Pages'
-import { MentionHost, SettingsPage } from './Pages2'
+import { AutoCollect, MentionHost, SettingsPage } from './Pages2'
 import { PlansPage } from './Pages3'
 import Decision from './Decision'
+import Insights from './Insights'
 import { Changed } from './Changed'
 /** Internal for now: the What changed page is off for users unless the build sets VITE_SHOW_CHANGED=1. */
 const SHOW_CHANGED = import.meta.env.VITE_SHOW_CHANGED === '1'
@@ -25,7 +26,7 @@ function Layout() {
   useEffect(() => { setOpen(false) }, [loc.pathname])
   useEffect(() => { document.body.style.overflow = open ? 'hidden' : '' ; return () => { document.body.style.overflow = '' } }, [open])
   useEffect(() => { if (wsId && profile) ensureFreshDemo(wsId, profile) }, [wsId, profile])
-  const items: [string, string, string][] = [['/overview', 'Overview', 'overview'], ['/shifts', 'What changed', 'changed'], ['/name', 'Name Lens', 'name'], ['/field', 'Field Lens', 'field'], ['/peer', 'Peer Lens', 'peer'], ['/alerts', 'Alerts', 'alerts'], ['/reports', 'Reports', 'reports'], ['/decision', 'Decision', 'decision'], ['/ask', 'Ask LENS', 'ask']]
+  const items: [string, string, string][] = [['/overview', 'Overview', 'overview'], ['/shifts', 'What changed', 'changed'], ['/name', 'Name Lens', 'name'], ['/field', 'Field Lens', 'field'], ['/peer', 'Peer Lens', 'peer'], ['/insights', 'Insights', 'insights'], ['/alerts', 'Alerts', 'alerts'], ['/reports', 'Reports', 'reports'], ['/decision', 'Decision', 'decision'], ['/ask', 'Ask LENS', 'ask']]
   const ini = (s?: string) => (s || '?').split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()
   return (
     <>
@@ -36,7 +37,7 @@ function Layout() {
         <div className="ws"><div className="av">{ini(profile?.orgName)[0]}</div><div><b>{profile?.orgName}</b><small>{profile?.accountType === 'company' ? 'Company workspace' : 'Personal workspace'}</small></div></div>
         {items.filter(([to]) => to === '/overview').map(([to, label, ic]) => <NavLink key={to} to={to} end className={({ isActive }) => 'nav' + (isActive ? ' active' : '')}>{ICONS[ic]}{t(label)}</NavLink>)}
         <div className="navgrp">{t('Listen')}</div>
-        {items.filter(([to]) => ['/name', '/field', '/peer'].includes(to)).map(([to, label, ic]) => <NavLink key={to} to={to} className={({ isActive }) => 'nav' + (isActive ? ' active' : '')}>{ICONS[ic]}{t(label)}</NavLink>)}
+        {items.filter(([to]) => ['/name', '/field', '/peer', '/insights'].includes(to)).map(([to, label, ic]) => <NavLink key={to} to={to} className={({ isActive }) => 'nav' + (isActive ? ' active' : '')}>{ICONS[ic]}{t(label)}</NavLink>)}
         <div className="navgrp">{t('Act')}</div>
         {items.filter(([to]) => ['/shifts', '/alerts', '/decision', '/reports', '/ask'].includes(to)).map(([to, label, ic]) => <NavLink key={to} to={to} className={({ isActive }) => 'nav' + (isActive ? ' active' : '')}>{ICONS[ic]}{t(label)}</NavLink>)}
         <div className="sp" />
@@ -51,12 +52,13 @@ function Layout() {
       <main className="main" id="content">
         {user?.email === DEMO_EMAIL && <div className="banner noprint">{t('Demo workspace: every post, name and number here is sample data written for the demo.')}</div>}
         {!firebaseConfigured && !supabaseConfigured && user?.email !== DEMO_EMAIL && <div className="banner noprint">Demo mode: data is stored in this browser only. Add the Firebase keys to .env to use the cloud. <button className="btn small" style={{ marginInlineStart: 10 }} onClick={async () => { if (confirm(t('Replace this workspace with the sample data of Ahmed El Sayyad?'))) { await loadSampleInto(wsId, posts.map((p) => p.id)); location.hash = '#/' } }}>{t('Load the sample workspace')}</button></div>}
-        <Routes><Route path="/" element={<Navigate to="/overview" replace />} /><Route path="/overview" element={<Overview />} /><Route path="/shifts" element={<Changed />} /><Route path="/changed" element={<Navigate to="/shifts" replace />} /><Route path="/name" element={<NameLens />} /><Route path="/field" element={<FieldLens />} /><Route path="/peer" element={<PeerLens />} /><Route path="/alerts" element={<Alerts />} /><Route path="/reports" element={<Reports />} /><Route path="/decision" element={<Decision />} /><Route path="/ask" element={<Ask />} /><Route path="/plans" element={<PlansPage />} /><Route path="/settings" element={<SettingsPage />} /><Route path="/privacy" element={<Privacy />} /><Route path="/terms" element={<Terms />} /><Route path="*" element={<NotFound />} /></Routes>
+        <Routes><Route path="/" element={<Navigate to="/overview" replace />} /><Route path="/overview" element={<Overview />} /><Route path="/insights" element={<Insights />} /><Route path="/shifts" element={<Changed />} /><Route path="/changed" element={<Navigate to="/shifts" replace />} /><Route path="/name" element={<NameLens />} /><Route path="/field" element={<FieldLens />} /><Route path="/peer" element={<PeerLens />} /><Route path="/alerts" element={<Alerts />} /><Route path="/reports" element={<Reports />} /><Route path="/decision" element={<Decision />} /><Route path="/ask" element={<Ask />} /><Route path="/plans" element={<PlansPage />} /><Route path="/settings" element={<SettingsPage />} /><Route path="/privacy" element={<Privacy />} /><Route path="/terms" element={<Terms />} /><Route path="*" element={<NotFound />} /></Routes>
       </main>
       <MentionHost />
+      <AutoCollect />
     </div>
       <Toasts dark={theme === 'dark'} />
-      <CommandMenu placeholder={t('Search pages')} empty={t('No results')} dests={items.map(([to, label]) => ({ to, label: t(label), group: ['/name', '/field', '/peer'].includes(to) ? t('Listen') : to === '/overview' ? 'LENS' : ['/plans', '/settings'].includes(to) ? t('Account') : t('Act') }))} />
+      <CommandMenu placeholder={t('Search pages')} empty={t('No results')} dests={items.map(([to, label]) => ({ to, label: t(label), group: ['/name', '/field', '/peer', '/insights'].includes(to) ? t('Listen') : to === '/overview' ? 'LENS' : ['/plans', '/settings'].includes(to) ? t('Account') : t('Act') }))} />
     </>
   )
 }
