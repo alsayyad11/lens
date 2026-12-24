@@ -48,3 +48,16 @@ describe('changes', () => {
   })
   it('cap note only when capped', () => { assert.equal(capNote(10, 10, false), ''); assert.equal(capNote(150, 175, false), 'Showing 150 of 175') })
 })
+
+import { peerRows } from './changes'
+describe('peerRows', () => {
+  it('levels are relative to the peer itself', () => {
+    const ps: Post[] = []; let n = 0
+    for (let d = 1; d <= 7; d++) ps.push(mk(n++, d * D + H, { lens: 'peer', peerId: 'a' }))
+    for (let k = 0; k < 4; k++) ps.push(mk(n++, k * H + 5, { lens: 'peer', peerId: 'a', text: 'burst ' + k }))
+    ps.push(mk(n++, 3 * D, { lens: 'peer', peerId: 'b' }))
+    const r = peerRows(ps, [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }, { id: 'c', name: 'C' }], NOW)
+    assert.equal(r[0].level, 'hot'); assert.equal(r[0].today, 4); assert.equal(r[0].change, 300)
+    assert.equal(r[1].level, 'light'); assert.equal(r[2].level, 'new')
+  })
+})
