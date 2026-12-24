@@ -8,12 +8,56 @@
     ],
     "rewrites": [
       {
+        "source": "/three-lenses",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/decision-plan",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/how-it-works",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/pricing",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/faq",
+        "destination": "/index.html"
+      },
+      {
+        "source": "/contact",
+        "destination": "/index.html"
+      },
+      {
         "source": "**",
         "destination": "/app.html"
       }
     ],
     "predeploy": [
       "node scripts/landing.mjs"
+    ],
+    "headers": [
+      {
+        "source": "img/**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "public,max-age=86400"
+          }
+        ]
+      },
+      {
+        "source": "app.html",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      }
     ]
   },
   "firestore": {
