@@ -31,11 +31,16 @@ export function classify(text: string): { sentiment: Sentiment; urgent: boolean 
 
 export const matchesAny = (text: string, terms: string[]) => { const t = norm(text); return terms.some((k) => k && t.includes(norm(k.replace(/^#/, '')))) }
 
-const STOP = new Set('the a an and or of to in on for with is are was were be it this that at by from as i you we they my our your have has had not but so very just about when what how why who will can would not من في على الى الي عن مع هذا هذه ده دي انا انت هو هي احنا كان كانت لا ما مش لقد او ثم كل بعد قبل'.split(' '))
+const STOP = new Set('everyone talking week interest rising fast today tonight best tips short thread guide loved home getting expensive النهاردة عندنا صار الأول the a an and or of to in on for with is are was were be it this that at by from as i you we they my our your have has had not but so very just about when what how why who will can would not من في على الى الي عن مع هذا هذه ده دي انا انت هو هي احنا كان كانت لا ما مش لقد او ثم كل بعد قبل'.split(' '))
 export function topWords(texts: string[], n = 8): { word: string; count: number }[] {
   const m = new Map<string, number>()
   texts.forEach((t) => (t.match(/#?[\p{L}\p{N}_]{3,}/gu) || []).forEach((w) => { const k = norm(w); if (!STOP.has(k)) m.set(k, (m.get(k) || 0) + 1) }))
   return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([word, count]) => ({ word, count }))
+}
+
+/** Trending hashtags only: plain words like "everyone" or "week" are not trends. */
+export function topTags(texts: string[], n = 8, min = 2): { word: string; count: number }[] {
+  return topWords(texts, 60).filter((w) => w.word.startsWith('#') && w.count >= min).slice(0, n)
 }
 
 export const fmt = (n: number) => (!n ? '—' : n >= 1e6 ? (n / 1e6).toFixed(1).replace('.0', '') + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1).replace('.0', '') + 'K' : String(n))
@@ -48,6 +53,8 @@ export const ago = (ts: number, lang: 'en' | 'ar' = 'en') => {
 // ---- Demo data so a new workspace is never empty ----
 const rnd = (a: number, b: number) => Math.floor(a + Math.random() * (b - a + 1))
 const pick = <T,>(a: T[]) => a[rnd(0, a.length - 1)]
+/** Deal items in shuffled rounds so the same sentence is not repeated until all others were used. */
+const dealer = <T,>(a: T[]) => { let q: T[] = []; return () => { if (!q.length) q = [...a].sort(() => Math.random() - 0.5); return q.pop() as T } }
 export function demoPosts(p: Profile, peerNames: { id: string; name: string }[]): Omit<Post, 'id'>[] {
   const b = p.orgName || 'Nile Roast'
   const src = ['X', 'Facebook', 'Instagram', 'News', 'Blogs', 'LinkedIn'] as Source[]
@@ -63,16 +70,17 @@ export function demoPosts(p: Profile, peerNames: { id: string; name: string }[])
   const peerTexts = (n: string) => [`${n} launched a free delivery offer, great move.`, `${n} new store opens next week.`, `${n} أطلقت عرض جديد على كل المنتجات`, `Customers complain about late deliveries at ${n}.`]
   const out: Omit<Post, 'id'>[] = []
   const now = Date.now()
-  for (let i = 0; i < 46; i++) {
-    const text = pick(nameTexts); const c = classify(text)
-    out.push({ lens: 'name', author: pick(authors), source: pick(src), text, ...c, reach: rnd(900, 90000), reactions: rnd(10, 1800), ts: now - rnd(20, 7 * 1440) * 60000 })
+  const nextName = dealer(nameTexts), nextField = dealer(fieldTexts), nextAuthor = dealer(authors)
+  for (let i = 0; i < 24; i++) {
+    const text = nextName(); const c = classify(text)
+    out.push({ lens: 'name', author: nextAuthor(), source: pick(src), text, ...c, reach: rnd(900, 90000), reactions: rnd(10, 1800), ts: now - rnd(20, 7 * 1440) * 60000, origin: 'demo' as const, recordedAt: now })
   }
-  for (let i = 0; i < 30; i++) {
-    const text = pick(fieldTexts); const c = classify(text)
-    out.push({ lens: 'field', author: pick(authors), source: pick(src), text, ...c, reach: rnd(500, 60000), reactions: rnd(5, 900), ts: now - rnd(20, 7 * 1440) * 60000 })
+  for (let i = 0; i < 24; i++) {
+    const text = nextField(); const c = classify(text)
+    out.push({ lens: 'field', author: nextAuthor(), source: pick(src), text, ...c, reach: rnd(500, 60000), reactions: rnd(5, 900), ts: now - rnd(20, 7 * 1440) * 60000, origin: 'demo' as const, recordedAt: now })
   }
   const peers = peerNames
-  peers.forEach((pe) => { for (let i = 0; i < rnd(8, 16); i++) { const text = pick(peerTexts(pe.name)); const c = classify(text)
-    out.push({ lens: 'peer', peerId: pe.id, author: pe.name, source: pick(['X', 'Facebook', 'Instagram'] as Source[]), text, ...c, reach: rnd(900, 70000), reactions: rnd(10, 1500), ts: now - rnd(20, 7 * 1440) * 60000 }) } })
+  peers.forEach((pe) => { const nextPeer = dealer(peerTexts(pe.name)); for (let i = 0; i < rnd(4, 8); i++) { const text = nextPeer(); const c = classify(text)
+    out.push({ lens: 'peer', peerId: pe.id, author: pe.name, source: pick(['X', 'Facebook', 'Instagram'] as Source[]), text, ...c, reach: rnd(900, 70000), reactions: rnd(10, 1500), ts: now - rnd(20, 7 * 1440) * 60000, origin: 'demo' as const, recordedAt: now }) } })
   return out
 }

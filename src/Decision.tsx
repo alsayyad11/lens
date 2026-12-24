@@ -1,3 +1,4 @@
+import { Num } from './kit'
 import { useMemo, useState } from 'react'
 import { useApp } from './store'
 import { planDecision, type ActionKind, type TopicForecast } from './decision'
@@ -29,30 +30,33 @@ export default function Decision() {
   const head = <div className="head"><div><div className="eyebrow">{t('Operations research')}</div><h1><TwoWeight text={t('Decision plan')} /></h1></div></div>
   if (!can.decision(profile?.plan)) return <>{head}<Locked need="business" title="Decision plan" text="Business uses operations research to rank what matters, forecast what is rising, and pick the actions that fit your time and budget." /></>
   const s = plan.selection, lift = s.greedyValue > 0 ? Math.round(((s.value - s.greedyValue) / s.greedyValue) * 100) : 0
+  const pct = (v: number, m: number) => (m ? Math.min(100, (v / m) * 100) : 0)
   return (<>
     {head}
-    <p className="muted" style={{ maxWidth: 720, marginBottom: 18 }}>{t('LENS works out the best way to use the data it collects: which topics are about to rise, which mentions need attention first, which actions fit your time and budget, and where collection effort should go.')}</p>
-    <div className="card" style={{ marginBottom: 18 }}>
-      <div className="grid g3" style={{ alignItems: 'end' }}>
-        <Slider label={t('Time you have today')} value={minutes} min={10} max={240} step={5} unit={t('min')} set={setMinutes} />
-        <Slider label={t('Budget you can spend')} value={budget} min={0} max={500} step={10} unit="$" set={setBudget} />
-        <Slider label={t('Collection calls per run')} value={calls} min={10} max={100} step={5} unit={t('calls')} set={setCalls} />
+    <p className="muted" style={{ maxWidth: 720, marginBottom: 20 }}>{ar ? 'أخبرنا كم وقتًا وميزانية لديك اليوم، وسنختار الإجراءات الأعلى قيمة التي تناسب حدودك.' : 'Tell LENS how much time and budget you have today. It picks the actions with the highest value that fit inside those limits.'}</p>
+    <div className="grid" style={{ gridTemplateColumns: '300px 1fr', marginBottom: 20 }}>
+      <div className="card limits"><h2 style={{ marginBottom: 14 }}>{ar ? 'حدودك اليوم' : 'Your limits today'}</h2>
+        <div className="stack" style={{ gap: 18 }}>
+          <Slider label={t('Time you have today')} value={minutes} min={10} max={240} step={5} unit={t('min')} set={setMinutes} />
+          <Slider label={t('Budget you can spend')} value={budget} min={0} max={500} step={10} unit="$" set={setBudget} />
+          <Slider label={t('Collection calls per run')} value={calls} min={10} max={100} step={5} unit={t('calls')} set={setCalls} />
+        </div>
+        {s.chosen.length > 0 && <div style={{ marginTop: 22, paddingTop: 16, borderTop: '1px solid var(--line)' }}>
+          <div className="row2"><span>{t('Time used')}</span><b dir="ltr">{s.minutes} / {minutes} {t('min')}</b></div><div className="meter"><i style={{ width: `${pct(s.minutes, minutes)}%` }} /></div>
+          <div className="row2"><span>{t('Budget used')}</span><b dir="ltr">${s.cost} / ${budget}</b></div><div className="meter"><i style={{ width: `${pct(s.cost, budget)}%` }} /></div></div>}
+      </div>
+      <div className="card"><div className="head" style={{ marginBottom: 4 }}><h2>{t('Best plan for your limits')}</h2></div>
+        {s.chosen.length > 0 && <div className="plan-sum"><div><b><Num value={s.chosen.length} /></b> <span>{ar ? 'إجراءات' : 'actions'}</span></div><div><b dir="ltr"><Num value={s.minutes} /></b> <span>{t('min')}</span></div><div><b dir="ltr"><Num value={s.cost} prefix="$" /></b> <span>{ar ? 'تكلفة' : 'cost'}</span></div><div><b>{s.value}</b> <span>{t('Value')}{lift > 0 ? ` · +${lift}% ${t('over picking by value')}` : ''}</span></div></div>}
+        {s.chosen.length ? s.chosen.map((c, i) => <div className="act" key={c.id}>
+          <span className="qn">{i + 1}</span>
+          <div style={{ minWidth: 0 }}><span className={'tag kindtag ' + (c.kind === 'reply' ? 'negative' : c.kind === 'watch' ? '' : 'blue')}>{t(KIND[c.kind])}</span><h3>{c.title}</h3><p>{c.why}</p></div>
+          <div className="nums"><span><b dir="ltr">{c.minutes}</b> {t('min')}</span><span>{c.cost ? <b dir="ltr">${c.cost}</b> : (ar ? 'مجاني' : 'Free')}</span><span>{t('Value')} <b>{Math.round(c.value)}</b></span></div></div>)
+          : <div className="empty"><b>{ar ? 'لا توجد بيانات كافية بعد.' : 'Not enough data yet.'}</b><span>{t('Not enough data yet. Collect posts and the next steps will show up here.')}</span></div>}
       </div>
     </div>
-    <div className="grid g2" style={{ marginBottom: 18 }}>
-      <div className="card"><div className="head" style={{ marginBottom: 8 }}><h2>{t('Best plan for your limits')}</h2>
-        <span className="tag positive">{t('Value')} {s.value}{lift > 0 ? ` · +${lift}% ${t('over picking by value')}` : ''}</span></div>
-        {s.chosen.length ? s.chosen.map((c) => <div className="next" key={c.id} style={{ margin: '8px 0', width: '100%' }}>
-          <div className="row2" style={{ width: '100%', gap: 12 }}><span className="eyebrow">{t(KIND[c.kind]).toUpperCase()}</span><span className="muted">{c.minutes} {t('min')}{c.cost ? ` · $${c.cost}` : ''} · {t('Value')} {Math.round(c.value)}</span></div>
-          <b>{c.title}</b><div className="muted" style={{ fontSize: 14 }}>{c.why}</div></div>)
-          : <p className="muted">{t('Not enough data yet. Collect posts and the next steps will show up here.')}</p>}
-        {s.chosen.length > 0 && <div style={{ marginTop: 14 }}>
-          <div className="row2"><span>{t('Time used')}</span><b dir="ltr">{s.minutes} / {minutes} {t('min')}</b></div><div className="meter"><i style={{ width: `${Math.min(100, (s.minutes / minutes) * 100)}%` }} /></div>
-          <div className="row2"><span>{t('Budget used')}</span><b dir="ltr">${s.cost} / ${budget}</b></div><div className="meter"><i style={{ width: `${budget ? Math.min(100, (s.cost / budget) * 100) : 0}%` }} /></div></div>}
-      </div>
-      <div className="card"><h2 style={{ marginBottom: 10 }}>{t('Where to collect')}</h2>
-        {plan.allocation.length ? plan.allocation.slice(0, 8).map((a) => <div key={a.id}><div className="row2"><span>{a.label}</span><b>{a.calls} {t('calls')}</b></div><div className="meter"><i style={{ width: `${a.share * 2.5}%`, maxWidth: '100%' }} /></div></div>) : <p className="muted">—</p>}
-        <p className="muted" style={{ fontSize: 12, marginTop: 6 }}>{t('More calls go where the value is higher, with diminishing returns.')}</p></div>
+    <div className="card" style={{ marginBottom: 20 }}><h2 style={{ marginBottom: 10 }}>{t('Where to collect')}</h2>
+      {plan.allocation.length ? <div className="grid g2" style={{ gridTemplateColumns: '1fr 1fr', gap: '0 32px' }}>{plan.allocation.slice(0, 8).map((a) => <div key={a.id}><div className="row2"><span>{a.label}</span><b>{a.calls} {t('calls')}</b></div><div className="meter"><i style={{ width: `${Math.min(100, a.share * 2.5)}%` }} /></div></div>)}</div> : <p className="muted">—</p>}
+      <p className="muted" style={{ marginTop: 4 }}>{t('More calls go where the value is higher, with diminishing returns.')}</p>
     </div>
     <div className="grid g2">
       <div className="card"><h2 style={{ marginBottom: 6 }}>{t('Needs attention first')}</h2>

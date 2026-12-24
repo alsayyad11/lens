@@ -1,13 +1,16 @@
+import { toast } from 'sonner'
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { backend } from './backend'
 import { draftLocalAI } from './ai'
 import { useApp } from './store'
-import { Field, Sent, safeUrl } from './ui'
+import { Field, Modal, Sent, safeUrl } from './ui'
 import { ago, fmt } from './nlp'
 import { llm } from './llm'
 import { toCfg } from './ai'
 import { EMPTY_AI, EMPTY_SOURCES, ROLES, SOURCES, type Post, type AiProvider, type AiSettings, type Role, type Source, type SourcesConfig } from './types'
 import { SeedButtons } from './Pages'
+import { sourceHealth } from './changes'
 
 /* ---------- collect now (Cloud Functions) ---------- */
 export function useCollect() {
@@ -30,7 +33,7 @@ export function CollectButton() {
 /* ---------- mention detail (opens from any post row) ---------- */
 export function MentionHost() {
   const { t, lang, profile, wsId, canWrite, ai } = useApp()
-  const [p, setP] = useState<Post | null>(null), [draft, setDraft] = useState(''), [busy, setBusy] = useState(false)
+  const [p, setP] = useState<Post | null>(null), [draft, setDraft] = useState(''), [busy, setBusy] = useState(false), [copied, setCopied] = useState(false)
   useEffect(() => { const f = (e: any) => { setP(e.detail); setDraft('') }; window.addEventListener('lens-open-post', f); return () => window.removeEventListener('lens-open-post', f) }, [])
   if (!p) return null
   const brand = profile?.orgName || ''
@@ -39,18 +42,19 @@ export function MentionHost() {
     : (p.sentiment === 'negative' ? `Hi ${p.author}, we are sorry about this. We want to make it right. Please send us the details in a private message and we will follow up right away. The ${brand} team` : `Thank you ${p.author}, that means a lot to us! The ${brand} team`)
   const make = async () => { setBusy(true); try { const r = await backend.call<{ reply: string }>('draftReply', { wsId, text: p.text, author: p.author, source: p.source, sentiment: p.sentiment, brand, lang }); setDraft(r.reply) } catch { try { if (ai.provider === 'none') throw new Error('off'); setDraft(await draftLocalAI(ai, p, brand, lang)) } catch { setDraft(local()) } } setBusy(false) }
   return (
-    <div className="modal" onClick={() => setP(null)}><div className="card" onClick={(e) => e.stopPropagation()}>
+    <Modal title={p.author} onClose={() => setP(null)}>
       <div className="head" style={{ marginBottom: 8 }}><div><div className="eyebrow">{p.source} · {ago(p.ts, lang)}</div><h2 style={{ fontSize: 20 }}>{p.author}</h2></div><div className="row"><Sent s={p.sentiment} />{p.urgent && <span className="tag warn">{t('Urgent')}</span>}</div></div>
       <p style={{ fontSize: 16, margin: '8px 0 14px' }} dir="auto">{p.text}</p>
       {p.summary && <p className="muted" style={{ marginBottom: 10 }}>{p.summary}</p>}
+      <div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>{p.recordedAt && Math.abs(p.recordedAt - p.ts) > 60000 ? `${lang === 'ar' ? 'نُشر' : 'Published'} ${ago(p.ts, lang)} · ${lang === 'ar' ? 'اتسجّل' : 'Recorded'} ${ago(p.recordedAt, lang)}` : ''}{p.origin ? `${p.recordedAt && Math.abs(p.recordedAt - p.ts) > 60000 ? ' · ' : ''}${p.origin === 'demo' ? (lang === 'ar' ? 'بيانات تجريبية' : 'Sample data') : p.origin === 'manual' ? (lang === 'ar' ? 'مضاف يدويًا' : 'Added by hand') : p.origin === 'import' ? (lang === 'ar' ? 'مستورد' : 'Imported') : (lang === 'ar' ? 'مجموع تلقائيًا' : 'Collected')}` : ''}</div>
       <div className="muted" style={{ fontSize: 13, marginBottom: 14 }}>{t('Reach')} {fmt(p.reach)} · {fmt(p.reactions)} {t('reactions')}{p.topics?.length ? ' · ' + p.topics.join(', ') : ''}{safeUrl(p.url) && <> · <a href={safeUrl(p.url)} target="_blank" rel="noreferrer">{t('See the thread')}</a></>}</div>
       {draft && <textarea value={draft} onChange={(e) => setDraft(e.target.value)} dir="auto" style={{ marginBottom: 12 }} />}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         {canWrite && <button className="btn coral" disabled={busy} onClick={make}>{busy ? '…' : t('Draft a reply')}</button>}
-        {draft && <button className="btn ghost" onClick={() => navigator.clipboard?.writeText(draft)}>{t('Copy')}</button>}
+        {draft && <button className="btn ghost" onClick={() => { navigator.clipboard?.writeText(draft); toast.success('Reply copied'); setCopied(true); setTimeout(() => setCopied(false), 1600) }}>{copied ? t('Copied') : t('Copy')}</button>}
         {canWrite && <button className="btn ghost" onClick={async () => { await backend.update(wsId, 'posts', p.id, { handled: !p.handled }); setP({ ...p, handled: !p.handled }) }}>{p.handled ? t('Mark as open') : t('Mark as handled')}</button>}
         <span style={{ flex: 1 }} /><button className="btn ghost" onClick={() => setP(null)}>{t('Close')}</button>
-      </div></div></div>
+      </div></Modal>
   )
 }
 
@@ -107,9 +111,10 @@ function Sources() {
   useEffect(() => { setCfg((o) => ({ ...o, status: sources.status })) }, [sources.status])
   useEffect(() => { setCfg({ ...EMPTY_SOURCES, ...sources }) }, [wsId]) // eslint-disable-line
   const save = async () => { const { status, ...rest } = cfg; void status; await backend.setPrivate(wsId, 'sources', rest); setSaved(true); setTimeout(() => setSaved(false), 1800) }
-  const st = (k: string) => { const s = sources.status?.[k]; return s ? <span className={'tag ' + (s.state === 'ok' ? 'positive' : s.state === 'failed' ? 'negative' : '')}>{s.state === 'ok' ? `${t('Connected')} · ${s.count ?? 0}` : s.state === 'failed' ? t('Failed') : t('Idle')}{s.last ? ` · ${ago(s.last, lang)}` : ''}</span> : <span className="tag">{t('Not connected')}</span> }
+  const st = (k: string) => { const s = sources.status?.[k]; const h = sourceHealth(s); const ar = lang === 'ar'; return s ? <span className={'tag ' + (h === 'ok' ? 'positive' : h === 'failed' || h === 'stopped' ? 'negative' : '')} title={ar ? 'هادئ = الجمع شغال ومفيش جديد. واقف = الجمع نفسه ماشتغلش من فترة.' : 'Quiet = collection ran and found nothing new. Stopped = collection itself has not run for a while.'}>{h === 'ok' ? `${t('Connected')} · ${s.count ?? 0}` : h === 'failed' ? t('Failed') : h === 'stopped' ? (ar ? 'واقف' : 'Stopped') : h === 'quiet' ? (ar ? 'هادئ، مفيش جديد' : 'Quiet, nothing new') : t('Idle')}{s.last ? ` · ${ar ? 'آخر جمع' : 'last run'} ${ago(s.last, lang)}` : ''}</span> : <span className="tag">{t('Waiting for the first collection')}</span> }
   const fail = (k: string) => sources.status?.[k]?.state === 'failed' && <div className="err" style={{ margin: '8px 0 0' }}>{sources.status[k].message}</div>
-  const Row = ({ k, title, hint, children, on, set }: any) => (
+  const Row = ({ k, title, hint, children, on, set, soon }: any) => soon ? (
+    <div className="card" style={{ marginBottom: 14, opacity: .85 }}><div className="head" style={{ marginBottom: 0 }}><div><h2>{title}</h2><div className="muted" style={{ fontSize: 12 }}>{hint}</div></div><span className="tag warn">{t('Soon')}</span></div></div>) : (
     <div className="card" style={{ marginBottom: 14 }}><div className="head" style={{ marginBottom: 6 }}><div><h2>{title}</h2><div className="muted" style={{ fontSize: 12 }}>{hint}</div></div><div className="row">{st(k)}<label className="pill" style={{ cursor: 'pointer' }}><input type="checkbox" style={{ width: 'auto', marginInlineEnd: 6 }} checked={on} disabled={!canAdmin} onChange={(e) => set(e.target.checked)} />{t('Enabled')}</label></div></div>{on && children}{fail(k)}</div>)
   if (!canAdmin) return <div className="card"><p className="muted">{t('Only owners and admins can manage sources.')}</p></div>
   return (<>
@@ -124,13 +129,10 @@ function Sources() {
     <Row k="blogs" title="Blogs and sites (RSS)" hint={t('Add RSS or Atom feeds of blogs and news sites to read.')} on={cfg.blogs.enabled} set={(v: boolean) => setCfg({ ...cfg, blogs: { ...cfg.blogs, enabled: v } })}>
       {cfg.blogs.feeds.map((u) => <span className="chip" key={u}>{u}<button onClick={() => setCfg({ ...cfg, blogs: { ...cfg.blogs, feeds: cfg.blogs.feeds.filter((z) => z !== u) } })}>×</button></span>)}
       <div style={{ display: 'flex', gap: 8, marginTop: 8 }}><input placeholder="https://example.com/feed" value={feed} onChange={(e) => setFeed(e.target.value)} /><button className="btn" onClick={() => { const v = feed.trim(); if (v) setCfg({ ...cfg, blogs: { ...cfg.blogs, feeds: [...cfg.blogs.feeds, v] } }); setFeed('') }}>{t('Add')}</button></div></Row>
-    <Row k="x" title="X (Twitter)" hint={t('Needs an X API bearer token with recent search access.')} on={cfg.x.enabled} set={(v: boolean) => setCfg({ ...cfg, x: { ...cfg.x, enabled: v } })}>
-      <Field label="Bearer token"><input type="password" value={cfg.x.bearer} onChange={(e) => setCfg({ ...cfg, x: { ...cfg.x, bearer: e.target.value } })} /></Field></Row>
-    <Row k="facebook" title="Facebook Page" hint={t('Reads posts and comments on your own page. Needs a Page access token.')} on={cfg.facebook.enabled} set={(v: boolean) => setCfg({ ...cfg, facebook: { ...cfg.facebook, enabled: v } })}>
-      <div className="grid" style={{ gridTemplateColumns: '1fr 2fr', gap: 10 }}><Field label="Page ID"><input value={cfg.facebook.pageId} onChange={(e) => setCfg({ ...cfg, facebook: { ...cfg.facebook, pageId: e.target.value } })} /></Field><Field label="Page access token"><input type="password" value={cfg.facebook.token} onChange={(e) => setCfg({ ...cfg, facebook: { ...cfg.facebook, token: e.target.value } })} /></Field></div></Row>
-    <Row k="instagram" title="Instagram Business" hint={t('Reads media that tags your account. Needs an Instagram Business account and token.')} on={cfg.instagram.enabled} set={(v: boolean) => setCfg({ ...cfg, instagram: { ...cfg.instagram, enabled: v } })}>
-      <div className="grid" style={{ gridTemplateColumns: '1fr 2fr', gap: 10 }}><Field label="Instagram user ID"><input value={cfg.instagram.userId} onChange={(e) => setCfg({ ...cfg, instagram: { ...cfg.instagram, userId: e.target.value } })} /></Field><Field label="Access token"><input type="password" value={cfg.instagram.token} onChange={(e) => setCfg({ ...cfg, instagram: { ...cfg.instagram, token: e.target.value } })} /></Field></div></Row>
-    <div className="card"><h2>LinkedIn</h2><p className="muted" style={{ fontSize: 13 }}>{t('LinkedIn has no public API for mentions. Use Paste posts to bring LinkedIn posts in.')}</p></div>
+    <Row soon title="X (Twitter)" hint={t('Needs a paid X API plan, so it is not open yet. Paste posts from X in the meantime.')} />
+    <Row soon title="Facebook" hint={t('Reads only pages you own and needs Meta app review. Coming after the pilot. Paste posts in the meantime.')} />
+    <Row soon title="Instagram" hint={t('Business accounts only and needs Meta app review. Coming after the pilot. Paste posts in the meantime.')} />
+    <Row soon title="LinkedIn" hint={t('LinkedIn has no public API for mentions, so use Paste posts to bring LinkedIn posts in.')} />
   </>)
 }
 
@@ -172,6 +174,20 @@ function AiTab() {
   )
 }
 
+function DangerZone() {
+  const { t, wsId, posts, peers, alerts, pages } = useApp()
+  const [busy, setBusy] = useState(false), [ok, setOk] = useState(false)
+  const wipe = async () => {
+    if (!wsId || !confirm(t('Delete all your data (posts, peers, alerts, pages)? This cannot be undone. Your sign-in stays.'))) return
+    setBusy(true)
+    for (const [n, rows] of [['posts', posts], ['peers', peers], ['alerts', alerts], ['pages', pages]] as const) for (const r of rows as { id: string }[]) await backend.remove(wsId, n, r.id)
+    setBusy(false); setOk(true)
+  }
+  return <div className="card" style={{ gridColumn: '1 / -1' }}><h2 style={{ marginBottom: 6 }}>{t('Your data')}</h2>
+    <p className="muted" style={{ marginBottom: 12 }}>{t('LENS keeps only public mentions, for 90 days. You can delete everything here at any time. To delete the account itself, write to the address on the Privacy page.')}</p>
+    <div className="row"><button className="btn ghost" disabled={busy} onClick={wipe}>{busy ? '…' : t('Delete all my data')}</button><Link to="/privacy" className="muted">{t('Privacy')}</Link><Link to="/terms" className="muted">{t('Terms')}</Link>{ok && <span className="ok" style={{ margin: 0 }}>✓</span>}</div></div>
+}
+
 /* ---------- settings with tabs (Figma 9.1 and B6) ---------- */
 export function SettingsPage() {
   const { t, user, profile, lang, setLang, theme, setTheme, role, canAdmin } = useApp()
@@ -185,9 +201,10 @@ export function SettingsPage() {
     {tab === 'account' && <div className="grid g2"><div className="card"><h2 style={{ marginBottom: 14 }}>{t('Account')}</h2>
       <table><tbody><tr><td>{t('Email')}</td><td>{user?.email}</td></tr><tr><td>{t('Workspace')}</td><td>{profile?.orgName} <span className="tag">{role}</span></td></tr>
         <tr><td>{t('Account type')}</td><td><span className="tag">{company ? 'B2B · ' + t('A company') : 'B2C · ' + t('Just me')}</span></td></tr>
-        <tr><td>{t('Language')}</td><td><button className="pill" onClick={() => setLang(lang === 'en' ? 'ar' : 'en')}>{lang === 'en' ? 'العربية' : 'English'}</button></td></tr>
-        <tr><td>{t('Theme')}</td><td><button className="pill" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? t('Light') : t('Dark')}</button></td></tr></tbody></table></div>
-      <div className="card"><h2 style={{ marginBottom: 8 }}>{t('Workspace')}</h2><p className="muted" style={{ marginBottom: 12 }}>{t('Add posts or load demo data to see LENS work.')}</p><SeedButtons /></div></div>}
+        <tr><td>{t('Language')}</td><td><button className={'pill' + (lang === 'en' ? ' on' : '')} onClick={() => setLang('en')}>English</button> <button className={'pill' + (lang === 'ar' ? ' on' : '')} onClick={() => setLang('ar')}>العربية</button></td></tr>
+        <tr><td>{t('Theme')}</td><td><button className={'pill' + (theme === 'light' ? ' on' : '')} onClick={() => setTheme('light')}>{t('Light')}</button> <button className={'pill' + (theme === 'dark' ? ' on' : '')} onClick={() => setTheme('dark')}>{t('Dark')}</button></td></tr></tbody></table></div>
+      <div className="card"><h2 style={{ marginBottom: 8 }}>{t('Workspace')}</h2><p className="muted" style={{ marginBottom: 12 }}>{t('Add posts or load demo data to see LENS work.')}</p><SeedButtons /></div>
+      <DangerZone /></div>}
     {tab === 'team' && company && <Team />}
     {tab === 'sources' && <Sources />}
     {tab === 'ai' && <AiTab />}

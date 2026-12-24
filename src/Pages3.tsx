@@ -5,7 +5,7 @@ import { backend } from './backend'
 import { useApp } from './store'
 import { suggestPeersAI } from './ai'
 import { dayBrief, growthActions, suggestPeers, type Suggestion } from './insights'
-import { PLANS, PLAN_ORDER, can, planOf } from './plans'
+import { PLANS, PLAN_ORDER, PILOT, can, planOf } from './plans'
 import type { Plan } from './types'
 
 export const Locked = ({ need, title, text }: { need: Plan; title: string; text: string }) => {
@@ -45,17 +45,16 @@ export function GrowthActions() {
   const acts = growthActions(profile, posts, peers, lang === 'ar')
   return (
     <div className="card"><h2 style={{ marginBottom: 8 }}>{t('What to do next')}</h2>
-      {acts.length ? acts.map((a, i) => <div className="next" key={i} style={{ margin: '8px 0' }}><b>{a.title}</b><div className="muted" style={{ fontSize: 14 }}>{a.why}</div></div>)
+      {acts.length ? acts.map((a, i) => <div className="act" key={i}><span className="qn">{i + 1}</span><div><h3>{a.title}</h3><p>{a.why}</p></div></div>)
         : <p className="muted">{t('Not enough data yet. Collect posts and the next steps will show up here.')}</p>}
     </div>
   )
 }
 
 /** For creators and public figures who have no time: the day in four lines. */
-export function DayBrief({ bare }: { bare?: boolean } = {}) {
+export function DayBrief({ bare, days = 1 }: { bare?: boolean; days?: number } = {}) {
   const { t, lang, profile, posts } = useApp()
-  if (profile?.accountType !== 'individual') return null
-  const lines = dayBrief(profile, posts, lang === 'ar')
+  const lines = dayBrief(profile, posts, lang === 'ar', days)
   const body = <div className="brief">{lines.map((l, i) => <p key={i} dir="auto">{l}</p>)}</div>
   return bare ? body : <div className="card" style={{ marginBottom: 18 }}><h2 style={{ marginBottom: 12 }}>{t('Your day in brief')}</h2>{body}</div>
 }
@@ -70,17 +69,18 @@ export function PlansPage() {
   const row = (label: string, n: number, max: number) => <div key={label}><div className="row2"><span>{t(label)}</span><b>{n} / {max >= 999 ? t('Unlimited') : max}</b></div><div className="meter"><i style={{ width: Math.min(100, max >= 999 ? 8 : (n / max) * 100) + '%' }} /></div></div>
   return (<>
     <div className="head"><div><div className="eyebrow">{t(company ? 'For companies watching a market' : 'For creators and public figures').toUpperCase()}</div><h1>{t('Plans')}</h1></div></div>
+    {PILOT && <div className="banner">{t('Free pilot: every feature is open to everyone and nothing is billed. The plans below show what we plan to offer after the pilot. Prices are not final.')}</div>}
     <div className="plans">
-      {PLANS.map((p) => { const isCur = p.id === cur, up = PLAN_ORDER.indexOf(p.id) > PLAN_ORDER.indexOf(cur)
+      {PLANS.map((p) => { const isCur = !PILOT && p.id === cur, up = PLAN_ORDER.indexOf(p.id) > PLAN_ORDER.indexOf(cur)
         return <div className={'card plan' + (isCur ? ' current' : '') + (p.id === 'pro' ? ' pop' : '')} key={p.id}>
-          <div className="planhead"><h2>{t(planName[p.id])}</h2>{isCur ? <span className="tag positive">{t('Your plan')}</span> : p.id === 'pro' ? <span className="tag blue">{t('Most popular')}</span> : p.id === 'business' ? <span className="tag blue">{t('The decision layer')}</span> : null}</div>
+          <div className="planhead"><h2>{t(planName[p.id])}</h2>{PILOT ? <span className="tag positive">{t('Open in the pilot')}</span> : isCur ? <span className="tag positive">{t('Your plan')}</span> : p.id === 'pro' ? <span className="tag blue">{t('Most popular')}</span> : p.id === 'business' ? <span className="tag blue">{t('The decision layer')}</span> : null}</div>
           <p className="muted plantag">{t(TAG[p.id])}</p>
-          <div className="price"><b>${PRICE[p.id]}</b><span>{t('per month')}</span></div>
+          {PILOT ? <div className="price"><b style={{ fontSize: 18 }}>{t('Free during the pilot')}</b><span>{t('Planned: $')}{PRICE[p.id]} {t('per month')}</span></div> : <div className="price"><b>${PRICE[p.id]}</b><span>{t('per month')}</span></div>}
           <ul className="planlist">{p.features.map((f) => <li key={f}><Check size={16} /> <span>{t(f)}</span></li>)}</ul>
-          {isCur ? <button className="btn ghost" disabled>{t('Current plan')}</button> : canAdmin && <button className={'btn' + (up ? ' coral' : ' ghost')} onClick={() => saveProfile({ plan: p.id })}>{up ? t('Upgrade') : t('Switch')}</button>}
+          {PILOT ? null : isCur ? <button className="btn ghost" disabled>{t('Current plan')}</button> : canAdmin && <button className={'btn' + (up ? ' coral' : ' ghost')} onClick={() => saveProfile({ plan: p.id })}>{up ? t('Upgrade') : t('Switch')}</button>}
         </div> })}
     </div>
     <div className="card usage"><h2>{t('Your usage')}</h2><div className="usagegrid">{row('Rivals', used.peers, lim.peers)}{row('Topics', used.topics, lim.topics)}</div></div>
-    <p className="muted" style={{ marginTop: 16 }}>{t('Billing is not connected yet, so changing plan is instant and free.')}</p>
+    <p className="muted" style={{ marginTop: 16 }}>{PILOT ? t('Nothing is billed during the pilot and no card is asked for.') : t('Billing is not connected yet, so changing plan is instant and free.')}</p>
   </>)
 }

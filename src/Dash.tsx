@@ -3,7 +3,7 @@ import { fmt } from './nlp'
 import type { Post } from './types'
 
 const DAY = 86400000
-const COL = { pos: '#0F9D74', neu: '#8E97AB', neg: '#D93F25', navy: '#0C1222', coral: '#2447F5' }
+const COL = { pos: 'var(--pos)', neu: 'var(--neu)', neg: 'var(--neg)', navy: 'var(--ink)', coral: 'var(--accent)' }
 
 export function dayBuckets(posts: Post[], days: number) {
   const start = new Date(); start.setHours(0, 0, 0, 0)
@@ -22,13 +22,13 @@ export function TrendChart({ posts, days }: { posts: Post[]; days: number }) {
   const step = Math.ceil(b.length / 7)
   return (
     <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Mentions per day" style={{ width: '100%', height: 'auto', display: 'block' }}>
-      {[0, 0.5, 1].map((g) => <line key={g} x1={P} x2={W - P} y1={y(max * g)} y2={y(max * g)} stroke="#D9E0EE" strokeDasharray={g ? '3 4' : ''} />)}
-      {[0, 0.5, 1].map((g) => <text key={'t' + g} x={P - 6} y={y(max * g) + 3} fontSize="10" textAnchor="end" fill="#5A6480">{Math.round(max * g)}</text>)}
+      {[0, 0.5, 1].map((g) => <line key={g} x1={P} x2={W - P} y1={y(max * g)} y2={y(max * g)} stroke="var(--line)" strokeDasharray={g ? '3 4' : ''} />)}
+      {[0, 0.5, 1].map((g) => <text key={'t' + g} x={P - 6} y={y(max * g) + 3} fontSize="10" textAnchor="end" fill="var(--muted)">{Math.round(max * g)}</text>)}
       <path d={`${line('total')} L${x(b.length - 1)} ${y(0)} L${x(0)} ${y(0)} Z`} fill={COL.coral} opacity=".1" />
-      <path d={line('total')} fill="none" stroke={COL.coral} strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" />
-      <path d={line('neg')} fill="none" stroke={COL.neg} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d={line('total')} fill="none" stroke={COL.coral} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" />
+      <path d={line('neg')} fill="none" stroke={COL.neg} strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
       {b.map((p, i) => <circle key={i} cx={x(i)} cy={y(p.total)} r="3" fill={COL.coral}><title>{new Date(p.d0).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en', { month: 'short', day: 'numeric' })}: {p.total}</title></circle>)}
-      {b.map((p, i) => i % step === 0 && <text key={'l' + i} x={x(i)} y={H - 6} fontSize="10" textAnchor="middle" fill="#5A6480">{new Date(p.d0).toLocaleDateString('en', { month: 'short', day: 'numeric' })}</text>)}
+      {b.map((p, i) => i % step === 0 && <text key={'l' + i} x={x(i)} y={H - 6} fontSize="10" textAnchor="middle" fill="var(--muted)">{new Date(p.d0).toLocaleDateString('en', { month: 'short', day: 'numeric' })}</text>)}
     </svg>
   )
 }
@@ -41,9 +41,9 @@ export function Donut({ posts }: { posts: Post[] }) {
   return (
     <div style={{ display: 'flex', gap: 22, alignItems: 'center', flexWrap: 'wrap' }}>
       <svg viewBox="0 0 120 120" width="130" height="130" role="img" aria-label="Sentiment mix">
-        <circle cx="60" cy="60" r={R} fill="none" stroke="#E3E9F6" strokeWidth="16" />
+        <circle cx="60" cy="60" r={R} fill="none" stroke="var(--line)" strokeWidth="16" />
         {posts.length > 0 && parts.map((p) => { const len = (p.v / n) * C, el = <circle key={p.k} cx="60" cy="60" r={R} fill="none" stroke={p.col} strokeWidth="16" strokeDasharray={`${len} ${C - len}`} strokeDashoffset={-off} transform="rotate(-90 60 60)" />; off += len; return el })}
-        <text x="60" y="58" textAnchor="middle" fontSize="20" fontWeight="600" fill={COL.navy}>{posts.length}</text><text x="60" y="74" textAnchor="middle" fontSize="9" fill="#5A6480">{t('Mentions')}</text>
+        <text x="60" y="58" textAnchor="middle" fontSize="20" fontWeight="600" fill="var(--ink)">{posts.length}</text><text x="60" y="74" textAnchor="middle" fontSize="9" fill="var(--muted)">{t('Mentions')}</text>
       </svg>
       <div style={{ display: 'grid', gap: 8, fontSize: 13 }}>{parts.map((p) => <div key={p.k} style={{ display: 'flex', gap: 8, alignItems: 'center' }}><i style={{ width: 10, height: 10, borderRadius: 3, background: p.col, display: 'inline-block' }} /><span style={{ minWidth: 64 }}>{t(p.k)}</span><b>{Math.round((p.v / n) * 100)}%</b><span className="muted">({p.v})</span></div>)}</div>
     </div>
@@ -59,8 +59,9 @@ export function TopVoices({ posts, n = 5 }: { posts: Post[]; n?: number }) {
 }
 
 /** Change against the previous period of the same length, as +x% / -x%. */
-export function Delta({ cur, prev, goodWhenUp = true }: { cur: number; prev: number; goodWhenUp?: boolean }) {
+export function Delta({ cur, prev, goodWhenUp = true, prevN }: { cur: number; prev: number; goodWhenUp?: boolean; prevN?: number }) {
   const { t } = useApp()
+  if (prevN !== undefined && prevN < 5) return <small className="muted">{t('Not enough history yet')}</small>
   if (!prev) return <small className="muted">—</small>
   const d = Math.round(((cur - prev) / prev) * 100), good = d === 0 ? null : (d > 0) === goodWhenUp
   return <small style={{ color: good === null ? 'var(--muted)' : good ? 'var(--ok)' : 'var(--err)' }}>{d > 0 ? '▲ +' : d < 0 ? '▼ ' : ''}{d}% <span className="muted">{t('vs previous period')}</span></small>

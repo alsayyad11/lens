@@ -52,7 +52,7 @@ export function SignUp() {
           <button className={'type' + (type === 'company' ? ' on' : '')} onClick={() => setType('company')}><span className="eyebrow" style={{ color: 'var(--coral)' }}>B2B · {lang === 'ar' ? 'شركة' : 'COMPANY'}</span><h2>{t('A company')}</h2><p>{t('Brands, agencies and teams that protect a reputation and outpace a market.')}</p></button>
           <button className={'type' + (type === 'individual' ? ' on' : '')} onClick={() => setType('individual')}><span className="eyebrow" style={{ color: 'var(--coral)' }}>B2C · {lang === 'ar' ? 'فرد' : 'INDIVIDUAL'}</span><h2>{t('Just me')}</h2><p>{t('Creators, executives, public figures and freelancers who are their own brand.')}</p></button>
         </div>
-        <div><button className="btn coral" disabled={!type} onClick={() => type && setStep(1)}>{t('Continue')} →</button></div>
+        <div><button className="btn coral" disabled={!type} onClick={() => type && setStep(1)}>{t('Continue')}</button></div>
       </>) : (<>
         <h1>{t('Your details')}</h1><div style={{ height: 20 }} />
         <Field label={t('Full name')} error={err.fullName}><input value={f.fullName} onChange={(e) => set('fullName', e.target.value)} /></Field>
@@ -61,7 +61,7 @@ export function SignUp() {
         <Field label={t('Email')} error={err.email}><input type="email" value={f.email} onChange={(e) => set('email', e.target.value)} /></Field>
         <Field label={t('Password')} error={err.pw}><input type="password" value={f.pw} onChange={(e) => set('pw', e.target.value)} /></Field>
         {err.form && <div className="err">{err.form}</div>}
-        <div style={{ display: 'flex', gap: 10 }}><button className="btn ghost" onClick={() => setStep(0)}>{t('Back')}</button><button className="btn coral" disabled={busy} onClick={submit}>{t('Create account')} →</button></div>
+        <div style={{ display: 'flex', gap: 10 }}><button className="btn ghost" onClick={() => setStep(0)}>{t('Back')}</button><button className="btn coral" disabled={busy} onClick={submit}>{t('Create account')}</button></div>
       </>)}
     </Shell>
   )
@@ -82,7 +82,8 @@ export function SignIn() {
         {err && <div className="autherr" role="alert">{err}</div>}
         <button type="submit" className="btn coral wide" disabled={busy}>{busy ? '…' : t('Log in')}</button>
       </form>
-      <div className={'noacct' + (err ? ' hot' : '')}>{err ? t("You don't have an account yet?") : t("Don't have an account?")} <Link to="/signup">{t("Let's create one")} →</Link></div>
+      <div className={'noacct' + (err ? ' hot' : '')}>{err ? t("You don't have an account yet?") : t("Don't have an account?")} <Link to="/signup">{t("Let's create one")}</Link></div>
+      <p className="muted" style={{ fontSize: 12, textAlign: 'center', marginTop: 10 }}><Link to="/terms">{t('Terms')}</Link> · <Link to="/privacy">{t('Privacy')}</Link></p>
       {backend.mode === 'local' && <div style={{ marginTop: 22, paddingTop: 18, borderTop: '1px solid var(--line)' }}><p className="muted" style={{ marginBottom: 10 }}>{t('Just looking? Open a workspace that is already filled with sample data.')}</p><button className="btn ghost" disabled={busy} onClick={async () => { setBusy(true); try { await openDemo(); nav('/overview') } finally { setBusy(false) } }}>{t('Open the demo workspace')} →</button></div>}
     </Shell>
   )

@@ -10,20 +10,23 @@
     "deploy": "npm run build && npx firebase-tools deploy",
     "build:single": "tsc --noEmit && vite build --mode single && node -e \"require('fs').copyFileSync('dist-single/index.html','LENS.html')\"",
     "typecheck": "tsc --noEmit",
-    "test": "tsc -p tsconfig.test.json && node -e \"require('fs').writeFileSync('.test-build/package.json','{\\\"type\\\":\\\"commonjs\\\"}')\" && node --test .test-build/decision.test.js",
+    "test": "tsc -p tsconfig.test.json && node -e \"require('fs').writeFileSync('.test-build/package.json','{\\\"type\\\":\\\"commonjs\\\"}')\" && node --test .test-build/decision.test.js .test-build/changes.test.js",
     "test:all": "npm run typecheck && npm test && npm --prefix functions test"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
     "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
+    "@number-flow/react": "^0.6.2",
     "@supabase/supabase-js": "^2.121.0",
+    "cmdk": "^1.1.1",
     "firebase": "^11.0.0",
     "html2canvas": "^1.4.1",
     "jspdf": "^4.2.1",
     "lucide-react": "^1.81.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.26.0"
+    "react-router-dom": "^6.26.0",
+    "sonner": "^2.0.8"
   },
   "devDependencies": {
     "@types/node": "^20.14.0",
