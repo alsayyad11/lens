@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Activity, Bell, Compass, Gem, FileText, LayoutDashboard, MessageSquareText, Settings, Sparkles, TrendingUp, Users } from 'lucide-react'
+import { Activity, Bell, ChartNoAxesColumn, Compass, Gem, FileText, LayoutDashboard, MessageSquareText, Settings, Sparkles, TrendingUp, Users } from 'lucide-react'
 import enLogo from './assets/logo-en.svg'
 import enLogoRev from './assets/logo-en-reversed.svg'
 import arLogo from './assets/logo-ar.svg'
@@ -7,6 +7,7 @@ import arLogoRev from './assets/logo-ar-reversed.svg'
 import markDark from './assets/mark.svg'
 import markLight from './assets/mark-reversed.svg'
 import type { Post } from './types'
+import { intentOf, INTENT_LABEL } from './analyze'
 import { ago, fmt } from './nlp'
 import { useApp } from './store'
 
@@ -51,7 +52,7 @@ export const PostRow = ({ p }: { p: Post }) => {
       <div className="pav" style={avStyle(p.author)}>{p.author.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</div>
       <div style={{ flex: 1 }}>
         <div className="meta"><b>{p.author}</b><span className="muted">{p.source} · {ago(p.ts, lang)}</span></div>
-        <div className="tags">{p.handled && <span className="tag positive">✓</span>}{p.urgent && <span className="tag warn">{t('Urgent')}</span>}<Sent s={p.sentiment} /></div>
+        <div className="tags">{p.handled && <span className="tag positive">✓</span>}{p.urgent && <span className="tag warn">{t('Urgent')}</span>}<Sent s={p.sentiment} />{['complaint', 'question', 'buying'].includes(intentOf(p)) && <span className="tag">{t(INTENT_LABEL[intentOf(p)])}</span>}{p.starred && <span className="tag blue">★</span>}{p.note && <span className="tag" title={p.note}>✎</span>}</div>
         <p dir="auto">{p.text}</p><small>{p.reach ? `${t('Reach')} ${fmt(p.reach)} · ` : ''}{fmt(p.reactions)} {t('reactions')}</small>
       </div>
     </div>
@@ -80,7 +81,7 @@ export const sentimentStats = (ps: Post[]) => {
 const ic = { size: 18, strokeWidth: 1.75 }
 export const ICONS: Record<string, ReactNode> = {
   overview: <LayoutDashboard {...ic} />, name: <MessageSquareText {...ic} />, field: <TrendingUp {...ic} />, peer: <Users {...ic} />,
-  alerts: <Bell {...ic} />, changed: <Activity {...ic} />, reports: <FileText {...ic} />, ask: <Sparkles {...ic} />, settings: <Settings {...ic} />, plans: <Gem {...ic} />, decision: <Compass {...ic} />,
+  insights: <ChartNoAxesColumn {...ic} />, alerts: <Bell {...ic} />, changed: <Activity {...ic} />, reports: <FileText {...ic} />, ask: <Sparkles {...ic} />, settings: <Settings {...ic} />, plans: <Gem {...ic} />, decision: <Compass {...ic} />,
 }
 
 /** Only http(s) links are rendered as hrefs; anything else (javascript:, data:) is dropped. */

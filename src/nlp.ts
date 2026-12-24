@@ -2,14 +2,17 @@ import type { Post, Sentiment, Source, Profile } from './types'
 
 // Lightweight Arabic + English sentiment lexicon. It is a rule-based first pass for the MVP,
 // not a trained model. The AI track replaces classify() with the real classifier later.
-const POS = ['great','best','love','loved','excellent','amazing','good','happy','thanks','thank','recommend','perfect','fast','awesome','delicious','smooth',
+const POS = ['great','best','love','loved','loves','recommended','thankful','excellent','amazing','good','happy','thanks','thank','recommend','perfect','fast','awesome','delicious','smooth',
   'ممتاز','رائع','حلو','جميل','احسن','أحسن','افضل','أفضل','شكرا','شكراً','بحبه','احببت','أحببت','مذهل','سريع','تحفة','انصح','أنصح','يجنن','عظيم']
-const NEG = ['bad','worst','late','slow','terrible','awful','hate','angry','refund','scam','broken','nobody answered','disappointed','poor','rude','complaint','cold','never again',
+const NEG = ['bad','worst','late','delays','delayed','complaints','complaining','crashes','crashed','slow','terrible','awful','hate','angry','refund','scam','broken','nobody answered','disappointed','poor','rude','complaint','cold','never again',
   'سيء','سيئ','وحش','أسوأ','اسوأ','تأخر','متأخر','بطيء','نصب','مشكلة','شكوى','زفت','ما ردوا','محدش رد','غالي','مقرف','خايب','فاشل','مستحيل','تعبان','ردي']
 const URGENT = ['scam','refund','legal','lawsuit','sue','nobody answered','fraud','نصب','محامي','قضية','محدش رد','ما ردوا','احتيال']
 const NEGATORS = ['not ','no ','never ','مش ','ما ','لا ','مو ']
 
-const norm = (s: string) => s.toLowerCase().replace(/[ً-ْـ]/g, '').replace(/[إأآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+export const norm = (s: string) => s.toLowerCase().replace(/[ً-ْـ]/g, '').replace(/[إأآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+/** Latin words must stand alone. Arabic keeps the forgiving match, because words carry prefixes and suffixes. */
+const wordAt = (t: string, i: number, w: string) => !/^[a-z' ]+$/.test(w) || (!/[a-z]/.test(t[i - 1] || '') && !/[a-z]/.test(t[i + w.length] || ''))
+const has = (t: string, w: string) => { for (let i = t.indexOf(w); i >= 0; i = t.indexOf(w, i + 1)) if (wordAt(t, i, w)) return true; return false }
 const NP = POS.map(norm), NN = NEG.map(norm), NU = URGENT.map(norm)
 
 export function classify(text: string): { sentiment: Sentiment; urgent: boolean } {
@@ -18,6 +21,7 @@ export function classify(text: string): { sentiment: Sentiment; urgent: boolean 
   const hit = (w: string, sign: number) => {
     let i = t.indexOf(w)
     while (i >= 0) {
+      if (!wordAt(t, i, w)) { i = t.indexOf(w, i + 1); continue }
       const before = t.slice(Math.max(0, i - 6), i)
       const negated = NEGATORS.some((n) => before.endsWith(norm(n)))
       score += negated ? -sign * 0.8 : sign
@@ -26,12 +30,12 @@ export function classify(text: string): { sentiment: Sentiment; urgent: boolean 
   }
   NP.forEach((w) => hit(w, 1)); NN.forEach((w) => hit(w, -1))
   const sentiment: Sentiment = score > 0.5 ? 'positive' : score < -0.5 ? 'negative' : 'neutral'
-  return { sentiment, urgent: sentiment === 'negative' && NU.some((w) => t.includes(w)) }
+  return { sentiment, urgent: sentiment === 'negative' && NU.some((w) => has(t, w)) }
 }
 
 export const matchesAny = (text: string, terms: string[]) => { const t = norm(text); return terms.some((k) => k && t.includes(norm(k.replace(/^#/, '')))) }
 
-const STOP = new Set('everyone talking week interest rising fast today tonight best tips short thread guide loved home getting expensive النهاردة عندنا صار الأول the a an and or of to in on for with is are was were be it this that at by from as i you we they my our your have has had not but so very just about when what how why who will can would not من في على الى الي عن مع هذا هذه ده دي انا انت هو هي احنا كان كانت لا ما مش لقد او ثم كل بعد قبل'.split(' '))
+const STOP = new Set('ago her his him their its also than then more one everyone talking week interest rising fast today tonight best tips short thread guide loved home getting expensive النهاردة عندنا صار الأول the a an and or of to in on for with is are was were be it this that at by from as i you we they my our your have has had not but so very just about when what how why who will can would not من في على الى الي عن مع هذا هذه ده دي انا انت هو هي احنا كان كانت لا ما مش لقد او ثم كل بعد قبل'.split(' '))
 export function topWords(texts: string[], n = 8): { word: string; count: number }[] {
   const m = new Map<string, number>()
   texts.forEach((t) => (t.match(/#?[\p{L}\p{N}_]{3,}/gu) || []).forEach((w) => { const k = norm(w); if (!STOP.has(k)) m.set(k, (m.get(k) || 0) + 1) }))

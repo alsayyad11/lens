@@ -1,5 +1,9 @@
 import { toast } from 'sonner'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { collectItems, freshRows } from './collect'
+import { COLLECT_EVERY } from './changes'
+import { DEMO_EMAIL } from './demo'
+import { emotionOf, intentOf, EMOTION_LABEL, INTENT_LABEL } from './analyze'
 import { Link } from 'react-router-dom'
 import { backend } from './backend'
 import { draftLocalAI } from './ai'
@@ -12,17 +16,43 @@ import { EMPTY_AI, EMPTY_SOURCES, ROLES, SOURCES, type Post, type AiProvider, ty
 import { SeedButtons } from './Pages'
 import { sourceHealth } from './changes'
 
-/* ---------- collect now (Cloud Functions) ---------- */
+/* ---------- collect now ---------- */
+/** Firebase has a server collector. Supabase and the local demo read the free sources from the browser. */
+export const browserCollects = backend.mode !== 'firebase'
+let running: Promise<number> | null = null
 export function useCollect() {
-  const { wsId, t } = useApp()
+  const { wsId, t, profile, peers, allPosts, sources, canAdmin } = useApp()
   const [busy, setBusy] = useState(false), [msg, setMsg] = useState('')
+  const collect = async () => {
+    if (!browserCollects) return (await backend.call<{ added: number }>('collectNow', { wsId })).added
+    const { items, status } = await collectItems(sources, profile, peers)
+    const rows = freshRows(items, allPosts, profile?.muted)
+    if (rows.length) await backend.addMany(wsId, 'posts', rows)
+    if (canAdmin) await backend.setPrivate(wsId, 'sources', { status: { ...sources.status, ...status } })
+    const all = Object.values(status)
+    if (all.length && all.every((s) => s.state === 'failed')) throw new Error(t('No source answered. See Settings > Sources.'))
+    return rows.length
+  }
   const run = async () => {
     setBusy(true); setMsg('')
-    try { const r = await backend.call<{ added: number }>('collectNow', { wsId }); setMsg(`+${r.added}`) }
+    try { running ??= collect().finally(() => { running = null }); const n = await running; setMsg(n ? `+${n}` : t('Nothing new')) }
     catch (e: any) { setMsg(e?.code === 'local-mode' ? t('Cloud collection needs Firebase and the deployed functions.') : (e?.message || 'Failed')) }
     setBusy(false)
   }
   return { run, busy, msg }
+}
+/** Collects by itself when the app is opened and the last run is older than 30 minutes. */
+export function AutoCollect() {
+  const { wsId, profile, user, sources, sourcesReady, canAdmin } = useApp()
+  const c = useCollect()
+  const done = useRef('')
+  useEffect(() => {
+    if (!browserCollects || !canAdmin || !sourcesReady || !profile?.setupDone || user?.email === DEMO_EMAIL || done.current === wsId) return
+    done.current = wsId
+    const last = Math.max(0, ...Object.values(sources.status || {}).map((s) => s.last || 0))
+    if (Date.now() - last > COLLECT_EVERY) c.run()
+  }, [wsId, sourcesReady, profile?.setupDone, canAdmin]) // eslint-disable-line
+  return null
 }
 export function CollectButton() {
   const { t, canWrite } = useApp(); const c = useCollect()
@@ -43,14 +73,16 @@ export function MentionHost() {
   const make = async () => { setBusy(true); try { const r = await backend.call<{ reply: string }>('draftReply', { wsId, text: p.text, author: p.author, source: p.source, sentiment: p.sentiment, brand, lang }); setDraft(r.reply) } catch { try { if (ai.provider === 'none') throw new Error('off'); setDraft(await draftLocalAI(ai, p, brand, lang)) } catch { setDraft(local()) } } setBusy(false) }
   return (
     <Modal title={p.author} onClose={() => setP(null)}>
-      <div className="head" style={{ marginBottom: 8 }}><div><div className="eyebrow">{p.source} · {ago(p.ts, lang)}</div><h2 style={{ fontSize: 20 }}>{p.author}</h2></div><div className="row"><Sent s={p.sentiment} />{p.urgent && <span className="tag warn">{t('Urgent')}</span>}</div></div>
+      <div className="head" style={{ marginBottom: 8 }}><div><div className="eyebrow">{p.source} · {ago(p.ts, lang)}</div><h2 style={{ fontSize: 20 }}>{p.author}</h2></div><div className="row"><Sent s={p.sentiment} /><span className="tag">{t(INTENT_LABEL[intentOf(p)])}</span>{emotionOf(p.text) && <span className="tag">{t(EMOTION_LABEL[emotionOf(p.text)!])}</span>}{p.urgent && <span className="tag warn">{t('Urgent')}</span>}</div></div>
       <p style={{ fontSize: 16, margin: '8px 0 14px' }} dir="auto">{p.text}</p>
       {p.summary && <p className="muted" style={{ marginBottom: 10 }}>{p.summary}</p>}
       <div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>{p.recordedAt && Math.abs(p.recordedAt - p.ts) > 60000 ? `${lang === 'ar' ? 'نُشر' : 'Published'} ${ago(p.ts, lang)} · ${lang === 'ar' ? 'اتسجّل' : 'Recorded'} ${ago(p.recordedAt, lang)}` : ''}{p.origin ? `${p.recordedAt && Math.abs(p.recordedAt - p.ts) > 60000 ? ' · ' : ''}${p.origin === 'demo' ? (lang === 'ar' ? 'بيانات تجريبية' : 'Sample data') : p.origin === 'manual' ? (lang === 'ar' ? 'مضاف يدويًا' : 'Added by hand') : p.origin === 'import' ? (lang === 'ar' ? 'مستورد' : 'Imported') : (lang === 'ar' ? 'مجموع تلقائيًا' : 'Collected')}` : ''}</div>
       <div className="muted" style={{ fontSize: 13, marginBottom: 14 }}>{t('Reach')} {fmt(p.reach)} · {fmt(p.reactions)} {t('reactions')}{p.topics?.length ? ' · ' + p.topics.join(', ') : ''}{safeUrl(p.url) && <> · <a href={safeUrl(p.url)} target="_blank" rel="noreferrer">{t('See the thread')}</a></>}</div>
+      {canWrite && <textarea key={p.id} defaultValue={p.note || ''} placeholder={t('Private note about this mention')} aria-label={t('Private note about this mention')} dir="auto" rows={2} style={{ marginBottom: 12, minHeight: 0 }} onBlur={async (e) => { const note = e.target.value.trim(); if (note === (p.note || '')) return; await backend.update(wsId, 'posts', p.id, { note }); setP((c) => (c && c.id === p.id ? { ...c, note } : c)) }} />}
       {draft && <textarea value={draft} onChange={(e) => setDraft(e.target.value)} dir="auto" style={{ marginBottom: 12 }} />}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         {canWrite && <button className="btn coral" disabled={busy} onClick={make}>{busy ? '…' : t('Draft a reply')}</button>}
+        {canWrite && <button className="btn ghost" aria-pressed={!!p.starred} onClick={async () => { await backend.update(wsId, 'posts', p.id, { starred: !p.starred }); setP({ ...p, starred: !p.starred }) }}>{p.starred ? '★ ' + t('Saved') : '☆ ' + t('Save for later')}</button>}
         {draft && <button className="btn ghost" onClick={() => { navigator.clipboard?.writeText(draft); toast.success('Reply copied'); setCopied(true); setTimeout(() => setCopied(false), 1600) }}>{copied ? t('Copied') : t('Copy')}</button>}
         {canWrite && <button className="btn ghost" onClick={async () => { await backend.update(wsId, 'posts', p.id, { handled: !p.handled }); setP({ ...p, handled: !p.handled }) }}>{p.handled ? t('Mark as open') : t('Mark as handled')}</button>}
         <span style={{ flex: 1 }} /><button className="btn ghost" onClick={() => setP(null)}>{t('Close')}</button>
@@ -111,6 +143,7 @@ function Sources() {
   useEffect(() => { setCfg((o) => ({ ...o, status: sources.status })) }, [sources.status])
   useEffect(() => { setCfg({ ...EMPTY_SOURCES, ...sources }) }, [wsId]) // eslint-disable-line
   const save = async () => { const { status, ...rest } = cfg; void status; await backend.setPrivate(wsId, 'sources', rest); setSaved(true); setTimeout(() => setSaved(false), 1800) }
+  const serverOn = !browserCollects || Date.now() - (sources.server || 0) < 3 * 3600000
   const st = (k: string) => { const s = sources.status?.[k]; const h = sourceHealth(s); const ar = lang === 'ar'; return s ? <span className={'tag ' + (h === 'ok' ? 'positive' : h === 'failed' || h === 'stopped' ? 'negative' : '')} title={ar ? 'هادئ = الجمع شغال ومفيش جديد. واقف = الجمع نفسه ماشتغلش من فترة.' : 'Quiet = collection ran and found nothing new. Stopped = collection itself has not run for a while.'}>{h === 'ok' ? `${t('Connected')} · ${s.count ?? 0}` : h === 'failed' ? t('Failed') : h === 'stopped' ? (ar ? 'واقف' : 'Stopped') : h === 'quiet' ? (ar ? 'هادئ، مفيش جديد' : 'Quiet, nothing new') : t('Idle')}{s.last ? ` · ${ar ? 'آخر جمع' : 'last run'} ${ago(s.last, lang)}` : ''}</span> : <span className="tag">{t('Waiting for the first collection')}</span> }
   const fail = (k: string) => sources.status?.[k]?.state === 'failed' && <div className="err" style={{ margin: '8px 0 0' }}>{sources.status[k].message}</div>
   const Row = ({ k, title, hint, children, on, set, soon }: any) => soon ? (
@@ -120,15 +153,18 @@ function Sources() {
   return (<>
     <div className="head" style={{ marginBottom: 14 }}><p className="muted" style={{ maxWidth: 620 }}>{t('LENS collects from these sources every 30 minutes, and on demand. Keys are stored in your private workspace settings.')}</p><div className="row"><button className="btn ghost" disabled={c.busy} onClick={c.run}>{c.busy ? '…' : t('Collect now')}</button><button className="btn coral" onClick={save}>{saved ? '✓' : t('Save')}</button></div></div>
     {c.msg && <div className="banner">{c.msg}</div>}
-    <Row k="news" title="News (Google News)" hint={t('Searches your names, topics and peers. No key needed.')} on={cfg.news.enabled} set={(v: boolean) => setCfg({ ...cfg, news: { enabled: v } })} />
-    <Row k="bing" title="News (Bing News)" hint={t('A second news index, free, no key.')} on={cfg.bing.enabled} set={(v: boolean) => setCfg({ ...cfg, bing: { enabled: v } })} />
+    {browserCollects && <div className="banner">{serverOn ? t('The server collects every 30 minutes, even when LENS is closed.') : t('Collection runs in your browser: news (GDELT), Hacker News, Mastodon and Reddit. It runs when you open LENS or press Collect now.')}</div>}
+    {serverOn && <Row k="news" title="News (Google News)" hint={t('Searches your names, topics and peers. No key needed.')} on={cfg.news.enabled} set={(v: boolean) => setCfg({ ...cfg, news: { enabled: v } })} />}
+    {serverOn && <Row k="bing" title="News (Bing News)" hint={t('A second news index, free, no key.')} on={cfg.bing.enabled} set={(v: boolean) => setCfg({ ...cfg, bing: { enabled: v } })} />}
     <Row k="reddit" title="Reddit" hint={t('Public Reddit search. Free, no key. Reddit may block some servers; the status shows it.')} on={cfg.reddit.enabled} set={(v: boolean) => setCfg({ ...cfg, reddit: { enabled: v } })} />
     <Row k="mastodon" title="Mastodon" hint={t('Public hashtag timelines. Free, no key.')} on={cfg.mastodon.enabled} set={(v: boolean) => setCfg({ ...cfg, mastodon: { enabled: v } })} />
-    <Row k="gdelt" title="GDELT (global news)" hint={t('News from around the world, free. Slow: one request every 5 seconds.')} on={cfg.gdelt.enabled} set={(v: boolean) => setCfg({ ...cfg, gdelt: { enabled: v } })} />
+    <Row k="gdelt" title="GDELT (global news)" hint={t('News from around the world, free. Slow: one request every 5 seconds.')} on={browserCollects ? cfg.gdelt.enabled || cfg.news.enabled : cfg.gdelt.enabled} set={(v: boolean) => setCfg({ ...cfg, gdelt: { enabled: v }, ...(browserCollects ? { news: { enabled: v } } : {}) })} />
     <Row k="hackernews" title="Hacker News" hint={t('Tech stories and comments, free. Best for technology topics.')} on={cfg.hackernews.enabled} set={(v: boolean) => setCfg({ ...cfg, hackernews: { enabled: v } })} />
+    {!serverOn ? <Row soon title={t('Google News, Bing News and blog feeds')} hint={t('These need the server collector, because browsers are not allowed to read them.')} /> : <>
     <Row k="blogs" title="Blogs and sites (RSS)" hint={t('Add RSS or Atom feeds of blogs and news sites to read.')} on={cfg.blogs.enabled} set={(v: boolean) => setCfg({ ...cfg, blogs: { ...cfg.blogs, enabled: v } })}>
       {cfg.blogs.feeds.map((u) => <span className="chip" key={u}>{u}<button onClick={() => setCfg({ ...cfg, blogs: { ...cfg.blogs, feeds: cfg.blogs.feeds.filter((z) => z !== u) } })}>×</button></span>)}
       <div style={{ display: 'flex', gap: 8, marginTop: 8 }}><input placeholder="https://example.com/feed" value={feed} onChange={(e) => setFeed(e.target.value)} /><button className="btn" onClick={() => { const v = feed.trim(); if (v) setCfg({ ...cfg, blogs: { ...cfg.blogs, feeds: [...cfg.blogs.feeds, v] } }); setFeed('') }}>{t('Add')}</button></div></Row>
+    </>}
     <Row soon title="X (Twitter)" hint={t('Needs a paid X API plan, so it is not open yet. Paste posts from X in the meantime.')} />
     <Row soon title="Facebook" hint={t('Reads only pages you own and needs Meta app review. Coming after the pilot. Paste posts in the meantime.')} />
     <Row soon title="Instagram" hint={t('Business accounts only and needs Meta app review. Coming after the pilot. Paste posts in the meantime.')} />
@@ -175,7 +211,7 @@ function AiTab() {
 }
 
 function DangerZone() {
-  const { t, wsId, posts, peers, alerts, pages } = useApp()
+  const { t, wsId, allPosts: posts, peers, alerts, pages } = useApp()
   const [busy, setBusy] = useState(false), [ok, setOk] = useState(false)
   const wipe = async () => {
     if (!wsId || !confirm(t('Delete all your data (posts, peers, alerts, pages)? This cannot be undone. Your sign-in stays.'))) return
@@ -204,9 +240,21 @@ export function SettingsPage() {
         <tr><td>{t('Language')}</td><td><button className={'pill' + (lang === 'en' ? ' on' : '')} onClick={() => setLang('en')}>English</button> <button className={'pill' + (lang === 'ar' ? ' on' : '')} onClick={() => setLang('ar')}>العربية</button></td></tr>
         <tr><td>{t('Theme')}</td><td><button className={'pill' + (theme === 'light' ? ' on' : '')} onClick={() => setTheme('light')}>{t('Light')}</button> <button className={'pill' + (theme === 'dark' ? ' on' : '')} onClick={() => setTheme('dark')}>{t('Dark')}</button></td></tr></tbody></table></div>
       <div className="card"><h2 style={{ marginBottom: 8 }}>{t('Workspace')}</h2><p className="muted" style={{ marginBottom: 12 }}>{t('Add posts or load demo data to see LENS work.')}</p><SeedButtons /></div>
+      {canAdmin && <MutedWords />}
       <DangerZone /></div>}
     {tab === 'team' && company && <Team />}
     {tab === 'sources' && <Sources />}
     {tab === 'ai' && <AiTab />}
   </>)
+}
+
+function MutedWords() {
+  const { t, profile, saveProfile } = useApp()
+  const [draft, setDraft] = useState('')
+  const muted = profile?.muted || []
+  const add = async () => { const v = draft.trim(); if (v && !muted.includes(v)) await saveProfile({ muted: [...muted, v] }); setDraft('') }
+  return <div className="card"><h2 style={{ marginBottom: 8 }}>{t('Muted words and authors')}</h2>
+    <p className="muted" style={{ marginBottom: 12 }}>{t('Mentions containing these are hidden everywhere and skipped by collection. Use it for namesakes and spam.')}</p>
+    <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}><input value={draft} aria-label={t('Muted words and authors')} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} /><button className="btn" onClick={add}>{t('Add')}</button></div>
+    {muted.map((m) => <span className="chip" key={m}>{m}<button aria-label={t('Delete') + ' ' + m} onClick={() => saveProfile({ muted: muted.filter((x) => x !== m) })}>×</button></span>)}</div>
 }
