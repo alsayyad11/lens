@@ -13,7 +13,7 @@ const P = ({ children }: { children: string }) => { const { t } = useApp(); retu
 export function Privacy() {
   return <Shell title="Privacy">
     <P>LENS reads only public information: news, public posts and the posts you paste in yourself. It does not read private messages or private accounts.</P>
-    <P>To collect mentions, your browser sends the names, topics and peers you follow to public sources: GDELT, Hacker News, Mastodon and Reddit. Nothing else about you is sent with them.</P>
+    <P>To collect mentions, your browser sends the names, topics and peers you follow to public sources: GDELT, Hacker News, Mastodon and Reddit. Where server collection is on, our server also sends them to Google News, Bing News and YouTube. Nothing else about you is sent with them.</P>
     <P>Collected mentions are kept for 90 days, then removed.</P>
     <P>Your workspace is private to you and the teammates you invite. We do not sell data and we do not show your data to other users.</P>
     <P>If you turn on an AI provider, the text of the mentions being analysed is sent to that provider with your own key. If you leave AI off, nothing is sent.</P>

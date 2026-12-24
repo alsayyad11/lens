@@ -59,6 +59,8 @@ export interface SourcesConfig {
   bing: { enabled: boolean }
   reddit: { enabled: boolean }
   mastodon: { enabled: boolean }
+  /** When the server collector last ran. Set only where one is deployed. */
+  server?: number
   gdelt: { enabled: boolean }
   hackernews: { enabled: boolean }
   blogs: { enabled: boolean; feeds: string[] }
