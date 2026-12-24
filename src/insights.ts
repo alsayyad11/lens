@@ -1,4 +1,4 @@
-import { matchesAny, topWords } from './nlp'
+import { matchesAny, topTags, topWords } from './nlp'
 import type { Peer, Post, Profile } from './types'
 
 const DAY = 864e5
@@ -44,15 +44,16 @@ export function growthActions(profile: Profile | null, posts: Post[], peers: Pee
 }
 
 /** The day in brief for someone with no time: what was said, what moved, what needs them. */
-export function dayBrief(profile: Profile | null, posts: Post[], ar = false): string[] {
+export function dayBrief(profile: Profile | null, posts: Post[], ar = false, days = 1): string[] {
   const L = (en: string, a: string) => (ar ? a : en)
-  const now = Date.now(), day = posts.filter((p) => p.ts >= now - DAY)
+  const now = Date.now(), day = posts.filter((p) => p.ts >= now - days * DAY)
+  const span = days === 1 ? L('the last 24 hours', 'آخر 24 ساعة') : L(`the last ${days} days`, `آخر ${days} يوم`)
   const name = day.filter((p) => p.lens === 'name'), f = day.filter((p) => p.lens === 'field')
   const pos = name.filter((p) => p.sentiment === 'positive').length, neg = name.filter((p) => p.sentiment === 'negative').length
-  const lines = [L(`${name.length} mentions of you in the last 24 hours: ${pos} positive, ${neg} negative.`, `${name.length} إشارة ليك في آخر 24 ساعة: ${pos} إيجابي و${neg} سلبي.`)]
+  const lines = [L(`${name.length} mentions of you in ${span}: ${pos} positive, ${neg} negative.`, `${name.length} إشارة ليك في ${span}: ${pos} إيجابي و${neg} سلبي.`)]
   const top = [...name].sort((a, b) => b.reach - a.reach)[0]
   if (top) lines.push(L(`Biggest voice: ${top.author} on ${top.source}, reach ${Math.round(top.reach / 1000)}K, ${top.sentiment}.`, `أكبر صوت: ${top.author} على ${top.source}، وصول ${Math.round(top.reach / 1000)}K.`))
-  const w = topWords(f.map((p) => p.text), 2); if (w.length) lines.push(L(`In your field people talk about ${w.map((x) => x.word).join(' and ')}.`, `في مجالك الناس بتتكلم عن ${w.map((x) => x.word).join(' و')}.`))
+  const w = topTags(f.map((p) => p.text), 2, 2); if (w.length) lines.push(L(`In your field people talk about ${w.map((x) => x.word).join(' and ')}.`, `في مجالك الناس بتتكلم عن ${w.map((x) => x.word).join(' و')}.`))
   const open = name.filter((p) => !p.handled && (p.urgent || p.sentiment === 'negative')).length
   lines.push(open ? L(`${open} need you.`, `${open} محتاجينك.`) : L('Nothing needs you right now.', 'مفيش حاجة محتاجاك دلوقتي.'))
   return lines

@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react'
-import { Bell, Compass, Gem, FileText, LayoutDashboard, MessageSquareText, Settings, Sparkles, TrendingUp, Users } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Activity, Bell, Compass, Gem, FileText, LayoutDashboard, MessageSquareText, Settings, Sparkles, TrendingUp, Users } from 'lucide-react'
 import enLogo from './assets/logo-en.svg'
 import enLogoRev from './assets/logo-en-reversed.svg'
 import arLogo from './assets/logo-ar.svg'
@@ -42,7 +42,7 @@ const AV = [['#E4EBFF', '#1D4BFF'], ['#DDF5EE', '#0B6B52'], ['#FFE9E2', '#B5391A
 export const avStyle = (name: string) => { let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0; const [bg, fg] = AV[h % AV.length]; return { background: bg, color: fg } }
 export const PostList = ({ posts, limit = 8 }: { posts: Post[]; limit?: number }) => {
   const { t } = useApp(); const [n, setN] = useState(limit)
-  return <>{posts.slice(0, n).map((p) => <PostRow key={p.id} p={p} />)}{posts.length > n && <button className="btn ghost showmore" onClick={() => setN(n + limit * 2)}>{t('Show more')} ({posts.length - n})</button>}</>
+  return <>{posts.slice(0, n).map((p) => <PostRow key={p.id} p={p} />)}{posts.length > n && <button className="btn ghost showmore" onClick={() => setN(n + limit * 2)}>{t('Show more')} ({posts.length - n})</button>}{posts.length > 0 && <p className="muted" style={{ fontSize: 12, margin: '6px 0 0' }}>{Math.min(n, posts.length)} / {posts.length}</p>}</>
 }
 export const PostRow = ({ p }: { p: Post }) => {
   const { lang, t } = useApp()
@@ -80,11 +80,35 @@ export const sentimentStats = (ps: Post[]) => {
 const ic = { size: 18, strokeWidth: 1.75 }
 export const ICONS: Record<string, ReactNode> = {
   overview: <LayoutDashboard {...ic} />, name: <MessageSquareText {...ic} />, field: <TrendingUp {...ic} />, peer: <Users {...ic} />,
-  alerts: <Bell {...ic} />, reports: <FileText {...ic} />, ask: <Sparkles {...ic} />, settings: <Settings {...ic} />, plans: <Gem {...ic} />, decision: <Compass {...ic} />,
+  alerts: <Bell {...ic} />, changed: <Activity {...ic} />, reports: <FileText {...ic} />, ask: <Sparkles {...ic} />, settings: <Settings {...ic} />, plans: <Gem {...ic} />, decision: <Compass {...ic} />,
 }
 
 /** Only http(s) links are rendered as hrefs; anything else (javascript:, data:) is dropped. */
 export function safeUrl(u?: string): string | undefined {
   if (!u) return undefined
   try { const x = new URL(u.trim()); return x.protocol === 'http:' || x.protocol === 'https:' ? x.href : undefined } catch { return undefined }
+}
+
+/** Accessible dialog: Esc and backdrop close it, focus moves in and returns, Tab stays inside. */
+export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null)
+  const close = useRef(onClose)
+  close.current = onClose
+  useEffect(() => {
+    const prev = document.activeElement as HTMLElement | null
+    const el = box.current
+    el?.querySelector<HTMLElement>('input,select,textarea,button')?.focus()
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') { close.current(); return }
+      if (e.key !== 'Tab' || !el) return
+      const f = [...el.querySelectorAll<HTMLElement>('a[href],button:not(:disabled),input,select,textarea,[tabindex]:not([tabindex="-1"])')]
+      if (!f.length) return
+      const first = f[0], last = f[f.length - 1]
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus() }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
+    }
+    document.addEventListener('keydown', key)
+    return () => { document.removeEventListener('keydown', key); prev?.focus?.() }
+  }, [])
+  return <div className="modal" onMouseDown={(e) => { if (e.target === e.currentTarget) close.current() }}><div className="card" role="dialog" aria-modal="true" aria-label={title} ref={box}>{children}</div></div>
 }

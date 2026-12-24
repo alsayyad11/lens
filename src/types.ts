@@ -34,7 +34,15 @@ export interface Post {
   handled?: boolean
   topics?: string[]
   summary?: string
+  /** What kind of item this is. A page that changed is not a mention. */
+  kind?: PostKind
+  /** Where the row came from, so demo and pasted rows are never mistaken for collected ones. */
+  origin?: PostOrigin
+  /** When LENS stored it. `ts` stays the time it was published. */
+  recordedAt?: number
 }
+export type PostKind = 'mention' | 'post' | 'review' | 'comment' | 'news' | 'page_change'
+export type PostOrigin = 'manual' | 'import' | 'demo' | 'collector'
 export type Role = 'owner' | 'admin' | 'analyst' | 'viewer'
 export const ROLES: Role[] = ['owner', 'admin', 'analyst', 'viewer']
 export interface Member { id: string; email: string; name: string; role: Role; status: 'active' | 'invited' }
@@ -59,7 +67,7 @@ export const EMPTY_SOURCES: SourcesConfig = {
 }
 export interface Peer { id: string; name: string; links: Partial<Record<Source, string>> }
 export type AlertType = 'negative_spike' | 'keyword' | 'volume'
-export interface AlertRule { id: string; name: string; type: AlertType; threshold: number; keyword: string; active: boolean }
+export interface AlertRule { id: string; name: string; type: AlertType; threshold: number; keyword: string; active: boolean; /** false = still collecting and evaluating, but not shown to the team until someone reviews it */ shown?: boolean }
 
 export type AiProvider = 'none' | 'gemini' | 'groq' | 'openrouter' | 'anthropic' | 'keyless'
 export interface AiSettings { provider: AiProvider; key: string; model: string }
