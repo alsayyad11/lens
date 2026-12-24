@@ -9,8 +9,11 @@
     "rewrites": [
       {
         "source": "**",
-        "destination": "/index.html"
+        "destination": "/app.html"
       }
+    ],
+    "predeploy": [
+      "node scripts/landing.mjs"
     ]
   },
   "firestore": {
