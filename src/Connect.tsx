@@ -22,7 +22,7 @@ export default function Connect() {
     const k = [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, '0')).join('')
     await backend.setPrivate(wsId, 'api', { key: k }); setKey(k)
   }
-  const input = (k: keyof typeof EMPTY, label: string, secret = false) => <Field label={t(label)}><input dir="ltr" type={secret ? 'password' : 'text'} autoComplete="off" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value.trim() })} /></Field>
+  const input = (k: keyof typeof EMPTY, label: string, secret = false) => <Field label={t(label)}><input dir="ltr" aria-label={t(label)} type={secret ? 'password' : 'text'} autoComplete="off" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value.trim() })} /></Field>
   return (<>
     {!serverOn && <div className="banner">{t('These work once the server collector is deployed. You can fill them in now.')}</div>}
     <div className="grid g2">
@@ -31,7 +31,7 @@ export default function Connect() {
         {input('telegramToken', 'Telegram bot token', true)}{input('telegramChat', 'Telegram chat id')}{input('slackUrl', 'Slack webhook address', true)}{input('webhookUrl', 'Your webhook address (all new mentions)')}
       </div>
       <div className="card"><h2 style={{ marginBottom: 8 }}>{t('App Store reviews')}</h2>
-        <Field label={t('App ids, separated by commas (for example eg/123456789)')}><input dir="ltr" value={apps} onChange={(e) => setApps(e.target.value)} /></Field>
+        <Field label={t('App ids, separated by commas (for example eg/123456789)')}><input dir="ltr" aria-label={t('App ids, separated by commas (for example eg/123456789)')} value={apps} onChange={(e) => setApps(e.target.value)} /></Field>
         <h2 style={{ margin: '18px 0 8px' }}>{t('API')}</h2>
         <p className="muted" style={{ marginBottom: 12 }}>{t('Read your mentions from other tools. Anyone with the key can read them.')}</p>
         {key && <pre dir="ltr" style={{ whiteSpace: 'pre-wrap', wordBreak: 'break-all', fontSize: 12 }}>{`curl -H "x-api-key: ${key}" "${supabaseUrl || 'https://YOUR_PROJECT.supabase.co'}/functions/v1/collect?ws=${wsId}"`}</pre>}
