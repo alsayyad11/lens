@@ -7,6 +7,7 @@ import { emotionOf, intentOf, EMOTION_LABEL, INTENT_LABEL } from './analyze'
 import { Link } from 'react-router-dom'
 import { backend } from './backend'
 import { draftLocalAI } from './ai'
+import Connect from './Connect'
 import { useApp } from './store'
 import { Field, Modal, Sent, safeUrl } from './ui'
 import { ago, fmt } from './nlp'
@@ -145,7 +146,7 @@ function Sources() {
   const save = async () => { const { status, ...rest } = cfg; void status; await backend.setPrivate(wsId, 'sources', rest); setSaved(true); setTimeout(() => setSaved(false), 1800) }
   const serverOn = !browserCollects || Date.now() - (sources.server || 0) < 3 * 3600000
   const st = (k: string) => { const s = sources.status?.[k]; const h = sourceHealth(s); const ar = lang === 'ar'; return s ? <span className={'tag ' + (h === 'ok' ? 'positive' : h === 'failed' || h === 'stopped' ? 'negative' : '')} title={ar ? 'هادئ = الجمع شغال ومفيش جديد. واقف = الجمع نفسه ماشتغلش من فترة.' : 'Quiet = collection ran and found nothing new. Stopped = collection itself has not run for a while.'}>{h === 'ok' ? `${t('Connected')} · ${s.count ?? 0}` : h === 'failed' ? t('Failed') : h === 'stopped' ? (ar ? 'واقف' : 'Stopped') : h === 'quiet' ? (ar ? 'هادئ، مفيش جديد' : 'Quiet, nothing new') : t('Idle')}{s.last ? ` · ${ar ? 'آخر جمع' : 'last run'} ${ago(s.last, lang)}` : ''}</span> : <span className="tag">{t('Waiting for the first collection')}</span> }
-  const fail = (k: string) => sources.status?.[k]?.state === 'failed' && <div className="err" style={{ margin: '8px 0 0' }}>{sources.status[k].message}</div>
+  const fail = (k: string) => sources.status?.[k]?.message && <div className="err" style={{ margin: '8px 0 0' }}>{t(sources.status[k].message || '')}</div>
   const Row = ({ k, title, hint, children, on, set, soon }: any) => soon ? (
     <div className="card" style={{ marginBottom: 14, opacity: .85 }}><div className="head" style={{ marginBottom: 0 }}><div><h2>{title}</h2><div className="muted" style={{ fontSize: 12 }}>{hint}</div></div><span className="tag warn">{t('Soon')}</span></div></div>) : (
     <div className="card" style={{ marginBottom: 14 }}><div className="head" style={{ marginBottom: 6 }}><div><h2>{title}</h2><div className="muted" style={{ fontSize: 12 }}>{hint}</div></div><div className="row">{st(k)}<label className="pill" style={{ cursor: 'pointer' }}><input type="checkbox" style={{ width: 'auto', marginInlineEnd: 6 }} checked={on} disabled={!canAdmin} onChange={(e) => set(e.target.checked)} />{t('Enabled')}</label></div></div>{on && children}{fail(k)}</div>)
@@ -228,11 +229,12 @@ function DangerZone() {
 export function SettingsPage() {
   const { t, user, profile, lang, setLang, theme, setTheme, role, canAdmin } = useApp()
   const company = profile?.accountType === 'company'
-  const [tab, setTab] = useState<'account' | 'team' | 'sources' | 'ai'>('account')
+  const [tab, setTab] = useState<'account' | 'team' | 'sources' | 'connect' | 'ai'>('account')
   return (<>
     <div className="head"><div><h1>{t('Settings')}</h1></div><div className="row"><button className={'pill' + (tab === 'account' ? ' on' : '')} onClick={() => setTab('account')}>{t('Account')}</button>
       {company && <button className={'pill' + (tab === 'team' ? ' on' : '')} onClick={() => setTab('team')}>{t('Team and roles')}</button>}
       {canAdmin && <button className={'pill' + (tab === 'sources' ? ' on' : '')} onClick={() => setTab('sources')}>{t('Sources')}</button>}
+      {canAdmin && <button className={'pill' + (tab === 'connect' ? ' on' : '')} onClick={() => setTab('connect')}>{t('Alerts and API')}</button>}
       {canAdmin && <button className={'pill' + (tab === 'ai' ? ' on' : '')} onClick={() => setTab('ai')}>{t('AI')}</button>}</div></div>
     {tab === 'account' && <div className="grid g2"><div className="card"><h2 style={{ marginBottom: 14 }}>{t('Account')}</h2>
       <table><tbody><tr><td>{t('Email')}</td><td>{user?.email}</td></tr><tr><td>{t('Workspace')}</td><td>{profile?.orgName} <span className="tag">{role}</span></td></tr>
@@ -244,6 +246,7 @@ export function SettingsPage() {
       <DangerZone /></div>}
     {tab === 'team' && company && <Team />}
     {tab === 'sources' && <Sources />}
+    {tab === 'connect' && <Connect />}
     {tab === 'ai' && <AiTab />}
   </>)
 }

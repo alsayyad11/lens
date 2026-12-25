@@ -3,7 +3,7 @@ import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
 import { emotionOf, healthScore, intentOf, isMuted, langOf, searchMatch, influencers, heatmap } from './analyze'
 import { classify } from './nlp'
-import { collectItems, freshRows, gdelt, relevant, targets } from './collect'
+import { collectItems, freshRows, gdelt, relevant, targets, UNREADABLE } from './collect'
 import { EMPTY_SOURCES, type Post, type Profile } from './types'
 
 const post = (p: Partial<Post>): Post => ({ id: '1', lens: 'name', author: 'a', source: 'X', text: '', sentiment: 'neutral', reach: 0, reactions: 0, ts: Date.now(), ...p })
@@ -110,4 +110,15 @@ test('toneAI keeps only valid labels and never runs with AI off', async () => {
   const ask = (async () => 'Here: [{"n":0,"s":"negative"},{"n":1,"s":"angry"},{"n":7,"s":"positive"}]') as any
   assert.deepEqual(await toneAI({ provider: 'gemini', key: 'k', model: '' }, posts, ask), [{ id: 'a', sentiment: 'negative' }])
   await assert.rejects(toneAI({ provider: 'none', key: '', model: '' }, posts, ask), /AI is off/)
+})
+
+test('a busy GDELT is retried twice, then reported in plain words', async () => {
+  let calls = 0
+  const waits: number[] = []
+  const busy = (async () => { calls++; throw new TypeError('Failed to fetch') }) as any
+  const cfg = { ...EMPTY_SOURCES, reddit: { enabled: false }, mastodon: { enabled: false } }
+  const run = await collectItems(cfg, { orgName: 'Acme', handles: [], topics: [] } as any, [], busy, async (ms) => { waits.push(ms) })
+  assert.equal(calls, 3)
+  assert.deepEqual(waits, [8000, 20000])
+  assert.equal(run.status.gdelt.message, UNREADABLE)
 })
