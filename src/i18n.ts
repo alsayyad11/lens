@@ -117,4 +117,8 @@ export const AR: Record<string, string> = {
   'Topic cloud': 'سحابة المواضيع',
   'Period': 'الفترة',
   'Nothing in this period.': 'لا يوجد شيء في هذه الفترة.',
+  'Understand what people say': 'افهم الناس بتقول إيه',
+  'Audience': 'الجمهور',
+  'Mentions and tone over time': 'الإشارات ونبرتها مع الوقت',
+  'See whether talk is growing, dropping or turning negative in this period.': 'شوف الكلام بيزيد ولا بيقل ولا بيتقلب سلبي في الفترة دي.',
 }

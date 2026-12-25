@@ -51,6 +51,11 @@ function Layout() {
       <div className="scrim" onClick={() => setOpen(false)} />
       <a className="skip" href="#content">{t('Skip to content')}</a>
       <main className="main" id="content">
+        <div className="topbar noprint">
+          <div className="crumb"><span>{t(items.find(([to]) => to === loc.pathname)?.[1] || (loc.pathname === '/settings' ? 'Settings' : loc.pathname === '/plans' ? 'Plans' : 'Overview'))}</span><b>{t('Understand what people say')}</b></div>
+          <NavLink to="/ask" className="btn coral small">{ICONS.ask}{t('Ask LENS')}</NavLink>
+          <NavLink to="/alerts" className="btn ghost small" aria-label={t('Alerts')}>{ICONS.alerts}</NavLink>
+        </div>
         {user?.email === DEMO_EMAIL && <div className="banner noprint">{t('Demo workspace: every post, name and number here is sample data written for the demo.')}</div>}
         {!firebaseConfigured && !supabaseConfigured && user?.email !== DEMO_EMAIL && <div className="banner noprint">Demo mode: data is stored in this browser only. Add the Firebase keys to .env to use the cloud. <button className="btn small" style={{ marginInlineStart: 10 }} onClick={async () => { if (confirm(t('Replace this workspace with the sample data of Ahmed El Sayyad?'))) { await loadSampleInto(wsId, posts.map((p) => p.id)); location.hash = '#/' } }}>{t('Load the sample workspace')}</button></div>}
         <Routes><Route path="/" element={<Navigate to="/overview" replace />} /><Route path="/overview" element={<Overview />} /><Route path="/insights" element={<Insights />} /><Route path="/shifts" element={SHOW_CHANGED ? <Changed /> : <Navigate to="/overview" replace />} /><Route path="/changed" element={<Navigate to="/shifts" replace />} /><Route path="/name" element={<NameLens />} /><Route path="/field" element={<FieldLens />} /><Route path="/peer" element={<PeerLens />} /><Route path="/alerts" element={<Alerts />} /><Route path="/reports" element={<Reports />} /><Route path="/decision" element={<Decision />} /><Route path="/ask" element={<Ask />} /><Route path="/plans" element={<PlansPage />} /><Route path="/settings" element={<SettingsPage />} /><Route path="/privacy" element={<Privacy />} /><Route path="/terms" element={<Terms />} /><Route path="*" element={<NotFound />} /></Routes>
