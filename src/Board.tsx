@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { Eye, MessageSquareText, Reply, ThumbsDown, ThumbsUp } from 'lucide-react'
 import { useApp } from './store'
 import { ago, fmt, norm, topWords } from './nlp'
 import { influencers, INTENTS, INTENT_LABEL, intentOf, langOf } from './analyze'
@@ -11,6 +12,12 @@ export type BoardRange = 1 | 7 | 30 | 90
 const SRC_COLORS = ['#2447F5', '#38C6FF', '#0F9D74', '#F2A33A', '#D93F25', '#7A5AF8', '#E0559B', '#0A6C99', '#8E97AB']
 
 interface Series { name: string; color: string; values: number[] }
+/** A small line with no axes, for the number cards. */
+function Spark({ values, color }: { values: number[]; color: string }) {
+  const max = Math.max(1, ...values), W = 72, H = 30
+  return <svg className="spark" viewBox={`0 0 ${W} ${H}`} aria-hidden="true"><path d={values.map((v, i) => `${i ? 'L' : 'M'}${((i * W) / Math.max(1, values.length - 1)).toFixed(1)} ${(H - 2 - (v / max) * (H - 4)).toFixed(1)}`).join(' ')} fill="none" stroke={color} strokeWidth="1.6" strokeLinejoin="round" /></svg>
+}
+
 /** Lines over days. The first series is filled. */
 function Lines({ series, days, label }: { series: Series[]; days: number[]; label: string }) {
   const { lang } = useApp()
@@ -52,11 +59,15 @@ const Panel = ({ title, extra, children, className = '' }: { title: string; extr
   <div className={'card bpanel ' + className}><div className="bhead"><h2>{title}</h2>{extra}</div>{children}</div>
 )
 
-export function Board({ range, setRange }: { range: BoardRange; setRange: (r: BoardRange) => void }) {
+type Tab = 'overview' | 'mentions' | 'audience' | 'todo'
+const TABS: [Tab, string][] = [['overview', 'Overview'], ['mentions', 'Mentions'], ['audience', 'Audience'], ['todo', 'Do next']]
+
+export function Board({ range, setRange, focus, todo }: { range: BoardRange; setRange: (r: BoardRange) => void; focus: ReactNode; todo: ReactNode }) {
   const { t, lang, profile, posts, peers } = useApp()
   const [who, setWho] = useState('name'), [versus, setVersus] = useState('')
   const [off, setOff] = useState<Source[]>([])
-  const [tab, setTab] = useState<'mentions' | 'voices'>('mentions')
+  const [view, setView] = useState<Tab>('overview')
+  const [list, setList] = useState<'mentions' | 'voices'>('mentions')
   const [word, setWord] = useState('')
 
   const me = profile?.orgName || t('You')
@@ -91,55 +102,90 @@ export function Board({ range, setRange }: { range: BoardRange; setRange: (r: Bo
   const legend = (parts: Part[]) => <ul className="blegend">{parts.map((p) => <li key={p.key}><i style={{ background: p.color }} /><span>{p.label}</span><b>{share(p.value)}%</b></li>)}</ul>
   const none = <p className="muted">{t('Nothing in this period.')}</p>
   const open = (p: Post) => window.dispatchEvent(new CustomEvent('lens-open-post', { detail: p }))
-  const vsKey = other && <div className="bkey"><span><i style={{ background: 'var(--accent)' }} />{nameOf(who)}</span><span><i style={{ background: '#F2A33A' }} />{nameOf(versus)}</span></div>
   const present = SOURCES.filter((s) => posts.some((p) => p.source === s))
 
+  const RANGES: [BoardRange, string][] = [[1, 'Today'], [7, '7 days'], [30, '30 days'], [90, '90 days']]
+  const waiting = cur.filter((p) => !p.handled && (p.urgent || p.sentiment === 'negative')).length
+  const reachDays = reachBy(of(who))
+  const stats: { label: string; icon: ReactNode; value: string; spark: number[]; color: string; delta: ReactNode }[] = [
+    { label: 'Mentions', icon: <MessageSquareText size={16} />, value: String(st.total), spark: b.map((x) => x.total), color: 'var(--accent)', delta: <Delta cur={st.total} prev={before.total} prevN={before.total} /> },
+    { label: 'Reach', icon: <Eye size={16} />, value: fmt(st.reach).replace('—', '0'), spark: reachDays, color: 'var(--accent)', delta: <Delta cur={st.reach} prev={before.reach} prevN={before.total} /> },
+    { label: 'Positive', icon: <ThumbsUp size={16} />, value: share(tones[0].value) + '%', spark: b.map((x) => x.pos), color: 'var(--pos)', delta: <Delta cur={st.pos} prev={before.pos} prevN={before.total} /> },
+    { label: 'Negative', icon: <ThumbsDown size={16} />, value: share(tones[2].value) + '%', spark: b.map((x) => x.neg), color: 'var(--neg)', delta: <Delta cur={st.neg} prev={before.neg} prevN={before.total} goodWhenUp={false} /> },
+    { label: 'Needs a reply', icon: <Reply size={16} />, value: String(waiting), spark: [], color: 'var(--accent)', delta: null },
+  ]
+  const posted = feed.length ? feed.slice(0, 40).map((p) => <button key={p.id} className="bpost" onClick={() => open(p)}>
+    <span className="pav" style={avStyle(p.author)}>{p.author.slice(0, 2).toUpperCase()}</span>
+    <span className="bbody"><b>{p.author}</b><small>{p.source} · {ago(p.ts, lang)}</small><span dir="auto"><Marked text={p.text} terms={terms} /></span></span></button>) : none
+  const voiceRows = voices.length ? voices.map((v) => <div key={v.author + v.source} className="bpost">
+    <span className="pav" style={avStyle(v.author)}>{v.author.slice(0, 2).toUpperCase()}</span>
+    <span className="bbody"><b>{v.author}</b><small>{v.source} · {t('Reach')} {fmt(v.reach)} · {t('Posts')} {v.count}</small></span></div>) : none
+  const intentRows = cur.length ? intents.map((p) => <div className="bbar-row" key={p.key}><span>{p.label}</span><div><i style={{ width: share(p.value) + '%', background: p.color }} /></div><b>{p.value}</b></div>) : none
+  const cloudBody = cloud.length ? <div className="bcloud">{cloud.map((w) => <button key={w.word} dir="auto" aria-pressed={word === w.word} style={{ fontSize: 12 + Math.round((w.count / top) * 22), opacity: 0.55 + (w.count / top) * 0.45 }} onClick={() => setWord(word === w.word ? '' : w.word)}>{originals.get(w.word) || w.word}</button>)}</div> : none
+  const langBody = cur.length ? <div className="bsplit"><Ring parts={langs} label={t('Language')} />{legend(langs)}</div> : none
+  const srcBody = cur.length ? <div className="bsplit"><Ring parts={srcs} label={t('Sources')} />{legend(srcs)}</div> : none
+  const vsKey = other && <div className="bkey"><span><i style={{ background: 'var(--accent)' }} />{nameOf(who)}</span><span><i style={{ background: '#F2A33A' }} />{nameOf(versus)}</span></div>
+  const feedPanel = (
+    <Panel title={t('Mentions')} extra={word ? <button className="btn ghost small" onClick={() => setWord('')}>{originals.get(word) || word} ×</button> : undefined} className="bfeed">
+      <div className="bscroll">{posted}</div>
+    </Panel>
+  )
+
   return (<div className="board">
-    <div className="bbar">
-      <select aria-label={t('Watching')} value={who} onChange={(e) => { setWho(e.target.value); setWord('') }}><option value="name">{me}</option><option value="field">{t('Field Lens')}</option>{peers.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
-      <select aria-label={t('Compare with')} value={versus} onChange={(e) => setVersus(e.target.value)}><option value="">+ {t('Compare with')}</option>{['name', 'field', ...peers.map((p) => p.id)].filter((id) => id !== who).map((id) => <option key={id} value={id}>{nameOf(id)}</option>)}</select>
-      <div className="bsources" role="group" aria-label={t('Sources')}>{present.map((s) => <button key={s} className={'pill' + (off.includes(s) ? '' : ' on')} aria-pressed={!off.includes(s)} onClick={() => setOff(off.includes(s) ? off.filter((x) => x !== s) : [...off, s])}>{s}</button>)}</div>
-      <select className="brange" aria-label={t('Period')} value={range} onChange={(e) => setRange(Number(e.target.value) as BoardRange)}><option value={1}>{t('Today')}</option><option value={7}>{t('7 days')}</option><option value={30}>{t('30 days')}</option><option value={90}>{t('90 days')}</option></select>
-    </div>
-
-    <div className="bgrid">
-      <Panel title={t('Mentions')}>
-        <div className="bnum"><b>{st.total}</b><Delta cur={st.total} prev={before.total} prevN={before.total} /></div>
-        <Lines label={t('Mentions')} days={days} series={[{ name: nameOf(who), color: 'var(--accent)', values: b.map((x) => x.total) }, ...(bo ? [{ name: nameOf(versus), color: '#F2A33A', values: bo.map((x) => x.total) }] : [])]} />
-        {vsKey}
-      </Panel>
-      <Panel title={t('Sentiment')}>
-        <div className="btone"><div><span><i style={{ background: 'var(--pos)' }} />{t('Positive')}</span><b>{share(tones[0].value)}%</b></div><div><span><i style={{ background: 'var(--neg)' }} />{t('Negative')}</span><b>{share(tones[2].value)}%</b></div></div>
-        <div className="bsplit"><Ring parts={tones} label={t('Sentiment')} size={104} /><Lines label={t('Sentiment')} days={days} series={[{ name: t('Positive'), color: 'var(--pos)', values: b.map((x) => x.pos) }, { name: t('Negative'), color: 'var(--neg)', values: b.map((x) => x.neg) }]} /></div>
-        {other && <p className="muted bnote">{nameOf(versus)}: {sentimentStats(other).pos}% {t('Positive')} · {sentimentStats(other).neg}% {t('Negative')}</p>}
-      </Panel>
-      <Panel title={t('Reach')}>
-        <div className="bnum"><b>{fmt(st.reach).replace('—', '0')}</b><Delta cur={st.reach} prev={before.reach} prevN={before.total} /></div>
-        <Lines label={t('Reach')} days={days} series={[{ name: nameOf(who), color: 'var(--sky)', values: reachBy(of(who)) }, ...(other ? [{ name: nameOf(versus), color: '#F2A33A', values: reachBy(of(versus)) }] : [])]} />
-        {vsKey}
-      </Panel>
-
-      <div className="card bpanel bfeed">
-        <div className="btabs" role="tablist">{(['mentions', 'voices'] as const).map((x) => <button key={x} role="tab" aria-selected={tab === x} className={tab === x ? 'on' : ''} onClick={() => setTab(x)}>{t(x === 'mentions' ? 'Mentions' : 'Influencers')}</button>)}</div>
-        <div className="bscroll">
-          {tab === 'mentions' ? <>
-            {word && <button className="btn ghost small" onClick={() => setWord('')}>{originals.get(word) || word} ×</button>}
-            {feed.length ? feed.slice(0, 40).map((p) => <button key={p.id} className="bpost" onClick={() => open(p)}>
-              <span className="pav" style={avStyle(p.author)}>{p.author.slice(0, 2).toUpperCase()}</span>
-              <span className="bbody"><b>{p.author}</b><small>{p.source} · {ago(p.ts, lang)}</small><span dir="auto"><Marked text={p.text} terms={terms} /></span></span></button>) : none}
-          </> : voices.length ? voices.map((v) => <div key={v.author + v.source} className="bpost">
-            <span className="pav" style={avStyle(v.author)}>{v.author.slice(0, 2).toUpperCase()}</span>
-            <span className="bbody"><b>{v.author}</b><small>{v.source} · {t('Reach')} {fmt(v.reach)} · {t('Posts')} {v.count}</small></span></div>) : none}
-        </div>
+    <div className="strip">
+      <div className="seg" role="group" aria-label={t('Period')}>{RANGES.map(([v, label]) => <button key={v} className={range === v ? 'on' : ''} aria-pressed={range === v} onClick={() => setRange(v)}>{t(label)}</button>)}</div>
+      <div className="stripend">
+        <select aria-label={t('Watching')} value={who} onChange={(e) => { setWho(e.target.value); setWord('') }}><option value="name">{me}</option><option value="field">{t('Field Lens')}</option>{peers.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select>
+        <select aria-label={t('Compare with')} value={versus} onChange={(e) => setVersus(e.target.value)}><option value="">+ {t('Compare with')}</option>{['name', 'field', ...peers.map((p) => p.id)].filter((id) => id !== who).map((id) => <option key={id} value={id}>{nameOf(id)}</option>)}</select>
       </div>
-      <Panel title={t('What people want')}>
-        {cur.length ? intents.map((p) => <div className="bbar-row" key={p.key}><span>{p.label}</span><div><i style={{ width: share(p.value) + '%', background: p.color }} /></div><b>{p.value}</b></div>) : none}
-      </Panel>
-      <Panel title={t('Topic cloud')}>
-        {cloud.length ? <div className="bcloud">{cloud.map((w) => <button key={w.word} dir="auto" aria-pressed={word === w.word} style={{ fontSize: 12 + Math.round((w.count / top) * 22), opacity: 0.55 + (w.count / top) * 0.45 }} onClick={() => { setWord(word === w.word ? '' : w.word); setTab('mentions') }}>{originals.get(w.word) || w.word}</button>)}</div> : none}
-      </Panel>
-      <Panel title={t('Language')} className="blang">{cur.length ? <div className="bsplit"><Ring parts={langs} label={t('Language')} />{legend(langs)}</div> : none}</Panel>
-      <Panel title={t('Sources')} className="bsrc">{cur.length ? <div className="bsplit"><Ring parts={srcs} label={t('Sources')} />{legend(srcs)}</div> : none}</Panel>
     </div>
+    <div className="strip">
+      <div className="seg tabs" role="tablist">{TABS.map(([id, label]) => <button key={id} role="tab" aria-selected={view === id} className={view === id ? 'on' : ''} onClick={() => setView(id)}>{t(label)}</button>)}</div>
+      <div className="bsources" role="group" aria-label={t('Sources')}>{present.map((s) => <button key={s} className={'pill' + (off.includes(s) ? '' : ' on')} aria-pressed={!off.includes(s)} onClick={() => setOff(off.includes(s) ? off.filter((x) => x !== s) : [...off, s])}>{s}</button>)}</div>
+    </div>
+
+    {view === 'overview' && <>
+      <div className="kpis">{stats.map((k) => <div className="card kpi" key={k.label}><div className="kpitop"><i>{k.icon}</i><span>{t(k.label)}</span></div><div className="kpimid"><b>{k.value}</b>{k.spark.length > 0 && <Spark values={k.spark} color={k.color} />}</div>{k.delta}</div>)}</div>
+      <div className="bgrid">
+        <Panel title={t('Mentions')}>
+          <div className="bnum"><b>{st.total}</b><Delta cur={st.total} prev={before.total} prevN={before.total} /></div>
+          <Lines label={t('Mentions')} days={days} series={[{ name: nameOf(who), color: 'var(--accent)', values: b.map((x) => x.total) }, ...(bo ? [{ name: nameOf(versus), color: '#F2A33A', values: bo.map((x) => x.total) }] : [])]} />
+          {vsKey}
+        </Panel>
+        <Panel title={t('Sentiment')}>
+          <div className="btone"><div><span><i style={{ background: 'var(--pos)' }} />{t('Positive')}</span><b>{share(tones[0].value)}%</b></div><div><span><i style={{ background: 'var(--neg)' }} />{t('Negative')}</span><b>{share(tones[2].value)}%</b></div></div>
+          <div className="bsplit"><Ring parts={tones} label={t('Sentiment')} size={104} /><Lines label={t('Sentiment')} days={days} series={[{ name: t('Positive'), color: 'var(--pos)', values: b.map((x) => x.pos) }, { name: t('Negative'), color: 'var(--neg)', values: b.map((x) => x.neg) }]} /></div>
+          {other && <p className="muted bnote">{nameOf(versus)}: {sentimentStats(other).pos}% {t('Positive')} · {sentimentStats(other).neg}% {t('Negative')}</p>}
+        </Panel>
+        <Panel title={t('Reach')}>
+          <div className="bnum"><b>{fmt(st.reach).replace('—', '0')}</b><Delta cur={st.reach} prev={before.reach} prevN={before.total} /></div>
+          <Lines label={t('Reach')} days={days} series={[{ name: nameOf(who), color: 'var(--sky)', values: reachDays }, ...(other ? [{ name: nameOf(versus), color: '#F2A33A', values: reachBy(of(versus)) }] : [])]} />
+          {vsKey}
+        </Panel>
+
+        <div className="card bpanel bfeed tall">
+          <div className="btabs" role="tablist">{(['mentions', 'voices'] as const).map((x) => <button key={x} role="tab" aria-selected={list === x} className={list === x ? 'on' : ''} onClick={() => setList(x)}>{t(x === 'mentions' ? 'Mentions' : 'Influencers')}</button>)}</div>
+          <div className="bscroll">{list === 'mentions' ? <>{word && <button className="btn ghost small" onClick={() => setWord('')}>{originals.get(word) || word} ×</button>}{posted}</> : voiceRows}</div>
+        </div>
+        <Panel title={t('What people want')}>{intentRows}</Panel>
+        <Panel title={t('Topic cloud')}>{cloudBody}</Panel>
+        <Panel title={t('Language')}>{langBody}</Panel>
+        <Panel title={t('Sources')}>{srcBody}</Panel>
+      </div>
+      {focus}
+    </>}
+
+    {view === 'mentions' && <div className="bgrid two">
+      {feedPanel}
+      <Panel title={t('Topic cloud')}>{cloudBody}</Panel>
+    </div>}
+
+    {view === 'audience' && <div className="bgrid">
+      <Panel title={t('Influencers')} className="bfeed"><div className="bscroll">{voiceRows}</div></Panel>
+      <Panel title={t('Language')}>{langBody}</Panel>
+      <Panel title={t('Sources')}>{srcBody}</Panel>
+    </div>}
+
+    {view === 'todo' && todo}
   </div>)
 }
