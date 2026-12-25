@@ -122,4 +122,10 @@ export const AR: Record<string, string> = {
   'Mentions and tone over time': 'الإشارات ونبرتها مع الوقت',
   'See whether talk is growing, dropping or turning negative in this period.': 'شوف الكلام بيزيد ولا بيقل ولا بيتقلب سلبي في الفترة دي.',
   'Peers': 'المنافسين',
+  'Hello 👋 Ask me about your mentions, your peers or your field.': 'أهلًا 👋 اسألني عن الإشارات أو المنافسين أو مجالك.',
+  'Answers from your data': 'إجابات من بياناتك',
+  'Type your question…': 'اكتب سؤالك…',
+  'Send': 'إرسال',
+  'Hello 👋 Want to know what people are saying about you?': 'أهلًا 👋 تحب تعرف الناس بتقول عليك إيه؟',
+  'Preferences': 'التفضيلات',
 }

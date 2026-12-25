@@ -5,6 +5,7 @@ import { COLLECT_EVERY } from './changes'
 import { DEMO_EMAIL } from './demo'
 import { emotionOf, intentOf, EMOTION_LABEL, INTENT_LABEL } from './analyze'
 import { Link } from 'react-router-dom'
+import { LogOut } from 'lucide-react'
 import { backend } from './backend'
 import { draftLocalAI } from './ai'
 import Connect from './Connect'
@@ -220,7 +221,7 @@ function DangerZone() {
     for (const [n, rows] of [['posts', posts], ['peers', peers], ['alerts', alerts], ['pages', pages]] as const) for (const r of rows as { id: string }[]) await backend.remove(wsId, n, r.id)
     setBusy(false); setOk(true)
   }
-  return <div className="card" style={{ gridColumn: '1 / -1' }}><h2 style={{ marginBottom: 6 }}>{t('Your data')}</h2>
+  return <div className="card"><h2 style={{ marginBottom: 6 }}>{t('Your data')}</h2>
     <p className="muted" style={{ marginBottom: 12 }}>{t('LENS keeps only public mentions, for 90 days. You can delete everything here at any time. To delete the account itself, write to the address on the Privacy page.')}</p>
     <div className="row"><button className="btn ghost" disabled={busy} onClick={wipe}>{busy ? '…' : t('Delete all my data')}</button><Link to="/privacy" className="muted">{t('Privacy')}</Link><Link to="/terms" className="muted">{t('Terms')}</Link>{ok && <span className="ok" style={{ margin: 0 }}>✓</span>}</div></div>
 }
@@ -237,12 +238,14 @@ export function SettingsPage() {
       {canAdmin && <button className={tab === 'sources' ? 'on' : ''} onClick={() => setTab('sources')}>{t('Sources')}</button>}
       {canAdmin && <button className={tab === 'connect' ? 'on' : ''} onClick={() => setTab('connect')}>{t('Alerts and API')}</button>}
       {canAdmin && <button className={tab === 'ai' ? 'on' : ''} onClick={() => setTab('ai')}>{t('AI')}</button>}</div></div>
-    {tab === 'account' && <div className="grid g2"><div className="card"><h2 style={{ marginBottom: 14 }}>{t('Account')}</h2>
-      <table><tbody><tr><td>{t('Email')}</td><td>{user?.email}</td></tr><tr><td>{t('Workspace')}</td><td>{profile?.orgName} <span className="tag">{role}</span></td></tr>
-        <tr><td>{t('Account type')}</td><td><span className="tag">{company ? 'B2B · ' + t('A company') : 'B2C · ' + t('Just me')}</span></td></tr>
-        <tr><td>{t('Language')}</td><td><button className={'pill' + (lang === 'en' ? ' on' : '')} onClick={() => setLang('en')}>English</button> <button className={'pill' + (lang === 'ar' ? ' on' : '')} onClick={() => setLang('ar')}>العربية</button></td></tr>
-        <tr><td>{t('Theme')}</td><td><button className={'pill' + (theme === 'light' ? ' on' : '')} onClick={() => setTheme('light')}>{t('Light')}</button> <button className={'pill' + (theme === 'dark' ? ' on' : '')} onClick={() => setTheme('dark')}>{t('Dark')}</button></td></tr></tbody></table></div>
-      <div className="card"><h2 style={{ marginBottom: 8 }}>{t('Workspace')}</h2><p className="muted" style={{ marginBottom: 12 }}>{t('Add posts or load demo data to see LENS work.')}</p><SeedButtons /></div>
+    {tab === 'account' && <div className="settings">
+      <div className="card profile"><div className="av">{(profile?.fullName || '?').split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase()}</div>
+        <div className="who"><b>{profile?.fullName}</b><span>{user?.email}</span><div><span className="tag">{role}</span><span className="tag">{company ? t('A company') : t('Just me')}</span><span className="tag">{profile?.orgName}</span></div></div>
+        <button className="btn ghost signout" onClick={() => backend.signOut()}><LogOut size={16} />{t('Sign out')}</button></div>
+      <div className="card"><h2>{t('Preferences')}</h2>
+        <div className="setrow"><b>{t('Language')}</b><div className="seg boxed"><button className={lang === 'en' ? 'on' : ''} aria-pressed={lang === 'en'} onClick={() => setLang('en')}>English</button><button className={lang === 'ar' ? 'on' : ''} aria-pressed={lang === 'ar'} onClick={() => setLang('ar')}>العربية</button></div></div>
+        <div className="setrow"><b>{t('Theme')}</b><div className="seg boxed"><button className={theme === 'light' ? 'on' : ''} aria-pressed={theme === 'light'} onClick={() => setTheme('light')}>{t('Light')}</button><button className={theme === 'dark' ? 'on' : ''} aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}>{t('Dark')}</button></div></div>
+        <div className="setrow"><div><b>{t('Workspace')}</b><small>{t('Add posts or load demo data to see LENS work.')}</small></div><SeedButtons /></div></div>
       {canAdmin && <MutedWords />}
       <DangerZone /></div>}
     {tab === 'team' && company && <Team />}

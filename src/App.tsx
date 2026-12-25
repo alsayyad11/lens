@@ -6,9 +6,10 @@ import { supabaseConfigured } from './supabase'
 import { useApp } from './store'
 import { SignIn, SignUp, Reset, Verify } from './Auth'
 import Setup from './Setup'
-import { Alerts, Ask, FieldLens, NameLens, Overview, PeerLens, Reports } from './Pages'
+import { Alerts, FieldLens, NameLens, Overview, PeerLens, Reports } from './Pages'
 import { AutoCollect, MentionHost, SettingsPage } from './Pages2'
 import { PlansPage } from './Pages3'
+import AskWidget, { OpenAsk } from './AskWidget'
 import Decision from './Decision'
 import Insights from './Insights'
 import { Changed } from './Changed'
@@ -40,12 +41,11 @@ function Layout() {
         <div className="navgrp">{t('Listen')}</div>
         {items.filter(([to]) => ['/name', '/field', '/peer', '/insights'].includes(to)).map(([to, label, ic]) => <NavLink key={to} to={to} className={({ isActive }) => 'nav' + (isActive ? ' active' : '')}>{ICONS[ic]}{t(label)}</NavLink>)}
         <div className="navgrp">{t('Act')}</div>
-        {items.filter(([to]) => ['/shifts', '/alerts', '/decision', '/reports', '/ask'].includes(to)).map(([to, label, ic]) => <NavLink key={to} to={to} className={({ isActive }) => 'nav' + (isActive ? ' active' : '')}>{ICONS[ic]}{t(label)}</NavLink>)}
+        {items.filter(([to]) => ['/shifts', '/alerts', '/decision', '/reports'].includes(to)).map(([to, label, ic]) => <NavLink key={to} to={to} className={({ isActive }) => 'nav' + (isActive ? ' active' : '')}>{ICONS[ic]}{t(label)}</NavLink>)}
         <div className="sp" />
          <NavLink to="/plans" className={({ isActive }) => 'nav' + (isActive ? ' active' : '')}>{ICONS.plans}{t('Plans')}</NavLink>
         <NavLink to="/settings" className={({ isActive }) => 'nav' + (isActive ? ' active' : '')}>{ICONS.settings}{t('Settings')}</NavLink>
-        <button className="nav" onClick={() => backend.signOut()}><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="M16 17l5-5-5-5" /><path d="M21 12H9" /></svg>{t('Sign out')}</button>
-        <div className="me"><div className="av">{ini(profile?.fullName)}</div><div style={{ flex: 1 }}><b>{profile?.fullName}</b><small>{user?.email}</small></div></div>
+        <NavLink to="/settings" className="me"><div className="av">{ini(profile?.fullName)}</div><div style={{ flex: 1, minWidth: 0 }}><b>{profile?.fullName}</b><small>{user?.email}</small></div></NavLink>
         </div>
       </aside>
       <div className="scrim" onClick={() => setOpen(false)} />
@@ -53,14 +53,14 @@ function Layout() {
       <main className="main" id="content">
         <div className="topbar noprint">
           <div className="crumb"><span>{t(items.find(([to]) => to === loc.pathname)?.[1] || (loc.pathname === '/settings' ? 'Settings' : loc.pathname === '/plans' ? 'Plans' : 'Overview'))}</span><b>{t('Understand what people say')}</b></div>
-          <NavLink to="/ask" className="btn coral small">{ICONS.ask}{t('Ask LENS')}</NavLink>
           <NavLink to="/alerts" className="btn ghost small" aria-label={t('Alerts')}>{ICONS.alerts}</NavLink>
         </div>
         {user?.email === DEMO_EMAIL && <div className="banner noprint">{t('Demo workspace: every post, name and number here is sample data written for the demo.')}</div>}
         {!firebaseConfigured && !supabaseConfigured && user?.email !== DEMO_EMAIL && <div className="banner noprint">Demo mode: data is stored in this browser only. Add the Firebase keys to .env to use the cloud. <button className="btn small" style={{ marginInlineStart: 10 }} onClick={async () => { if (confirm(t('Replace this workspace with the sample data of Ahmed El Sayyad?'))) { await loadSampleInto(wsId, posts.map((p) => p.id)); location.hash = '#/' } }}>{t('Load the sample workspace')}</button></div>}
-        <Routes><Route path="/" element={<Navigate to="/overview" replace />} /><Route path="/overview" element={<Overview />} /><Route path="/insights" element={<Insights />} /><Route path="/shifts" element={SHOW_CHANGED ? <Changed /> : <Navigate to="/overview" replace />} /><Route path="/changed" element={<Navigate to="/shifts" replace />} /><Route path="/name" element={<NameLens />} /><Route path="/field" element={<FieldLens />} /><Route path="/peer" element={<PeerLens />} /><Route path="/alerts" element={<Alerts />} /><Route path="/reports" element={<Reports />} /><Route path="/decision" element={<Decision />} /><Route path="/ask" element={<Ask />} /><Route path="/plans" element={<PlansPage />} /><Route path="/settings" element={<SettingsPage />} /><Route path="/privacy" element={<Privacy />} /><Route path="/terms" element={<Terms />} /><Route path="*" element={<NotFound />} /></Routes>
+        <Routes><Route path="/" element={<Navigate to="/overview" replace />} /><Route path="/overview" element={<Overview />} /><Route path="/insights" element={<Insights />} /><Route path="/shifts" element={SHOW_CHANGED ? <Changed /> : <Navigate to="/overview" replace />} /><Route path="/changed" element={<Navigate to="/shifts" replace />} /><Route path="/name" element={<NameLens />} /><Route path="/field" element={<FieldLens />} /><Route path="/peer" element={<PeerLens />} /><Route path="/alerts" element={<Alerts />} /><Route path="/reports" element={<Reports />} /><Route path="/decision" element={<Decision />} /><Route path="/ask" element={<OpenAsk />} /><Route path="/plans" element={<PlansPage />} /><Route path="/settings" element={<SettingsPage />} /><Route path="/privacy" element={<Privacy />} /><Route path="/terms" element={<Terms />} /><Route path="*" element={<NotFound />} /></Routes>
       </main>
       <MentionHost />
+      <AskWidget key={wsId} />
       <AutoCollect />
     </div>
       <Toasts dark={theme === 'dark'} />
