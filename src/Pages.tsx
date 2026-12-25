@@ -12,14 +12,15 @@ import { PeerBoard } from './PeerBoard'
 import { DayBrief, GrowthActions, PeerSuggestions } from './Pages3'
 import { can, planOf } from './plans'
 import { isAmbiguousTerm, matchRule, sourceHealth, startersFor, topicStatus, topicStatusText } from './changes'
-import { Delta, Donut, TopVoices, TrendChart } from './Dash'
+import { Board, type BoardRange } from './Board'
+import { Delta, Donut, TrendChart } from './Dash'
 import { emotionOf, intentOf, langOf, searchMatch, INTENTS, INTENT_LABEL, type Intent } from './analyze'
 import { SOURCES, type AlertRule, type Lens, type Post, type Source } from './types'
 
 const DAY = 86400000
 type Range = 1 | 7 | 30
 const useRange = () => { const [r, setR] = useState<Range>(7); return [r, setR] as const }
-const inRange = (ps: Post[], r: Range) => ps.filter((p) => p.ts >= Date.now() - r * DAY)
+const inRange = (ps: Post[], r: number) => ps.filter((p) => p.ts >= Date.now() - r * DAY)
 const RangePills = ({ r, set }: { r: Range; set: (r: Range) => void }) => { const { t } = useApp(); return <>{([1, 7, 30] as Range[]).map((x) => <button key={x} className={'pill' + (r === x ? ' on' : '')} onClick={() => set(x)}>{t(x === 1 ? 'Today' : x === 7 ? '7 days' : '30 days')}</button>)}</> }
 export const Head = ({ eyebrow, title, children }: { eyebrow: string; title: string; children?: ReactNode }) => <div className="head"><div><div className="eyebrow">{eyebrow}</div><h1><TwoWeight text={title} /></h1></div><div className="row">{children}</div></div>
 
@@ -54,7 +55,7 @@ export function AddPost({ onClose, lens = 'name' }: { onClose: () => void; lens?
 /* ---------- Overview ---------- */
 export function Overview() {
   const { t, profile, posts, peers, lang, canWrite } = useApp()
-  const [r, setR] = useRange(); const [add, setAdd] = useState(false)
+  const [r, setR] = useState<BoardRange>(30); const [add, setAdd] = useState(false)
   const name = useMemo(() => inRange(posts.filter((p) => p.lens === 'name'), r), [posts, r])
   const all = inRange(posts, r)
   const st = sentimentStats(name)
@@ -62,8 +63,7 @@ export function Overview() {
   const neg = name.filter((p) => p.sentiment === 'negative')
     const fieldTop = topTags(inRange(posts.filter((p) => p.lens === 'field'), r).map((p) => p.text), 6, 1)
   const peerVoice = voice(posts, peers, profile?.orgName || 'You', r)
-  const prevName = posts.filter((p) => p.lens === 'name' && p.ts < Date.now() - r * DAY && p.ts >= Date.now() - 2 * r * DAY)
-  const prevSt = sentimentStats(prevName), allIn = inRange(posts, r), queue = name.filter((p) => !p.handled && (p.urgent || p.sentiment === 'negative')).sort((a, b) => (b.urgent ? 1 : 0) - (a.urgent ? 1 : 0) || b.reach - a.reach)
+  const allIn = inRange(posts, r), queue = name.filter((p) => !p.handled && (p.urgent || p.sentiment === 'negative')).sort((a, b) => (b.urgent ? 1 : 0) - (a.urgent ? 1 : 0) || b.reach - a.reach)
   const bySrc = SOURCES.map((s) => ({ s, n: allIn.filter((p) => p.source === s).length })).filter((x) => x.n).sort((a, b) => b.n - a.n)
   const hour = new Date().getHours()
   const greet = lang === 'ar' ? (hour < 12 ? 'صباح الخير' : 'مساء الخير') : hour < 12 ? 'Good morning' : 'Good afternoon'
@@ -77,7 +77,7 @@ export function Overview() {
   ].slice(0, 4)
   const dateLabel = new Date().toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { weekday: 'long', month: 'long', day: 'numeric' })
   return (<>
-    <Head eyebrow={dateLabel} title={lang === 'ar' ? `${greet} ${profile?.fullName.split(' ')[0] || ''}` : `${greet}, ${profile?.fullName.split(' ')[0] || ''}.`}><RangePills r={r} set={setR} /><CollectButton />{canWrite && <button className="btn" onClick={() => setAdd(true)}>{t('Add a post')}</button>}</Head>
+    <Head eyebrow={dateLabel} title={lang === 'ar' ? `${greet} ${profile?.fullName.split(' ')[0] || ''}` : `${greet}, ${profile?.fullName.split(' ')[0] || ''}.`}><CollectButton />{canWrite && <button className="btn" onClick={() => setAdd(true)}>{t('Add a post')}</button>}</Head>
     <div className="card focus">
       <div className="focus-main">
         <span className="eyebrow">{t('What matters today')}</span>
@@ -94,25 +94,15 @@ export function Overview() {
         <div><b>{st.neg}%</b><span>{t('Negative')}</span></div>
       </div>
     </div>
+    <Board range={r} setRange={setR} />
     <div className="grid g21" style={{ marginBottom: 20 }}>
       <div className="card queue"><h2>{t('Do next')}</h2>{moves.length ? moves.map((m, i) => <div className="qrow" key={m.k}><span className="qn">{i + 1}</span><div style={{ minWidth: 0 }}><h3>{m.h}</h3><p dir="auto">{m.p}</p></div>{m.act ? <button className="btn ghost small" onClick={m.act}>{m.label}</button> : <span className="tag">{m.label}</span>}</div>) : <p className="muted" style={{ padding: '0 20px 18px' }}>{t('Nothing urgent.')}</p>}</div>
       {profile?.accountType === 'individual' ? <div className="card"><h2 style={{ marginBottom: 6 }}>{t('Your day in brief')}</h2><DayBrief bare days={r} /></div> : <div className="card"><h2 style={{ marginBottom: 12 }}>{t('By source')}</h2>{bySrc.length ? bySrc.slice(0, 5).map((x) => <Meter key={x.s} label={`${x.s} · ${x.n}`} value={Math.round((x.n / (allIn.length || 1)) * 100)} />) : <p className="muted">—</p>}</div>}
     </div>
-    <div className="grid g4 stats">
-      {[{ k: 'Mentions', v: <Num value={st.total} />, d: <Delta cur={st.total} prev={prevSt.total} prevN={prevSt.total} /> }, { k: 'Reach', v: <Num value={st.reach} compact />, d: <Delta cur={st.reach} prev={prevSt.reach} prevN={prevSt.total} /> }, { k: 'Positive', v: <Num value={st.pos} suffix="%" />, d: <Delta cur={st.pos} prev={prevSt.pos} prevN={prevSt.total} /> }, { k: 'Negative', v: <Num value={st.neg} suffix="%" />, d: <Delta cur={st.neg} prev={prevSt.neg} prevN={prevSt.total} goodWhenUp={false} /> }].map((c) => <div className="card" key={c.k}><span className="eyebrow">{t(c.k)}</span><span className="big">{c.v}</span>{c.d}</div>)}</div>
-    <div className="grid g2" style={{ marginBottom: 20 }}>
-      <div className="card"><div className="head" style={{ marginBottom: 6 }}><h2>{t('Trend')}</h2><span className="muted">{t('Mentions')} · <span style={{ color: 'var(--neg)' }}>{t('Negative')}</span></span></div><TrendChart posts={name} days={r === 1 ? 7 : Math.min(r, 30)} /></div>
-      <div className="card" style={{ display: 'flex', flexDirection: 'column' }}><h2 style={{ marginBottom: 14 }}>{t('Sentiment mix')}</h2><div style={{ flex: 1, display: 'grid', placeItems: 'center' }}><Donut posts={name} /></div></div></div>
-    <div className="grid g21" style={{ marginBottom: 20 }}>
-      <div className="card"><div className="head"><h2>{t('Name Lens')}</h2><Link to="/name" className="muted">{t('Name Lens')}</Link></div>{name.slice(0, 5).map((p) => <PostRow key={p.id} p={p} />)}</div>
-      <div className="card"><h2 style={{ marginBottom: 6 }}>{t('Top voices')}</h2><TopVoices posts={allIn} /></div></div>
-    <div className="grid g2" style={{ gridTemplateColumns: '1fr 1fr' }}>
-      <div className="card"><h2 style={{ marginBottom: 12 }}>{t('Field Lens')}</h2>{fieldTop.length ? fieldTop.map((w) => <Meter key={w.word} label={`${w.word} · ${w.count}`} value={Math.round((w.count / (fieldTop[0].count || 1)) * 100)} color="var(--accent)" />) : <p className="muted">—</p>}</div>
-      <div className="card"><h2 style={{ marginBottom: 12 }}>{t('Peer Lens')} · {t('Share of voice')}</h2>{peers.length ? peerVoice.map((v, i) => <Meter key={v.name} label={v.name} value={v.pct} color={['var(--ink)', 'var(--accent)', 'var(--neu)'][i % 3]} />) : <><p className="muted" style={{ marginBottom: 12 }}>{t('Add at least one peer to compare your share of voice.')}</p><Link to="/peer" className="btn ghost small">{t('Add a peer')}</Link></>}</div></div>
     {add && <AddPost onClose={() => setAdd(false)} />}
   </>)
 }
-function voice(posts: Post[], peers: { id: string; name: string }[], me: string, r: Range) {
+function voice(posts: Post[], peers: { id: string; name: string }[], me: string, r: number) {
   const ps = inRange(posts, r)
   const rows = [{ name: me, n: ps.filter((p) => p.lens === 'name').length }, ...peers.map((p) => ({ name: p.name, n: ps.filter((x) => x.peerId === p.id).length }))]
   const total = rows.reduce((a, x) => a + x.n, 0) || 1
