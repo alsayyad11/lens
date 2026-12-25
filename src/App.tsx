@@ -34,7 +34,7 @@ function Layout() {
   return (
     <>
     <div className="shell">
-      <aside className={'side' + (open ? ' open' : '')}><div className="sidetop"><Logo light={theme === 'dark'} height={32} /><button className="burger" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}><i /><i /><i /></button></div>
+      <aside className={'side' + (open ? ' open' : '')}><div className="sidetop"><NavLink to="/overview" className="logolink" aria-label={t('Overview')} onClick={() => { setOpen(false); scrollTo({ top: 0 }) }}><Logo light={theme === 'dark'} height={32} /></NavLink><button className="burger" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}><i /><i /><i /></button></div>
         <div className="sidepanel">
         <button className="cmdbtn" onClick={() => dispatchEvent(new Event('lens:cmdk'))}><span>{t('Search pages')}</span><kbd>Ctrl K</kbd></button>
         <div className="ws"><div className="av">{ini(profile?.orgName)[0]}</div><div><b>{profile?.orgName}</b><small>{profile?.accountType === 'company' ? 'Company workspace' : 'Personal workspace'}</small></div></div>
