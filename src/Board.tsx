@@ -62,7 +62,7 @@ const Panel = ({ title, extra, children, className = '' }: { title: string; extr
 type Tab = 'overview' | 'mentions' | 'audience' | 'todo'
 const TABS: [Tab, string][] = [['overview', 'Overview'], ['mentions', 'Mentions'], ['audience', 'Audience'], ['todo', 'Do next']]
 
-export function Board({ range, setRange, focus, todo }: { range: BoardRange; setRange: (r: BoardRange) => void; focus: ReactNode; todo: ReactNode }) {
+export function Board({ range, setRange, focus, todo, engine }: { range: BoardRange; setRange: (r: BoardRange) => void; focus: ReactNode; todo: ReactNode; engine?: ReactNode }) {
   const { t, lang, profile, posts, peers } = useApp()
   const [who, setWho] = useState('name'), [versus, setVersus] = useState('')
   const [off, setOff] = useState<Source[]>([])
@@ -146,6 +146,7 @@ export function Board({ range, setRange, focus, todo }: { range: BoardRange; set
 
     {view === 'overview' && <>
       <div className="kpis">{stats.map((k) => <div className="card kpi" key={k.label}><div className="kpitop"><i>{k.icon}</i><span>{t(k.label)}</span></div><div className="kpimid"><b>{k.value}</b>{k.spark.length > 0 && <Spark values={k.spark} color={k.color} />}</div>{k.delta}</div>)}</div>
+      {engine}
       <div className="bgrid">
         <Panel title={t('Mentions')}>
           <div className="bnum"><b>{st.total}</b><Delta cur={st.total} prev={before.total} prevN={before.total} /></div>

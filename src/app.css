@@ -517,3 +517,46 @@ a.me:hover{background:var(--surface-2);text-decoration:none}
 .logolink{display:inline-flex;align-self:flex-start;border-radius:8px}
 .logolink:hover{text-decoration:none;opacity:.8}
 @media (max-width:980px){.logolink{align-self:center}}
+
+/* ---- overview: three lenses, one plan ---- */
+.combo{display:flex;flex-direction:column;gap:16px;margin-bottom:16px}
+.lensrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+a.lenscard{color:inherit;text-decoration:none;display:flex;flex-direction:column;gap:10px;transition:border-color .2s}
+a.lenscard:hover{text-decoration:none;border-color:var(--accent)}
+.lenstop{display:flex;gap:10px;align-items:center}
+.lenstop i{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--accent-soft);color:var(--accent)}
+.lenstop b{display:block;font-size:15px}.lenstop small{color:var(--muted);font-size:12.5px}
+.lensval{display:flex;align-items:baseline;gap:8px;min-width:0}
+.lensval strong{font-size:26px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lensval span{color:var(--muted);font-size:12.5px}
+.lenscard p{margin:0;font-size:13px;color:var(--ink-2)}
+.plancard{border-color:var(--accent)}
+.plancard header{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:6px}
+.plancard header p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.limitsrow{display:flex;gap:22px;flex-wrap:wrap}
+.limitsrow label{display:flex;flex-direction:column;gap:4px;width:210px;font-size:12.5px;color:var(--muted)}
+.limitsrow label b{color:var(--ink)}
+.limitsrow input{padding:0;border:0;width:100%}
+.plancard ol{list-style:none;margin:0;padding:0}
+.plancard li{display:grid;grid-template-columns:92px minmax(0,1fr) auto auto;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.plancard li b{display:block;font-size:14px}
+.plancard li small{display:block;color:var(--muted);font-size:12.5px}
+.plancard .cost{font-size:12.5px;color:var(--muted);white-space:nowrap}
+.lenschip{justify-self:start;font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent);white-space:nowrap}
+.lenschip.field{background:rgba(16,156,114,.13);color:var(--pos)}
+.lenschip.peer{background:rgba(242,163,58,.16);color:#B26E12}
+.plancard footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--muted)}
+.plancard footer a{font-weight:600}
+.signals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+a.signal{color:inherit;text-decoration:none;display:flex;gap:12px;align-items:center;padding:14px 16px}
+a.signal:hover{text-decoration:none;border-color:var(--accent)}
+.signal i{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--surface-2);color:var(--accent)}
+.signal span{display:block;font-size:12.5px;color:var(--muted)}
+.signal b{display:block;font-size:17px}
+@media (max-width:1000px){.lensrow{grid-template-columns:1fr}.signals{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:700px){.plancard li{grid-template-columns:1fr auto;gap:6px 10px}.plancard li>div{grid-column:1/-1}.limitsrow label{width:100%}.limitsrow{width:100%}}
+.outside{border-top:1px solid var(--line);padding:12px 0 4px}
+.outside h3{margin:0 0 6px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.outside>div{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:14px;align-items:center;padding:7px 0}
+.outside b{font-size:13.5px;font-weight:500}
+@media (max-width:700px){.outside>div{grid-template-columns:1fr auto}.outside b{grid-column:1/-1}}

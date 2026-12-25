@@ -133,4 +133,12 @@ export const AR: Record<string, string> = {
   'Mark as read': 'تعليم كمقروء',
   'View all alerts': 'كل التنبيهات',
   'Nothing needs your attention right now.': 'مفيش حاجة محتاجة انتباهك دلوقتي.',
+  'What is said about me?': 'إيه اللي بيتقال عني؟',
+  'What is moving in my field?': 'إيه اللي بيتحرك في مجالي؟',
+  'What are my rivals doing?': 'المنافسين بيعملوا إيه؟',
+  'Operations research combines the three lenses and picks the actions worth the most inside your time and budget.': 'بحوث العمليات بتجمع التلات عدسات وتختار الإجراءات الأعلى قيمة في حدود وقتك وميزانيتك.',
+  'See the full decision plan': 'شوف خطة القرار كاملة',
+  'Open': 'افتح',
+  'Strongest feeling': 'أقوى إحساس',
+  'Did not fit today': 'مالقتش مكان النهارده',
 }
