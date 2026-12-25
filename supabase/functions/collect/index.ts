@@ -2392,7 +2392,7 @@ async function collectItems(cfg, profile, peers, f = fetch.bind(globalThis), pau
         error = /Failed to fetch|NetworkError|Load failed/.test(String(e?.message)) ? UNREADABLE : String(e?.message || e).slice(0, 180);
       }
     }
-    status[k] = ok || !error ? { state: "ok", last: Date.now(), count } : { state: "failed", last: Date.now(), count: 0, message: error };
+    status[k] = ok || !error ? { state: "ok", last: Date.now(), count, ...error ? { message: error } : {} } : { state: "failed", last: Date.now(), count: 0, message: error };
   }));
   return { items, status };
 }
@@ -2411,6 +2411,76 @@ var EMPTY_SOURCES = {
   instagram: { enabled: false, userId: "", token: "" },
   status: {}
 };
+
+// supabase/collector/safe.ts
+function publicFeed(url) {
+  try {
+    const u = new URL(url), h = u.hostname;
+    return /^https?:$/.test(u.protocol) && h.includes(".") && !h.includes(":") && !/^[\d.]+$/.test(h) && !/(\.local|\.internal|\.localhost)$/.test(h);
+  } catch {
+    return false;
+  }
+}
+
+// supabase/collector/outbound.ts
+var worthAlerting = (rows, now = Date.now()) => rows.filter((r) => r.lens === "name" && (r.urgent || r.sentiment === "negative") && r.ts > now - 48 * 36e5);
+function alertText(rows, lang) {
+  const head = lang === "ar" ? `LENS: ${rows.length} إشارة محتاجة انتباهك` : `LENS: ${rows.length} mention(s) need your attention`;
+  return [head, ...rows.slice(0, 5).map((r) => `• ${r.author} (${r.source}): ${r.text.slice(0, 160)}${r.url ? `
+${r.url}` : ""}`)].join("\n\n");
+}
+async function sendAlerts(f, to, rows, fresh, lang) {
+  const jobs = [];
+  const post = (url, body) => f(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), redirect: "manual", signal: AbortSignal.timeout(1e4) });
+  const text = rows.length ? alertText(rows, lang) : "";
+  if (text && /^\d+:[\w-]{20,}$/.test(to.telegramToken || "") && to.telegramChat) jobs.push(["Telegram", () => post(`https://api.telegram.org/bot${to.telegramToken}/sendMessage`, { chat_id: to.telegramChat, text, disable_web_page_preview: true })]);
+  if (text && to.slackUrl?.startsWith("https://hooks.slack.com/")) jobs.push(["Slack", () => post(to.slackUrl, { text })]);
+  if (fresh.length && to.webhookUrl?.startsWith("https://") && publicFeed(to.webhookUrl)) jobs.push(["Webhook", () => post(to.webhookUrl, { event: "mentions.new", mentions: fresh.slice(0, 100) })]);
+  const failed = [];
+  for (const [name, job] of jobs) {
+    try {
+      const r = await job();
+      if (!r.ok) failed.push(`${name} ${r.status}`);
+    } catch {
+      failed.push(name);
+    }
+  }
+  return { sent: jobs.length - failed.length, failed };
+}
+async function appReviews(f, app) {
+  const m = app.trim().match(/^(?:([a-z]{2})\/)?(\d{5,12})$/i);
+  if (!m) throw new Error("Use the numeric App Store id, for example eg/123456789");
+  const r = await f(`https://itunes.apple.com/${(m[1] || "us").toLowerCase()}/rss/customerreviews/id=${m[2]}/sortby=mostrecent/json`, { signal: AbortSignal.timeout(15e3) });
+  if (!r.ok) throw new Error(`App Store answered ${r.status}`);
+  const j = await r.json();
+  return [j.feed?.entry || []].flat().filter((e) => e["im:rating"]).map((e) => {
+    const stars = Number(e["im:rating"].label);
+    return { lens: "name", source: "Web", author: "App Store · " + (e.author?.name?.label || ""), text: `★${stars}/5 ${e.title?.label || ""}. ${e.content?.label || ""}`.slice(0, 600), ts: Date.parse(e.updated?.label) || Date.now(), reach: 0, reactions: 0, externalId: "as:" + e.id?.label, sentiment: stars <= 2 ? "negative" : stars >= 4 ? "positive" : "neutral" };
+  });
+}
+var same = (a, b) => {
+  let d = a.length ^ b.length;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ (b.charCodeAt(i) || 0);
+  return d === 0;
+};
+async function readApi(req, env, f = fetch.bind(globalThis)) {
+  const q = new URL(req.url).searchParams, ws = q.get("ws") || "", key = req.headers.get("x-api-key") || "";
+  const no = () => new Response("Forbidden", { status: 401 });
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ws) || key.length < 32) return no();
+  const get = async (path) => {
+    const r = await f(`${env.url}/rest/v1/${path}`, { headers: { apikey: env.serviceKey, authorization: `Bearer ${env.serviceKey}` } });
+    if (!r.ok) throw new Error("database " + r.status);
+    return r.json();
+  };
+  const stored = (await get(`lens_private?select=data&ws=eq.${ws}&name=eq.api`))[0]?.data?.key;
+  if (typeof stored !== "string" || !same(stored, key)) return no();
+  const limit = Math.min(500, Math.max(1, Number(q.get("limit")) || 100));
+  const rows = await get(`lens_docs?select=id,data&ws=eq.${ws}&coll=eq.posts&order=created_at.desc&limit=${limit}`);
+  return Response.json({ mentions: rows.map((r) => {
+    const { note, ...d } = r.data;
+    return { id: r.id, ...d };
+  }) });
+}
 
 // functions/src/sources.ts
 var import_fast_xml_parser = __toESM(require_fxp());
@@ -2476,6 +2546,7 @@ function database(env, f) {
   return {
     workspaces: () => all("lens_profiles?select=ws,data&order=ws"),
     sources: async (ws) => (await call(`lens_private?select=data&ws=eq.${ws}&name=eq.sources`))[0]?.data ?? null,
+    notify: async (ws) => (await call(`lens_private?select=data&ws=eq.${ws}&name=eq.notify`))[0]?.data ?? {},
     saveSources: (ws, data) => call("lens_private?on_conflict=ws,name", { method: "POST", headers: { prefer: "resolution=merge-duplicates" }, body: JSON.stringify({ ws, name: "sources", data }) }),
     docs: async (ws, coll) => (await all(`lens_docs?select=id,data&ws=eq.${ws}&coll=eq.${coll}&order=created_at,id`)).map((r) => ({ ...r.data, id: r.id })),
     insert: async (ws, rows) => {
@@ -2487,14 +2558,6 @@ function database(env, f) {
   };
 }
 var expired = (posts, now) => posts.filter((p) => p.origin === "collector" && p.ts < now - KEEP_MS && !p.starred && !p.note).map((p) => p.id);
-function publicFeed(url) {
-  try {
-    const u = new URL(url), h = u.hostname;
-    return /^https?:$/.test(u.protocol) && h.includes(".") && !h.includes(":") && !/^[\d.]+$/.test(h) && !/(\.local|\.internal|\.localhost)$/.test(h);
-  } catch {
-    return false;
-  }
-}
 async function youtube(f, key, list) {
   const q = list.map((t) => searchWords(t.term)).join("|");
   const r = await f(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&order=date&maxResults=25&publishedAfter=${new Date(Date.now() - 7 * 864e5).toISOString()}&q=${encodeURIComponent(q)}&key=${key}`);
@@ -2523,7 +2586,7 @@ async function feedItems(cfg, list, f, youtubeKey = "") {
         error = String(e?.message || e).slice(0, 180);
       }
     }
-    status[key] = ok || !error ? { state: "ok", last: Date.now(), count } : { state: "failed", last: Date.now(), count: 0, message: error };
+    status[key] = ok || !error ? { state: "ok", last: Date.now(), count, ...error ? { message: error } : {} } : { state: "failed", last: Date.now(), count: 0, message: error };
   };
   await Promise.all([
     run("news", cfg.news.enabled ? list.map((t) => async () => (await googleNews(f, searchWords(t.term), arabic(t))).map(of(t))) : []),
@@ -2532,6 +2595,7 @@ async function feedItems(cfg, list, f, youtubeKey = "") {
       const t = list.find((x) => relevant(i.text, x.term));
       return t ? [of(t)(i)] : [];
     })) : []),
+    run("reviews", cfg.reviews?.enabled ? cfg.reviews.apps.slice(0, 5).map((app) => () => appReviews(f, app)) : []),
     run("youtube", youtubeKey ? [() => youtube(f, youtubeKey, list)] : [])
   ]);
   return { items, status };
@@ -2543,7 +2607,14 @@ async function collectWorkspace(db, ws, profile, env, f, pause) {
   const posts = await db.docs(ws, "posts");
   const old = expired(posts, Date.now());
   const rows = freshRows([...free.items, ...feeds.items], posts, profile.muted);
+  const rated = new Map(feeds.items.flatMap((i) => "sentiment" in i ? [[i.externalId, i.sentiment]] : []));
+  for (const r of rows) {
+    const s = rated.get(r.externalId);
+    if (s) r.sentiment = s;
+  }
   if (rows.length) await db.insert(ws, rows);
+  const alerts = await sendAlerts(f, await db.notify(ws), worthAlerting(rows), rows, profile.lang);
+  if (alerts.sent || alerts.failed.length) feeds.status.alerts = alerts.failed.length ? { state: "failed", last: Date.now(), message: alerts.failed.join(", ") } : { state: "ok", last: Date.now(), count: alerts.sent };
   if (old.length) await db.remove(ws, old);
   const latest = await db.sources(ws) || {};
   await db.saveSources(ws, { ...latest, status: { ...latest.status, ...free.status, ...feeds.status }, server: Date.now() });
@@ -2572,6 +2643,7 @@ async function collectAll(env, f = fetch.bind(globalThis), budgetMs = 1e5, pause
 
 // supabase/collector/serve.ts
 Deno.serve(async (req) => {
+  if (req.method === "GET" && req.headers.get("x-api-key")) return readApi(req, { url: Deno.env.get("SUPABASE_URL"), serviceKey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") });
   const secret = Deno.env.get("CRON_SECRET");
   if (!secret || req.headers.get("x-cron-secret") !== secret) return new Response("Forbidden", { status: 401 });
   const out = await collectAll({ url: Deno.env.get("SUPABASE_URL"), serviceKey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"), youtubeKey: Deno.env.get("YOUTUBE_API_KEY") });
