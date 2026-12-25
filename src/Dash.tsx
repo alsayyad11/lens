@@ -59,9 +59,9 @@ export function TopVoices({ posts, n = 5 }: { posts: Post[]; n?: number }) {
 }
 
 /** Change against the previous period of the same length, as +x% / -x%. */
-export function Delta({ cur, prev, goodWhenUp = true, prevN }: { cur: number; prev: number; goodWhenUp?: boolean; prevN?: number }) {
+export function Delta({ cur, prev, goodWhenUp = true, prevN, quiet }: { cur: number; prev: number; goodWhenUp?: boolean; prevN?: number; quiet?: boolean }) {
   const { t } = useApp()
-  if (prevN !== undefined && prevN < 5) return <small className="muted">{t('Not enough history yet')}</small>
+  if (prevN !== undefined && prevN < 5) return quiet ? null : <small className="muted">{t('Not enough history yet')}</small>
   if (!prev) return <small className="muted">—</small>
   const d = Math.round(((cur - prev) / prev) * 100), good = d === 0 ? null : (d > 0) === goodWhenUp
   return <small style={{ color: good === null ? 'var(--muted)' : good ? 'var(--ok)' : 'var(--err)' }}>{d > 0 ? '▲ +' : d < 0 ? '▼ ' : ''}{d}% <span className="muted">{t('vs previous period')}</span></small>
