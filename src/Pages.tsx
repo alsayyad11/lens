@@ -78,6 +78,7 @@ export function Overview() {
   const dateLabel = new Date().toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { weekday: 'long', month: 'long', day: 'numeric' })
   return (<>
     <Head eyebrow={dateLabel} title={lang === 'ar' ? `${greet} ${profile?.fullName.split(' ')[0] || ''}` : `${greet}, ${profile?.fullName.split(' ')[0] || ''}.`}><CollectButton />{canWrite && <button className="btn" onClick={() => setAdd(true)}>{t('Add a post')}</button>}</Head>
+    <Board range={r} setRange={setR} focus={
     <div className="card focus">
       <div className="focus-main">
         <span className="eyebrow">{t('What matters today')}</span>
@@ -94,11 +95,12 @@ export function Overview() {
         <div><b>{st.neg}%</b><span>{t('Negative')}</span></div>
       </div>
     </div>
-    <Board range={r} setRange={setR} />
+    } todo={<>
     <div className="grid g21" style={{ marginBottom: 20 }}>
       <div className="card queue"><h2>{t('Do next')}</h2>{moves.length ? moves.map((m, i) => <div className="qrow" key={m.k}><span className="qn">{i + 1}</span><div style={{ minWidth: 0 }}><h3>{m.h}</h3><p dir="auto">{m.p}</p></div>{m.act ? <button className="btn ghost small" onClick={m.act}>{m.label}</button> : <span className="tag">{m.label}</span>}</div>) : <p className="muted" style={{ padding: '0 20px 18px' }}>{t('Nothing urgent.')}</p>}</div>
       {profile?.accountType === 'individual' ? <div className="card"><h2 style={{ marginBottom: 6 }}>{t('Your day in brief')}</h2><DayBrief bare days={r} /></div> : <div className="card"><h2 style={{ marginBottom: 12 }}>{t('By source')}</h2>{bySrc.length ? bySrc.slice(0, 5).map((x) => <Meter key={x.s} label={`${x.s} · ${x.n}`} value={Math.round((x.n / (allIn.length || 1)) * 100)} />) : <p className="muted">—</p>}</div>}
     </div>
+    </>} />
     {add && <AddPost onClose={() => setAdd(false)} />}
   </>)
 }

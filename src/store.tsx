@@ -25,9 +25,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<'en' | 'ar'>((localStorage.getItem('lens-lang') as any) || 'en')
 
   const setLang = (l: 'en' | 'ar') => { setLangState(l); localStorage.setItem('lens-lang', l) }
-  const [theme, setThemeState] = useState<'light' | 'dark'>(() => (localStorage.getItem('lens-theme') as any) || (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))
+  const [theme, setThemeState] = useState<'light' | 'dark'>(() => (localStorage.getItem('lens-theme-v2') as any) || 'light')
   useEffect(() => { document.documentElement.dataset.theme = theme }, [theme])
-  const setTheme = (t: 'light' | 'dark') => { setThemeState(t); localStorage.setItem('lens-theme', t) }
+  const setTheme = (t: 'light' | 'dark') => { setThemeState(t); localStorage.setItem('lens-theme-v2', t) }
   useEffect(() => { document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr' }, [lang])
 
   useEffect(() => backend.onAuth((u) => {
