@@ -333,3 +333,45 @@ td:last-child{text-align:end}
 .heat th{font-size:12px;font-weight:500;color:var(--muted);border:0;padding:0 4px;text-align:start}
 .heat td{height:24px;border-radius:4px;border:0;padding:0}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* ---- overview board ---- */
+.board{margin-bottom:20px}
+.bbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.bbar select{width:auto;max-width:100%;min-height:40px}
+.bbar .brange{margin-inline-start:auto}
+.bsources{display:flex;gap:6px;flex-wrap:wrap}
+.bgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch}
+.card.bpanel{min-width:0;padding:16px 18px}
+.bhead h2{font-size:13px;font-weight:600;color:var(--muted);margin:0 0 10px}
+.bnum{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.bnum b{font-size:30px;line-height:1.1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.bchart{width:100%;height:auto;display:block;direction:ltr;min-width:0}
+.bkey,.btone{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.bkey i,.btone i,.blegend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-inline-end:6px;flex:none}
+.btone{margin-bottom:8px}.btone b{display:block;font-size:24px;color:var(--ink)}
+.bnote{font-size:12px;margin:6px 0 0}
+.bsplit{display:flex;gap:12px;align-items:center}
+.bsplit>svg{flex:none}.bsplit>.bchart{flex:1}
+.card.bfeed{grid-row:span 2;padding:0;display:flex;flex-direction:column;overflow:hidden}
+.btabs{display:grid;grid-template-columns:1fr 1fr}
+.btabs button{border:0;border-bottom:2px solid var(--line);background:var(--surface-2);color:var(--muted);font:inherit;font-weight:600;padding:12px}
+.btabs button.on{background:var(--surface);color:var(--ink);border-bottom-color:var(--accent)}
+.bscroll{flex:none;height:440px;overflow-y:auto;padding:6px 14px}
+.bpost{display:flex;gap:10px;width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;color:inherit;font:inherit;text-align:start;padding:12px 0}
+button.bpost{cursor:pointer}
+.bbody{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+.bbody small{color:var(--muted)}
+.bbody mark{background:var(--accent-soft);color:inherit;border-radius:3px;padding:0 2px}
+.bbar-row{display:grid;grid-template-columns:110px 1fr 32px;gap:10px;align-items:center;font-size:13px;margin:12px 0}
+.bbar-row div{height:8px;background:var(--surface-2);border-radius:4px;overflow:hidden}
+.bbar-row div i{display:block;height:100%}
+.bbar-row b{text-align:end}
+.bcloud{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;justify-content:center;min-height:190px;align-content:center}
+.bcloud button{border:0;background:transparent;color:var(--accent);font-family:inherit;font-weight:600;line-height:1.2;padding:0;cursor:pointer}
+.bcloud button[aria-pressed=true]{text-decoration:underline}
+.blegend{list-style:none;margin:0;padding:0;flex:1;font-size:13px;min-width:0}
+.blegend li{display:flex;align-items:center;padding:3px 0}.blegend b{margin-inline-start:auto}
+@media (max-width:1100px){.bgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:700px){.bgrid{grid-template-columns:minmax(0,1fr)}.card.bfeed{grid-row:auto}.bbar select{flex:1}.bbar .brange{margin-inline-start:0}}
+.bsources .pill{font-size:12px;padding:4px 10px;min-height:32px}
+.bsources .pill.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
