@@ -69,7 +69,7 @@ Three rules for each build:
 ### 2.5 Trend and crisis detection
 | # | Feature | From | Today | Build / edge | Phase | Tier | Effort |
 |---|---|---|---|---|---|---|---|
-| T1 | Spike alerts against your own normal | Brand24, Lucidya | 🟡 threshold alerts; "What changed" page hidden | Fix the baseline logic, then use it as the alert engine rather than a page | MVP | S | M |
+| T1 | Spike alerts against your own normal | Brand24, Lucidya | 🟡 threshold alerts; "What changed" logic exists | Reuse its own-normal baseline as the alert engine; hide the page (hidden on this branch, not yet live) | MVP | S | M |
 | T2 | Topic forecast | Talkwalker | ✅ `forecastTopics` | **Edge:** forecast already creates an action. Show confidence | MVP | P | S |
 | T3 | Topic clusters and word cloud | Talkwalker, Awario | ✅ clusters | Cluster Arabic variants together | V2 | P | M |
 | T4 | Crisis mode | Lucidya, Sprinklr | ❌ | One screen: timeline, first source, biggest amplifiers, open replies, suggested holding statement | V2 | P | M |
@@ -204,7 +204,7 @@ Licensed sources and broadcast (D8, D9, D10, D11) · logo, object, video (V2-V4)
 2. Telegram or email alerts (R4) change `requirements.md`, which says in-app only.
 3. Paid sources (D7, D8, D10) break the "free tools only" constraint.
 4. Agency tier moves the focus beyond individuals.
-5. "What changed" is hidden from users; T1 reuses its logic for alerts only.
+5. "What changed" is to be hidden from users; T1 reuses its logic for alerts only.
 
 ## 7. Evidence and gaps
 
