@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Activity, Bell, ChartNoAxesColumn, Compass, Gem, FileText, LayoutDashboard, MessageSquareText, Settings, Sparkles, TrendingUp, Users } from 'lucide-react'
+import { Activity, Bell, ChartNoAxesColumn, Compass, Eye, Gem, FileText, LayoutDashboard, ListChecks, MessageSquareText, Settings, Sparkles, ThumbsDown, ThumbsUp, TrendingUp, Users } from 'lucide-react'
 import enLogo from './assets/logo-en.svg'
 import enLogoRev from './assets/logo-en-reversed.svg'
 import arLogo from './assets/logo-ar.svg'
@@ -70,7 +70,7 @@ export const SentimentBars = ({ posts, days = 7 }: { posts: Post[]; days?: numbe
         <span style={{ height: `${(c.neg / max) * 100}%`, background: 'var(--err)' }} /><span style={{ height: `${(c.neu / max) * 100}%`, background: 'var(--neu)' }} /><span style={{ height: `${(c.pos / max) * 100}%`, background: 'var(--ok)' }} /></div><em>{c.label}</em></div>))}</div>
   )
 }
-export const Meter = ({ label, value, color = 'var(--navy)' }: { label: string; value: number; color?: string }) => (
+export const Meter = ({ label, value, color = 'var(--accent)' }: { label: string; value: number; color?: string }) => (
   <div><div className="row2"><span>{label}</span><b>{value}%</b></div><div className="meter"><i style={{ width: value + '%', background: color }} /></div></div>
 )
 export const Empty = () => { const { t } = useApp(); return <div className="empty"><h2>{t('No posts yet')}</h2><p>{t('Add posts or load demo data to see LENS work.')}</p></div> }
@@ -113,3 +113,11 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
   }, [])
   return <div className="modal" onMouseDown={(e) => { if (e.target === e.currentTarget) close.current() }}><div className="card" role="dialog" aria-modal="true" aria-label={title} ref={box}>{children}</div></div>
 }
+
+/** Number cards, the same ones as on the Overview. */
+export function Stats({ items }: { items: { label: string; value: ReactNode; icon: keyof typeof STAT_ICON; delta?: ReactNode }[] }) {
+  const { t } = useApp()
+  return <div className={'kpis n' + items.length}>{items.map((k) => <div className="card kpi" key={k.label}><div className="kpitop"><i>{STAT_ICON[k.icon]}</i><span>{t(k.label)}</span></div><div className="kpimid"><b>{k.value}</b></div>{k.delta}</div>)}</div>
+}
+const si = { size: 16 }
+const STAT_ICON = { mentions: <MessageSquareText {...si} />, reach: <Eye {...si} />, positive: <ThumbsUp {...si} />, negative: <ThumbsDown {...si} />, peers: <Users {...si} />, alert: <Bell {...si} />, topics: <TrendingUp {...si} />, rules: <ListChecks {...si} /> }

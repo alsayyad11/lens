@@ -42,7 +42,7 @@ export default function Insights() {
   }
 
   return (<>
-    <Head eyebrow={t('Why people say what they say').toUpperCase()} title={t('Insights')}>{([7, 30, 90] as const).map((x) => <button key={x} className={'pill' + (r === x ? ' on' : '')} onClick={() => { setR(x); setPick(null) }}>{t(x === 7 ? '7 days' : x === 30 ? '30 days' : '90 days')}</button>)}</Head>
+    <Head eyebrow={t('Why people say what they say').toUpperCase()} title={t('Insights')}><div className="seg boxed" role="group" aria-label={t('Period')}>{([7, 30, 90] as const).map((x) => <button key={x} className={r === x ? 'on' : ''} aria-pressed={r === x} onClick={() => { setR(x); setPick(null) }}>{t(x === 7 ? '7 days' : x === 30 ? '30 days' : '90 days')}</button>)}</div></Head>
     {canWrite && ai.provider !== 'none' && (unread.length > 0 || note) && <div className="banner">
       {t('The dictionary can miss dialect and sarcasm. AI can read the tone again; the text of these mentions is sent to your provider.')}
       <button className="btn" disabled={busy || !unread.length} onClick={reread} style={{ marginInlineStart: 8 }}>{busy ? t('Reading…') : `${t('Read tone with AI')} (${Math.min(100, unread.length)})`}</button>

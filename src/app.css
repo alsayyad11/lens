@@ -409,3 +409,24 @@ button.bpost{cursor:pointer}
 .pill.on,.pill.on:hover{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 30%,transparent);color:var(--accent);font-weight:600}
 .btn:not(.ghost):not(.coral){background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 @media (max-width:980px){.topbar{display:none}}
+
+/* ---- every page follows the Overview ---- */
+.main>.kpis{margin-bottom:16px}
+.kpis.n4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.kpis.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.seg.boxed{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg.boxed button{min-height:32px;padding:5px 12px}
+.strip.filters,.strip.tabbar{margin-bottom:16px}
+.strip.filters .pill{font-size:12px;padding:4px 10px;min-height:30px;border-color:transparent;background:var(--surface-2)}
+.strip.filters .pill.on{background:var(--accent-soft);color:var(--accent)}
+.card{padding:18px 20px}
+.card h2{font-size:15px;font-weight:600;letter-spacing:-.005em}
+.card.focus h2{font-size:24px}
+.card.plan h2{font-size:19px}
+.main .grid{gap:16px}
+.grid.g4.stats{gap:12px;border:0;background:transparent;overflow:visible}
+.grid.g4.stats>.card,.grid.g4.stats>.card:first-child{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:14px 16px}
+.meter i{background:var(--accent)}
+.bar>div>span,.heat td{border-radius:3px}
+th{color:var(--muted);font-weight:600}
+@media (max-width:700px){.kpis.n4,.kpis.n3{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.g4.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
