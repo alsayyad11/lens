@@ -10,6 +10,7 @@ import { Alerts, FieldLens, NameLens, Overview, PeerLens, Reports } from './Page
 import { AutoCollect, MentionHost, SettingsPage } from './Pages2'
 import { PlansPage } from './Pages3'
 import AskWidget, { OpenAsk } from './AskWidget'
+import Notifications from './Notifications'
 import Decision from './Decision'
 import Insights from './Insights'
 import { Changed } from './Changed'
@@ -53,7 +54,7 @@ function Layout() {
       <main className="main" id="content">
         <div className="topbar noprint">
           <div className="crumb"><span>{t(items.find(([to]) => to === loc.pathname)?.[1] || (loc.pathname === '/settings' ? 'Settings' : loc.pathname === '/plans' ? 'Plans' : 'Overview'))}</span><b>{t('Understand what people say')}</b></div>
-          <NavLink to="/alerts" className="btn ghost small" aria-label={t('Alerts')}>{ICONS.alerts}</NavLink>
+          <Notifications key={wsId} />
         </div>
         {user?.email === DEMO_EMAIL && <div className="banner noprint">{t('Demo workspace: every post, name and number here is sample data written for the demo.')}</div>}
         {!firebaseConfigured && !supabaseConfigured && user?.email !== DEMO_EMAIL && <div className="banner noprint">Demo mode: data is stored in this browser only. Add the Firebase keys to .env to use the cloud. <button className="btn small" style={{ marginInlineStart: 10 }} onClick={async () => { if (confirm(t('Replace this workspace with the sample data of Ahmed El Sayyad?'))) { await loadSampleInto(wsId, posts.map((p) => p.id)); location.hash = '#/' } }}>{t('Load the sample workspace')}</button></div>}

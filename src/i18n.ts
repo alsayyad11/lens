@@ -128,4 +128,9 @@ export const AR: Record<string, string> = {
   'Send': 'إرسال',
   'Hello 👋 Want to know what people are saying about you?': 'أهلًا 👋 تحب تعرف الناس بتقول عليك إيه؟',
   'Preferences': 'التفضيلات',
+  'Notifications': 'الإشعارات',
+  'Mark all as read': 'تعليم الكل كمقروء',
+  'Mark as read': 'تعليم كمقروء',
+  'View all alerts': 'كل التنبيهات',
+  'Nothing needs your attention right now.': 'مفيش حاجة محتاجة انتباهك دلوقتي.',
 }
