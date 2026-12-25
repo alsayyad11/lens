@@ -106,6 +106,10 @@ export function freshRows(items: Item[], existing: Post[], muted: string[] = [],
 
 export const enabledSources = (cfg: SourcesConfig): BrowserSource[] => BROWSER_SOURCES.filter((k) => (k === 'gdelt' ? cfg.gdelt.enabled || cfg.news.enabled : cfg[k].enabled))
 
+/** A browser hides why a cross-origin request failed: GDELT's "too many requests" answer looks exactly like this. */
+export const UNREADABLE = 'The source did not answer the browser. It may be busy or blocking. LENS will try again.'
+const GDELT_WAITS = [8000, 20000]
+
 export interface Run { items: Item[]; status: Record<string, SourceStatus> }
 /** Reads every enabled source. One failing source never stops the others. */
 export async function collectItems(cfg: SourcesConfig, profile: Profile | null, peers: Peer[], f: F = fetch.bind(globalThis), pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))): Promise<Run> {
@@ -117,14 +121,16 @@ export async function collectItems(cfg: SourcesConfig, profile: Profile | null, 
     const jobs: (() => Promise<Item[]>)[] = k === 'gdelt'
       ? (['name', 'field', 'peer'] as const).flatMap((lens) => [false, true].map((ar) => ({ group: list.filter((t) => t.lens === lens && /[\u0600-\u06FF]/.test(t.term) === ar), ar })))
         .filter((x) => x.group.length).map((x) => async () => {
-          try { return await gdelt(f, x.group, x.ar) } catch (e: any) { if (!/429|Failed to fetch/.test(String(e?.message))) throw e; await pause(6000); return gdelt(f, x.group, x.ar) }
+          for (let n = 0; ; n++) {
+            try { return await gdelt(f, x.group, x.ar) } catch (e: any) { if (n === GDELT_WAITS.length || !/429|Failed to fetch/.test(String(e?.message))) throw e; await pause(GDELT_WAITS[n]) }
+          }
         })
       : list.map((t) => () => (k === 'hackernews' ? hackerNews(f, t) : k === 'mastodon' ? mastodon(f, t) : reddit(f, t)))
     let count = 0, error = '', ok = 0
     for (let n = 0; n < jobs.length; n++) {
       if (n) await pause(k === 'gdelt' ? 5500 : 400)
       try { const got = await jobs[n](); items.push(...got); count += got.length; ok++ }
-      catch (e: any) { error = String(e?.message || e).slice(0, 180) }
+      catch (e: any) { error = /Failed to fetch|NetworkError|Load failed/.test(String(e?.message)) ? UNREADABLE : String(e?.message || e).slice(0, 180) }
     }
     status[k] = ok || !error ? { state: 'ok', last: Date.now(), count } : { state: 'failed', last: Date.now(), count: 0, message: error }
   }))

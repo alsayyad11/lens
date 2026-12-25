@@ -2362,6 +2362,8 @@ function freshRows(items, existing, muted = [], now = Date.now()) {
   return out;
 }
 var enabledSources = (cfg) => BROWSER_SOURCES.filter((k) => k === "gdelt" ? cfg.gdelt.enabled || cfg.news.enabled : cfg[k].enabled);
+var UNREADABLE = "The source did not answer the browser. It may be busy or blocking. LENS will try again.";
+var GDELT_WAITS = [8e3, 2e4];
 async function collectItems(cfg, profile, peers, f = fetch.bind(globalThis), pause = (ms) => new Promise((r) => setTimeout(r, ms))) {
   const list = targets(profile, peers);
   const status = {};
@@ -2369,12 +2371,13 @@ async function collectItems(cfg, profile, peers, f = fetch.bind(globalThis), pau
   if (!list.length) return { items, status };
   await Promise.all(enabledSources(cfg).map(async (k) => {
     const jobs = k === "gdelt" ? ["name", "field", "peer"].flatMap((lens) => [false, true].map((ar) => ({ group: list.filter((t) => t.lens === lens && /[\u0600-\u06FF]/.test(t.term) === ar), ar }))).filter((x) => x.group.length).map((x) => async () => {
-      try {
-        return await gdelt(f, x.group, x.ar);
-      } catch (e) {
-        if (!/429|Failed to fetch/.test(String(e?.message))) throw e;
-        await pause(6e3);
-        return gdelt(f, x.group, x.ar);
+      for (let n = 0; ; n++) {
+        try {
+          return await gdelt(f, x.group, x.ar);
+        } catch (e) {
+          if (n === GDELT_WAITS.length || !/429|Failed to fetch/.test(String(e?.message))) throw e;
+          await pause(GDELT_WAITS[n]);
+        }
       }
     }) : list.map((t) => () => k === "hackernews" ? hackerNews(f, t) : k === "mastodon" ? mastodon(f, t) : reddit(f, t));
     let count = 0, error = "", ok = 0;
@@ -2386,7 +2389,7 @@ async function collectItems(cfg, profile, peers, f = fetch.bind(globalThis), pau
         count += got.length;
         ok++;
       } catch (e) {
-        error = String(e?.message || e).slice(0, 180);
+        error = /Failed to fetch|NetworkError|Load failed/.test(String(e?.message)) ? UNREADABLE : String(e?.message || e).slice(0, 180);
       }
     }
     status[k] = ok || !error ? { state: "ok", last: Date.now(), count } : { state: "failed", last: Date.now(), count: 0, message: error };
