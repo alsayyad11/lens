@@ -68,7 +68,7 @@ export function PlansPage() {
   const lim = planOf(cur), used = { peers: peers.length, topics: (profile?.topics || []).length }
   const row = (label: string, n: number, max: number) => <div key={label}><div className="row2"><span>{t(label)}</span><b>{n} / {max >= 999 ? t('Unlimited') : max}</b></div><div className="meter"><i style={{ width: Math.min(100, max >= 999 ? 8 : (n / max) * 100) + '%' }} /></div></div>
   return (<>
-    <div className="head"><div><div className="eyebrow">{t(company ? 'For companies watching a market' : 'For creators and public figures').toUpperCase()}</div><h1>{t('Plans')}</h1></div></div>
+    <div className="head"><div><div className="eyebrow">{t(company ? 'For companies watching a market' : 'For creators and public figures')}</div><h1>{t('Plans')}</h1></div></div>
     {PILOT && <div className="banner">{t('Free pilot: every feature is open to everyone and nothing is billed. The plans below show what we plan to offer after the pilot. Prices are not final.')}</div>}
     <div className="plans">
       {PLANS.map((p) => { const isCur = !PILOT && p.id === cur, up = PLAN_ORDER.indexOf(p.id) > PLAN_ORDER.indexOf(cur)

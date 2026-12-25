@@ -13,6 +13,7 @@ import { can, planOf } from './plans'
 import { isAmbiguousTerm, matchRule, sourceHealth, startersFor, topicStatus, topicStatusText } from './changes'
 import { Board, type BoardRange } from './Board'
 import Combined from './Combined'
+import { rankMentions } from './decision'
 import { Delta, Donut, TrendChart } from './Dash'
 import { emotionOf, intentOf, langOf, searchMatch, INTENTS, INTENT_LABEL, type Intent } from './analyze'
 import { SOURCES, type AlertRule, type Lens, type Post, type Source } from './types'
@@ -68,7 +69,7 @@ export function Overview() {
   const hour = new Date().getHours()
   const greet = lang === 'ar' ? (hour < 12 ? 'صباح الخير' : 'مساء الخير') : hour < 12 ? 'Good morning' : 'Good afternoon'
   if (!posts.length) return <><Head eyebrow={new Date().toDateString()} title={lang === 'ar' ? `${greet} ${profile?.fullName.split(' ')[0] || ''}` : `${greet}, ${profile?.fullName.split(' ')[0] || ''}.`} /><div className="card"><Empty /><SeedButtons /><div style={{ display: 'flex', justifyContent: 'center', marginTop: 12 }}><CollectButton /></div></div></>
-  const top = queue[0] || neg.filter((p) => !p.handled).sort((a, b) => b.reach - a.reach)[0]
+  const top = rankMentions(queue, Date.now(), 1)[0]?.post || neg.filter((p) => !p.handled).sort((a, b) => b.reach - a.reach)[0]
   const rest = queue.filter((q) => q.id !== top?.id).slice(0, 3)
   const moves: { k: string; h: string; p: string; act?: () => void; label: string }[] = [
     ...rest.map((q) => ({ k: q.id, h: `${t('Reply')} ${q.author}`, p: q.text, label: t('Draft a reply'), act: () => window.dispatchEvent(new CustomEvent('lens-open-post', { detail: q })) })),
@@ -92,7 +93,7 @@ export function Overview() {
       <div className="focus-side">
         <div className={urgent.length ? 'hot' : ''} title={t('Mentions flagged as urgent that you have not handled yet')}><b>{urgent.length}</b><span>{t('Urgent')}</span></div>
         <div title={t('Negative or urgent mentions you have not handled yet')}><b>{queue.length}</b><span>{t('Needs a reply')}</span></div>
-        <div><b>{st.neg}%</b><span>{t('Negative')}</span></div>
+        <div><b>{name.length ? Math.round((neg.length / name.length) * 1000) / 10 : 0}%</b><span>{t('Negative')}</span></div>
       </div>
     </div>
     } todo={<>
@@ -160,7 +161,7 @@ export function FieldLens() {
   const addTopic = async () => { const v = draft.trim(); if (v && topics.length >= planOf(profile?.plan).topics) { setLimit(true); return } if (v && !topics.includes(v)) await saveProfile({ topics: [...topics, v] }); setDraft('') }
 
   return (<>
-    <Head eyebrow={t('What is moving in the field you choose').toUpperCase()} title={t('Field Lens')}><RangePills r={r} set={setR} /><CollectButton />{canWrite && <button className="btn" onClick={() => setAdd(true)}>{t('Add a post')}</button>}</Head>
+    <Head eyebrow={t('What is moving in the field you choose')} title={t('Field Lens')}><RangePills r={r} set={setR} /><CollectButton />{canWrite && <button className="btn" onClick={() => setAdd(true)}>{t('Add a post')}</button>}</Head>
     {limit && <div className="banner">{t('Your plan is at its topic limit.')} <Link to="/plans">{t('See plans')}</Link></div>}
     <Stats items={[{ label: 'Mentions', icon: 'mentions', value: fp.length }, { label: 'Reach', icon: 'reach', value: fmt(sentimentStats(fp).reach) }, { label: 'Topics you follow', icon: 'topics', value: topics.length }, { label: 'Negative', icon: 'negative', value: sentimentStats(fp).neg + '%' }]} />
     <div className="grid g2"><div className="card"><h2 style={{ marginBottom: 12 }}>{t('Topics you follow')}</h2>
@@ -182,7 +183,7 @@ export function PeerLens() {
   const v = voice(posts, peers, profile?.orgName || t('You'), r)
   const addPeer = async () => { if (!wsId || !name.trim()) return; if (peers.length >= planOf(profile?.plan).peers) { setLimit(true); return }; await backend.add(wsId, 'peers', { name: name.trim(), links }); setName(''); setLinks({}) }
   return (<>
-    <Head eyebrow={t('What competitors publish and how it lands').toUpperCase()} title={t('Peer Lens')}><RangePills r={r} set={setR} /><CollectButton />{canWrite && <button className="btn" onClick={() => setAdd(true)} disabled={!peers.length}>{t('Add a post')}</button>}</Head>
+    <Head eyebrow={t('What competitors publish and how it lands')} title={t('Peer Lens')}><RangePills r={r} set={setR} /><CollectButton />{canWrite && <button className="btn" onClick={() => setAdd(true)} disabled={!peers.length}>{t('Add a post')}</button>}</Head>
     {limit && <div className="banner">{t('Your plan is at its rival limit.')} <Link to="/plans">{t('See plans')}</Link></div>}
     <Stats items={[{ label: 'Peers', icon: 'peers', value: peers.length }, { label: 'Mentions', icon: 'mentions', value: inRange(posts.filter((p) => p.lens === 'peer'), r).length }, { label: 'Share of voice', icon: 'reach', value: (v.find((x) => x.name === (profile?.orgName || t('You')))?.pct || 0) + '%' }]} />
     <div className="grid g2"><div className="card"><h2 style={{ marginBottom: 14 }}>{t('Share of voice')}</h2>{!peers.length ? <p className="muted">{t('Add at least one peer to compare your share of voice.')}</p> : v.map((x, i) => <Meter key={x.name} label={x.name === (profile?.orgName || '') ? `${t('You')} · ${x.name}` : x.name} value={x.pct} color={['var(--accent)', 'var(--sky)', 'var(--neu)'][i % 3]} />)}</div>

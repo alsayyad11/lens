@@ -141,4 +141,9 @@ export const AR: Record<string, string> = {
   'Open': 'افتح',
   'Strongest feeling': 'أقوى إحساس',
   'Did not fit today': 'مالقتش مكان النهارده',
+  'No comparison with the previous period yet: there is not enough history.': 'لسه مفيش مقارنة بالفترة اللي فاتت: البيانات القديمة مش كفاية.',
+  'Tone, complaints handled and urgent ones still open': 'النبرة، والشكاوى اللي اتردّ عليها، والعاجل المفتوح',
+  'Mentions asking for a price or a recommendation': 'إشارات بتسأل عن سعر أو ترشيح',
+  'Read from the words used about you': 'من الكلمات المستخدمة عنك',
+  'When people post about you most': 'أكتر وقت الناس بتكتب عنك',
 }

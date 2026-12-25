@@ -108,10 +108,10 @@ export function Board({ range, setRange, focus, todo, engine }: { range: BoardRa
   const waiting = cur.filter((p) => !p.handled && (p.urgent || p.sentiment === 'negative')).length
   const reachDays = reachBy(of(who))
   const stats: { label: string; icon: ReactNode; value: string; spark: number[]; color: string; delta: ReactNode }[] = [
-    { label: 'Mentions', icon: <MessageSquareText size={16} />, value: String(st.total), spark: b.map((x) => x.total), color: 'var(--accent)', delta: <Delta cur={st.total} prev={before.total} prevN={before.total} /> },
-    { label: 'Reach', icon: <Eye size={16} />, value: fmt(st.reach).replace('—', '0'), spark: reachDays, color: 'var(--accent)', delta: <Delta cur={st.reach} prev={before.reach} prevN={before.total} /> },
-    { label: 'Positive', icon: <ThumbsUp size={16} />, value: share(tones[0].value) + '%', spark: b.map((x) => x.pos), color: 'var(--pos)', delta: <Delta cur={st.pos} prev={before.pos} prevN={before.total} /> },
-    { label: 'Negative', icon: <ThumbsDown size={16} />, value: share(tones[2].value) + '%', spark: b.map((x) => x.neg), color: 'var(--neg)', delta: <Delta cur={st.neg} prev={before.neg} prevN={before.total} goodWhenUp={false} /> },
+    { label: 'Mentions', icon: <MessageSquareText size={16} />, value: String(st.total), spark: b.map((x) => x.total), color: 'var(--accent)', delta: <Delta quiet cur={st.total} prev={before.total} prevN={before.total} /> },
+    { label: 'Reach', icon: <Eye size={16} />, value: fmt(st.reach).replace('—', '0'), spark: reachDays, color: 'var(--accent)', delta: <Delta quiet cur={st.reach} prev={before.reach} prevN={before.total} /> },
+    { label: 'Positive', icon: <ThumbsUp size={16} />, value: share(tones[0].value) + '%', spark: b.map((x) => x.pos), color: 'var(--pos)', delta: <Delta quiet cur={st.pos} prev={before.pos} prevN={before.total} /> },
+    { label: 'Negative', icon: <ThumbsDown size={16} />, value: share(tones[2].value) + '%', spark: b.map((x) => x.neg), color: 'var(--neg)', delta: <Delta quiet cur={st.neg} prev={before.neg} prevN={before.total} goodWhenUp={false} /> },
     { label: 'Needs a reply', icon: <Reply size={16} />, value: String(waiting), spark: [], color: 'var(--accent)', delta: null },
   ]
   const posted = feed.length ? feed.slice(0, 40).map((p) => <button key={p.id} className="bpost" onClick={() => open(p)}>
@@ -146,20 +146,19 @@ export function Board({ range, setRange, focus, todo, engine }: { range: BoardRa
 
     {view === 'overview' && <>
       <div className="kpis">{stats.map((k) => <div className="card kpi" key={k.label}><div className="kpitop"><i>{k.icon}</i><span>{t(k.label)}</span></div><div className="kpimid"><b>{k.value}</b>{k.spark.length > 0 && <Spark values={k.spark} color={k.color} />}</div>{k.delta}</div>)}</div>
+      {before.total < 5 && <p className="muted nohistory">{t('No comparison with the previous period yet: there is not enough history.')}</p>}
       {engine}
       <div className="bgrid">
         <Panel title={t('Mentions')}>
-          <div className="bnum"><b>{st.total}</b><Delta cur={st.total} prev={before.total} prevN={before.total} /></div>
           <Lines label={t('Mentions')} days={days} series={[{ name: nameOf(who), color: 'var(--accent)', values: b.map((x) => x.total) }, ...(bo ? [{ name: nameOf(versus), color: '#F2A33A', values: bo.map((x) => x.total) }] : [])]} />
           {vsKey}
         </Panel>
         <Panel title={t('Sentiment')}>
           <div className="btone"><div><span><i style={{ background: 'var(--pos)' }} />{t('Positive')}</span><b>{share(tones[0].value)}%</b></div><div><span><i style={{ background: 'var(--neg)' }} />{t('Negative')}</span><b>{share(tones[2].value)}%</b></div></div>
-          <div className="bsplit"><Ring parts={tones} label={t('Sentiment')} size={104} /><Lines label={t('Sentiment')} days={days} series={[{ name: t('Positive'), color: 'var(--pos)', values: b.map((x) => x.pos) }, { name: t('Negative'), color: 'var(--neg)', values: b.map((x) => x.neg) }]} /></div>
+          <Lines label={t('Sentiment')} days={days} series={[{ name: t('Positive'), color: 'var(--pos)', values: b.map((x) => x.pos) }, { name: t('Negative'), color: 'var(--neg)', values: b.map((x) => x.neg) }]} />
           {other && <p className="muted bnote">{nameOf(versus)}: {sentimentStats(other).pos}% {t('Positive')} · {sentimentStats(other).neg}% {t('Negative')}</p>}
         </Panel>
         <Panel title={t('Reach')}>
-          <div className="bnum"><b>{fmt(st.reach).replace('—', '0')}</b><Delta cur={st.reach} prev={before.reach} prevN={before.total} /></div>
           <Lines label={t('Reach')} days={days} series={[{ name: nameOf(who), color: 'var(--sky)', values: reachDays }, ...(other ? [{ name: nameOf(versus), color: '#F2A33A', values: reachBy(of(versus)) }] : [])]} />
           {vsKey}
         </Panel>
