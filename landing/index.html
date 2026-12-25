@@ -197,53 +197,62 @@ build();
 var started=false;if('IntersectionObserver' in window){new IntersectionObserver(function(es,o){if(es[0].isIntersecting&&!started){started=true;play();o.disconnect()}},{threshold:.35}).observe(root)}else{play()}
 })();</script>
 <section id="dashboard" class="sec alt"><style>
-.db{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:0 0 28px}
-.dbc{background:#fff;border:1px solid #E3E7F5;border-radius:20px;padding:22px}
-.dbc h3{margin:0 0 8px;font-family:'Inter',sans-serif;font-weight:600;font-size:18px;color:#06133D}
-.dbc p{margin:0;font-size:15px;line-height:1.55;color:#4A5575}
-.dbh{max-width:720px;margin:0 auto 32px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px}
-.dbshot{margin:0;border-radius:20px;border:1px solid #D6DDF7;background:#F6F7F9;padding:12px;box-shadow:0 40px 80px -44px rgba(6,19,61,.4)}
-.dbshot img{display:block;width:100%;height:auto}
-.dbshot figcaption{margin-top:10px;text-align:center;font-size:13px;color:#6A7494}
-@media (max-width:980px){.db{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:620px){.db{grid-template-columns:1fr}}
+.tb-h{max-width:720px;margin:0 auto 26px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:12px}
+.tb-tabs{display:flex;gap:6px;justify-content:center;margin:0 auto 18px;padding:5px;width:max-content;max-width:100%;overflow-x:auto;background:#E9ECF8;border-radius:999px;scrollbar-width:none}
+.tb-tabs::-webkit-scrollbar{display:none}
+.tb-tab{flex:none;border:0;background:transparent;font:600 15px 'Inter',sans-serif;color:#4A5575;padding:10px 20px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.tb-tab[aria-selected=true]{background:#06133D;color:#fff}
+.tb-tab:focus-visible{outline:3px solid #1D4BFF;outline-offset:2px}
+.tb-panel{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr);gap:clamp(20px,3vw,40px);align-items:center;max-width:1100px;margin:0 auto}
+.tb-panel[hidden]{display:none}
+.tb-copy h3{margin:0 0 10px;font:600 clamp(22px,2.2vw,28px)/1.15 'Inter',sans-serif;letter-spacing:-.01em;color:#06133D}
+.tb-copy p{margin:0;font-size:16.5px;line-height:1.6;color:#4A5575}
+.tb-copy ol{margin:18px 0 0;padding:0;list-style:none;display:grid;gap:12px}
+.tb-copy li{font-size:15.5px;line-height:1.5;color:#4A5575;padding-left:16px;border-left:3px solid #1D4BFF}
+.tb-copy li b{display:block;color:#06133D;font-weight:600}
+.tb-panel{--fh:560px;min-height:var(--fh)}
+.tb-frame{position:relative;height:var(--fh);overflow:hidden;border-radius:20px;border:1px solid #D6DDF7;background:#F6F7F9;box-shadow:0 40px 80px -44px rgba(6,19,61,.4)}
+.tb-frame img{position:absolute;display:block;max-width:none}
+.tb-frame.crop img{width:150%;height:auto}
+.tb-frame.crop.top img{left:0;top:0}
+.tb-frame.crop.low img{left:-50%;bottom:0}
+.tb-frame.mid{height:auto;display:grid;place-items:center;padding:18px;background:#EEF1FB}
+.tb-frame.mid img{position:static;max-width:100%;height:auto;border-radius:16px;border:1px solid #E3E7F5;box-shadow:0 30px 60px -36px rgba(6,19,61,.5)}
+.tb-frame.chat{display:grid;place-items:center;background:#EEF1FB}
+.tb-frame.chat img{position:static;height:calc(var(--fh) - 32px);width:auto;max-width:calc(100% - 32px);border-radius:16px;box-shadow:0 30px 60px -36px rgba(6,19,61,.5)}
+.tb-note{margin:16px 0 0;text-align:center;font-size:13px;color:#6A7494}
+@media (max-width:860px){.tb-panel{grid-template-columns:1fr;--fh:min(460px,118vw);min-height:0}.tb-tabs{justify-content:flex-start}}
+@media (prefers-reduced-motion:no-preference){.tb-panel:not([hidden]) .tb-frame{animation:tbin .25s ease-out}@keyframes tbin{from{opacity:.4}to{opacity:1}}}
 </style>
 <div class="wrap">
-<div class="dbh"><span class="pillx">The dashboard</span><h2 class="h2">Your whole picture on one screen.</h2><p class="lead">Mentions, sentiment, reach, topics, languages and sources, for today or the last 7, 30 or 90 days.</p></div>
-<div class="db">
-<article class="dbc"><h3>Live numbers</h3><p>Mentions, reach, praise, criticism and what still needs a reply, with the trend behind each.</p></article>
-<article class="dbc"><h3>Who and what</h3><p>The latest mentions, the voices with the most reach, a topic cloud, and whether people complain, ask or praise.</p></article>
-<article class="dbc"><h3>Notifications</h3><p>Triggered alerts and urgent mentions open from the bell. Mark one or all as read without leaving the page.</p></article>
-<article class="dbc"><h3>Ask LENS</h3><p>A chat button on every page. Ask about complaints, share of voice or what is trending, and get an answer from your own data.</p></article>
+<div class="tb-h"><h2 class="h2">Your whole picture, and what to do next.</h2><p class="lead">Numbers for today or the last 7, 30 or 90 days, then the one step worth taking.</p></div>
+<div class="tb-tabs" role="tablist" aria-label="What LENS shows">
+<button class="tb-tab" role="tab" id="tb-t1" aria-controls="tb-p1" aria-selected="true">Live numbers</button>
+<button class="tb-tab" role="tab" id="tb-t2" aria-controls="tb-p2" aria-selected="false" tabindex="-1">Who and what</button>
+<button class="tb-tab" role="tab" id="tb-t3" aria-controls="tb-p3" aria-selected="false" tabindex="-1">Your next step</button>
+<button class="tb-tab" role="tab" id="tb-t4" aria-controls="tb-p4" aria-selected="false" tabindex="-1">Ask LENS</button>
 </div>
-<figure class="dbshot"><img src="img/app-dashboard.jpg" alt="LENS dashboard panels: mentions, sentiment and reach charts, the latest mentions, what people want, a topic cloud, languages and sources" width="1542" height="1259" loading="lazy"><figcaption>Shown with sample data.</figcaption></figure>
-</div></section>
-<section id="next" class="sec"><style>
-.nx{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,4fr);gap:24px;align-items:start}
-.nx figure{margin:0}
-.nx img{display:block;width:100%;height:auto;border-radius:18px;box-shadow:0 36px 70px -40px rgba(6,19,61,.45);border:1px solid #E3E7F5}
-.nxs{display:grid;gap:14px;margin-top:22px}
-.nxi{display:flex;gap:14px;align-items:flex-start;background:#F5F6FB;border-radius:16px;padding:16px 18px}
-.nxi b{width:30px;height:30px;flex:none;border-radius:50%;display:grid;place-items:center;background:#1D4BFF;color:#fff;font-size:14px}
-.nxi h3{margin:0 0 3px;font-family:'Inter',sans-serif;font-weight:600;font-size:17px;color:#06133D}
-.nxi p{margin:0;font-size:15px;line-height:1.55;color:#4A5575}
-@media (max-width:900px){.nx{grid-template-columns:1fr}.nx .chat{max-width:380px;margin:0 auto;width:100%}}
-</style>
-<div class="wrap">
-<div class="dbh"><span class="pillx">Your next step</span><h2 class="h2">Not just numbers. We hand you the next step, and the best way to take it.</h2><p class="lead">LENS picks what matters most right now, drafts the reply, and answers your questions from your own data.</p></div>
-<div class="nx">
-<div>
-<figure><img src="img/app-next.jpg" alt="What matters today: the one mention that needs a reply, why it matters and a button to draft the reply" width="2056" height="522" loading="lazy"></figure>
-<div class="nxs">
-<div class="nxi"><b>1</b><div><h3>What needs you now</h3><p>The mention to answer first, chosen by urgency, tone and reach.</p></div></div>
-<div class="nxi"><b>2</b><div><h3>A reply to start from</h3><p>A draft you can edit, copy and send.</p></div></div>
-<div class="nxi"><b>3</b><div><h3>The best plan for your limits</h3><p>Tell LENS your time and budget, and it picks the set of actions worth the most inside both.</p></div></div>
+<div class="tb-panel" role="tabpanel" id="tb-p1" aria-labelledby="tb-t1">
+<div class="tb-copy"><h3>Live numbers</h3><p>Mentions, reach, praise, criticism and what still needs a reply, with the trend behind each.</p></div>
+<div class="tb-frame crop top"><img src="img/app-dashboard.jpg" alt="LENS dashboard: mentions, sentiment and reach charts above the latest mentions" width="1542" height="1259" loading="lazy"></div>
 </div>
+<div class="tb-panel" role="tabpanel" id="tb-p2" aria-labelledby="tb-t2" hidden>
+<div class="tb-copy"><h3>Who and what</h3><p>The voices with the most reach, a topic cloud, and whether people complain, ask or praise. Languages and sources sit beside them.</p></div>
+<div class="tb-frame crop low"><img src="img/app-dashboard.jpg" alt="LENS dashboard: what people want, a topic cloud, languages and sources" width="1542" height="1259" loading="lazy"></div>
 </div>
-<figure class="chat"><img src="img/app-chat.jpg" alt="The Ask LENS chat answering a question about share of voice against peers" width="740" height="1120" loading="lazy"></figure>
+<div class="tb-panel" role="tabpanel" id="tb-p3" aria-labelledby="tb-t3" hidden>
+<div class="tb-copy"><h3>Not just numbers. The next step.</h3><p>LENS picks what matters most right now and drafts the reply.</p>
+<ol><li><b>What needs you now</b>The mention to answer first, chosen by urgency, tone and reach.</li><li><b>A reply to start from</b>A draft you can edit, copy and send.</li><li><b>The best plan for your limits</b>Give LENS your time and budget, and it picks the actions worth the most inside both.</li></ol></div>
+<div class="tb-frame mid"><img src="img/app-next.jpg" alt="What matters today: the one mention that needs a reply, why it matters and a button to draft the reply" width="2056" height="522" loading="lazy"></div>
 </div>
-<p style="margin:18px 0 0;text-align:center;font-size:13px;color:#6A7494">Shown with sample data.</p>
-</div></section>
+<div class="tb-panel" role="tabpanel" id="tb-p4" aria-labelledby="tb-t4" hidden>
+<div class="tb-copy"><h3>Ask LENS</h3><p>A chat button on every page. Ask about complaints, share of voice or what is trending, and get an answer from your own data.</p></div>
+<div class="tb-frame chat"><img src="img/app-chat.jpg" alt="The Ask LENS chat answering a question about share of voice against peers" width="740" height="1120" loading="lazy"></div>
+</div>
+<p class="tb-note">Shown with sample data.</p>
+</div>
+<script>(function(){var t=[].slice.call(document.querySelectorAll('.tb-tab')),p=[].slice.call(document.querySelectorAll('.tb-panel'));function go(i,f){t.forEach(function(b,j){var on=j===i;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;p[j].hidden=!on});if(f)t[i].focus()}t.forEach(function(b,i){b.addEventListener('click',function(){go(i)});b.addEventListener('keydown',function(e){var k=e.key,n=k==='ArrowRight'?(i+1)%t.length:k==='ArrowLeft'?(i+t.length-1)%t.length:k==='Home'?0:k==='End'?t.length-1:-1;if(n>-1){e.preventDefault();go(n,1)}})})})()</script>
+</section><span id="next"></span>
 <section id="lenses"><style>
 .ln{max-width:1200px;margin:0 auto;padding:clamp(48px,6vw,88px) 24px;box-sizing:border-box}
 .lnh{max-width:720px;margin:0 auto 40px;text-align:center}

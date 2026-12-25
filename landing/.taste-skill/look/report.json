@@ -6,9 +6,9 @@
    "height": 900,
    "width": 1440,
    "reduced": false,
-   "scroll": 8217,
-   "firstBytes": 278411,
-   "samples": 180,
+   "scroll": 9160,
+   "firstBytes": 326287,
+   "samples": 189,
    "shape": {
     "type": [
      54,
@@ -25,12 +25,13 @@
      71,
      1439,
      2263,
-     3029,
-     4192,
-     6269,
-     7545,
-     8215,
-     8778
+     3136,
+     3903,
+     5066,
+     7143,
+     8489,
+     9159,
+     9721
     ],
     "menu": [
      [
@@ -112,18 +113,18 @@
      31,
      30,
      31,
+     31,
      30,
+     31,
+     31,
      30,
      31,
      30,
-     30,
-     31,
-     29,
      31
     ],
     "accent": null
    },
-   "controls": 39,
+   "controls": 43,
    "findings": [
     {
      "level": "review",
@@ -146,8 +147,8 @@
     {
      "level": "review",
      "code": "contrast",
-     "where": "article:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > span:nth-of-type(2)",
-     "what": "Computed colors give 4.33:1 against the nearest solid surface. Inspect actual pixels, aim for 4.5:1."
+     "where": "#dashboard > div:nth-of-type(1) > p:nth-of-type(1)",
+     "what": "Computed colors give 4.29:1 against the nearest solid surface. Inspect actual pixels, aim for 4.5:1."
     },
     {
      "level": "review",
@@ -194,61 +195,62 @@
     {
      "level": "review",
      "code": "ink",
-     "where": "scroll 4757px, near 665, 224px",
+     "where": "scroll 5496px, near 665, 224px",
      "what": "Part of a heading nearly disappears. Check the background and overlays."
     },
     {
      "level": "review",
      "code": "ink",
-     "where": "scroll 5190px, near 665, 224px",
+     "where": "scroll 5954px, near 665, 224px",
      "what": "Part of a heading nearly disappears. Check the background and overlays."
     },
     {
      "level": "review",
      "code": "ink",
-     "where": "scroll 5622px, near 658, 246px",
+     "where": "scroll 6412px, near 665, 224px",
      "what": "Part of a heading nearly disappears. Check the background and overlays."
     }
    ],
    "counts": {
-    "contrast": 4,
+    "contrast": 5,
     "eyebrow": 8,
     "headline": 1,
     "triplet": 1
    },
-   "inspectMs": 1775,
+   "inspectMs": 1743,
    "image": "desktop.jpg",
    "frames": [
     0,
-    432,
-    865,
-    1297,
-    1730,
-    2162,
-    2595,
-    3027,
-    3460,
-    3892,
-    4325,
-    4757,
-    5190,
-    5622,
-    6055,
-    6487,
-    6920,
-    7352,
-    7785,
-    8217
+    458,
+    916,
+    1374,
+    1832,
+    2290,
+    2748,
+    3206,
+    3664,
+    4122,
+    4580,
+    5038,
+    5496,
+    5954,
+    6412,
+    6870,
+    7328,
+    7786,
+    8244,
+    8702,
+    9160
    ],
-   "elapsedMs": 5379
+   "elapsedMs": 5458
   },
   {
    "height": 844,
    "width": 390,
    "reduced": false,
-   "scroll": 13107,
-   "firstBytes": 277932,
-   "samples": 172,
+   "scroll": 14005,
+   "firstBytes": 325808,
+   "samples": 181,
    "shape": {
     "type": [
      32,
@@ -265,12 +267,13 @@
      61,
      1438,
      2546,
-     3963,
-     5862,
-     8796,
-     11582,
-     12468,
-     13472
+     3421,
+     4837,
+     6737,
+     9670,
+     12480,
+     13365,
+     14369
     ],
     "heading": [
      6,
@@ -292,7 +295,7 @@
     ],
     "rhythm": []
    },
-   "controls": 34,
+   "controls": 38,
    "findings": [
     {
      "level": "review",
@@ -315,8 +318,8 @@
     {
      "level": "review",
      "code": "contrast",
-     "where": "article:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > span:nth-of-type(2)",
-     "what": "Computed colors give 4.33:1 against the nearest solid surface. Inspect actual pixels, aim for 4.5:1."
+     "where": "#dashboard > div:nth-of-type(1) > p:nth-of-type(1)",
+     "what": "Computed colors give 4.29:1 against the nearest solid surface. Inspect actual pixels, aim for 4.5:1."
     },
     {
      "level": "review",
@@ -368,35 +371,35 @@
     }
    ],
    "counts": {
-    "contrast": 4,
+    "contrast": 5,
     "eyebrow": 8,
     "headline": 3
    },
-   "inspectMs": 1387,
+   "inspectMs": 1408,
    "image": "phone.jpg",
    "frames": [
     0,
-    1192,
-    2383,
-    3575,
-    4766,
-    5958,
-    7149,
-    8341,
-    9532,
-    10724,
-    11915,
-    13107
+    1273,
+    2546,
+    3820,
+    5093,
+    6366,
+    7639,
+    8912,
+    10185,
+    11459,
+    12732,
+    14005
    ],
-   "elapsedMs": 3506
+   "elapsedMs": 3585
   },
   {
    "height": 768,
    "width": 1024,
    "reduced": false,
-   "scroll": 8259,
-   "firstBytes": 277932,
-   "samples": 179,
+   "scroll": 9128,
+   "firstBytes": 325808,
+   "samples": 188,
    "shape": {
     "type": [
      40,
@@ -473,7 +476,7 @@
     ],
     "rhythm": []
    },
-   "controls": 39,
+   "controls": 43,
    "findings": [
     {
      "level": "review",
@@ -496,8 +499,8 @@
     {
      "level": "review",
      "code": "contrast",
-     "where": "article:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > span:nth-of-type(2)",
-     "what": "Computed colors give 4.33:1 against the nearest solid surface. Inspect actual pixels, aim for 4.5:1."
+     "where": "#dashboard > div:nth-of-type(1) > p:nth-of-type(1)",
+     "what": "Computed colors give 4.29:1 against the nearest solid surface. Inspect actual pixels, aim for 4.5:1."
     },
     {
      "level": "review",
@@ -543,22 +546,22 @@
     }
    ],
    "counts": {
-    "contrast": 4,
+    "contrast": 5,
     "eyebrow": 8,
     "headline": 1,
     "triplet": 1
    },
-   "inspectMs": 1421,
+   "inspectMs": 1376,
    "image": "1024x768.jpg",
-   "elapsedMs": 1505
+   "elapsedMs": 1446
   },
   {
    "height": 1024,
    "width": 768,
    "reduced": false,
-   "scroll": 10001,
-   "firstBytes": 277932,
-   "samples": 173,
+   "scroll": 10898,
+   "firstBytes": 325808,
+   "samples": 182,
    "shape": {
     "type": [
      32,
@@ -591,7 +594,7 @@
     ],
     "rhythm": []
    },
-   "controls": 34,
+   "controls": 38,
    "findings": [
     {
      "level": "review",
@@ -626,8 +629,8 @@
     {
      "level": "review",
      "code": "contrast",
-     "where": "article:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > span:nth-of-type(2)",
-     "what": "Computed colors give 4.33:1 against the nearest solid surface. Inspect actual pixels, aim for 4.5:1."
+     "where": "#dashboard > div:nth-of-type(1) > p:nth-of-type(1)",
+     "what": "Computed colors give 4.29:1 against the nearest solid surface. Inspect actual pixels, aim for 4.5:1."
     },
     {
      "level": "review",
@@ -668,21 +671,21 @@
    ],
    "counts": {
     "cut-text": 2,
-    "contrast": 4,
+    "contrast": 5,
     "eyebrow": 8,
     "scattered-copy": 1
    },
-   "inspectMs": 1379,
+   "inspectMs": 1390,
    "image": "768x1024.jpg",
-   "elapsedMs": 1478
+   "elapsedMs": 1456
   },
   {
    "height": 720,
    "width": 320,
    "reduced": true,
-   "scroll": 14871,
-   "firstBytes": 277932,
-   "samples": 190,
+   "scroll": 15788,
+   "firstBytes": 325808,
+   "samples": 199,
    "shape": {
     "type": [
      32,
@@ -697,20 +700,20 @@
     ],
     "heading": [
      8,
-     21,
+     24,
      85,
      14
     ],
     "media": null,
     "action": [
      19,
-     69,
+     72,
      62,
      8
     ],
     "rhythm": []
    },
-   "controls": 34,
+   "controls": 38,
    "findings": [
     {
      "level": "review",
@@ -733,20 +736,14 @@
     {
      "level": "review",
      "code": "contrast",
-     "where": "article:nth-of-type(1) > div:nth-of-type(1) > div:nth-of-type(1) > span:nth-of-type(2)",
-     "what": "Computed colors give 4.33:1 against the nearest solid surface. Inspect actual pixels, aim for 4.5:1."
+     "where": "#dashboard > div:nth-of-type(1) > p:nth-of-type(1)",
+     "what": "Computed colors give 4.29:1 against the nearest solid surface. Inspect actual pixels, aim for 4.5:1."
     },
     {
      "level": "review",
      "code": "headline",
      "where": "#top > div:nth-of-type(4) > div:nth-of-type(1) > h1:nth-of-type(1)",
      "what": "3 lines. Aim for two at most. Try more width, a new break or a smaller readable size. Keep the subject, verb and conditions. Fit the place, date or price beside the heading."
-    },
-    {
-     "level": "review",
-     "code": "eyebrow",
-     "where": "#top > div:nth-of-type(4) > div:nth-of-type(1) > span:nth-of-type(1)",
-     "what": "Remove the label over the heading. Move useful facts beside the decision."
     },
     {
      "level": "review",
@@ -786,6 +783,12 @@
     },
     {
      "level": "review",
+     "code": "eyebrow",
+     "where": "#how > div:nth-of-type(1) > div:nth-of-type(1) > span:nth-of-type(1)",
+     "what": "Remove the label over the heading. Move useful facts beside the decision."
+    },
+    {
+     "level": "review",
      "code": "triplet",
      "where": "#lenses > div:nth-of-type(1) > div:nth-of-type(2)",
      "what": "Three equal blocks. Could the work or a comparison explain this better?"
@@ -798,12 +801,12 @@
     }
    ],
    "counts": {
-    "contrast": 4,
+    "contrast": 5,
     "headline": 7,
-    "eyebrow": 8,
+    "eyebrow": 7,
     "triplet": 1
    },
-   "inspectMs": 1347,
+   "inspectMs": 1336,
    "image": "320x720.jpg",
    "reflow": [
     {
@@ -822,12 +825,12 @@
      "extra": 0
     }
    ],
-   "elapsedMs": 1553
+   "elapsedMs": 1561
   }
  ],
- "readyMs": 1214,
- "sampledMs": 14635,
- "elapsedMs": 15300,
+ "readyMs": 809,
+ "sampledMs": 14320,
+ "elapsedMs": 14950,
  "page": "page.jpg",
  "overview": "overview.jpg"
 }
