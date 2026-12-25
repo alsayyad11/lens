@@ -12,6 +12,7 @@ import { DayBrief, GrowthActions, PeerSuggestions } from './Pages3'
 import { can, planOf } from './plans'
 import { isAmbiguousTerm, matchRule, sourceHealth, startersFor, topicStatus, topicStatusText } from './changes'
 import { Board, type BoardRange } from './Board'
+import Combined from './Combined'
 import { Delta, Donut, TrendChart } from './Dash'
 import { emotionOf, intentOf, langOf, searchMatch, INTENTS, INTENT_LABEL, type Intent } from './analyze'
 import { SOURCES, type AlertRule, type Lens, type Post, type Source } from './types'
@@ -77,7 +78,7 @@ export function Overview() {
   const dateLabel = new Date().toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { weekday: 'long', month: 'long', day: 'numeric' })
   return (<>
     <Head eyebrow={dateLabel} title={lang === 'ar' ? `${greet} ${profile?.fullName.split(' ')[0] || ''}` : `${greet}, ${profile?.fullName.split(' ')[0] || ''}.`}><CollectButton />{canWrite && <button className="btn" onClick={() => setAdd(true)}>{t('Add a post')}</button>}</Head>
-    <Board range={r} setRange={setR} focus={
+    <Board range={r} setRange={setR} engine={<Combined range={r} />} focus={
     <div className="card focus">
       <div className="focus-main">
         <span className="eyebrow">{t('What matters today')}</span>
