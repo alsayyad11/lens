@@ -12,8 +12,8 @@ npx supabase login
 
 ```bash
 export REF=gvnllwcjgeupqzqskyou SECRET=$(openssl rand -hex 32) &&
-npx supabase secrets set CRON_SECRET=$SECRET --project-ref $REF &&
-npx supabase functions deploy collect --no-verify-jwt --use-api --project-ref $REF &&
+npx supabase secrets set CRON_SECRET=$SECRET --remote=$REF --yes &&
+npx supabase functions deploy collect --no-verify-jwt --use-api --remote=$REF --yes &&
 sed -e "s/YOUR_PROJECT/$REF/" -e "s/YOUR_CRON_SECRET/$SECRET/" supabase/cron.sql
 ```
 
