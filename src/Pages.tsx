@@ -6,7 +6,7 @@ import { useApp } from './store'
 import { classify, demoPosts, fmt, matchesAny, topTags, topWords } from './nlp'
 import { toast } from 'sonner'
 import { Num } from './kit'
-import { Empty, Field, Meter, PostList, PostRow, safeUrl, SentimentBars, GridPattern, Modal, TwoWeight, logoDark, sentimentStats } from './ui'
+import { Empty, Field, Meter, Stats, PostList, PostRow, safeUrl, SentimentBars, GridPattern, Modal, TwoWeight, logoDark, sentimentStats } from './ui'
 import { CollectButton, YourPages } from './Pages2'
 import { PeerBoard } from './PeerBoard'
 import { DayBrief, GrowthActions, PeerSuggestions } from './Pages3'
@@ -21,7 +21,7 @@ const DAY = 86400000
 type Range = 1 | 7 | 30
 const useRange = () => { const [r, setR] = useState<Range>(7); return [r, setR] as const }
 const inRange = (ps: Post[], r: number) => ps.filter((p) => p.ts >= Date.now() - r * DAY)
-const RangePills = ({ r, set }: { r: Range; set: (r: Range) => void }) => { const { t } = useApp(); return <>{([1, 7, 30] as Range[]).map((x) => <button key={x} className={'pill' + (r === x ? ' on' : '')} onClick={() => set(x)}>{t(x === 1 ? 'Today' : x === 7 ? '7 days' : '30 days')}</button>)}</> }
+const RangePills = ({ r, set }: { r: Range; set: (r: Range) => void }) => { const { t } = useApp(); return <div className="seg boxed" role="group" aria-label={t('Period')}>{([1, 7, 30] as Range[]).map((x) => <button key={x} className={r === x ? 'on' : ''} aria-pressed={r === x} onClick={() => set(x)}>{t(x === 1 ? 'Today' : x === 7 ? '7 days' : '30 days')}</button>)}</div> }
 export const Head = ({ eyebrow, title, children }: { eyebrow: string; title: string; children?: ReactNode }) => <div className="head"><div><div className="eyebrow">{eyebrow}</div><h1><TwoWeight text={title} /></h1></div><div className="row">{children}</div></div>
 
 /* ---------- shared: add a post / paste posts ---------- */
@@ -123,7 +123,7 @@ export function NameLens() {
   const srcShare = SOURCES.map((s) => ({ s, pct: Math.round((base.filter((p) => p.source === s).length / (base.length || 1)) * 100) })).filter((x) => x.pct > 0).sort((a, b) => b.pct - a.pct)
   return (<>
     <Head eyebrow={`${lang === 'ar' ? 'ما يُقال عن' : 'WHAT IS SAID ABOUT'} ${profile?.orgName}`} title={t('Name Lens')}><RangePills r={r} set={setR} /><button className="btn ghost" onClick={() => exportCsv(list)}>{t('Export')}</button><CollectButton />{canWrite && <button className="btn" onClick={() => setAdd(true)}>{t('Add a post')}</button>}</Head>
-    <div className="head" style={{ marginBottom: 16 }}><div className="row"><button className={'pill' + (src === 'all' ? ' on' : '')} onClick={() => setSrc('all')}>{t('All sources')}</button>{SOURCES.map((s) => <button key={s} className={'pill' + (src === s ? ' on' : '')} onClick={() => setSrc(s)}>{s}</button>)}</div>
+    <div className="strip filters"><div className="row"><button className={'pill' + (src === 'all' ? ' on' : '')} onClick={() => setSrc('all')}>{t('All sources')}</button>{SOURCES.map((s) => <button key={s} className={'pill' + (src === s ? ' on' : '')} onClick={() => setSrc(s)}>{s}</button>)}</div>
       <div className="row">{['positive', 'neutral', 'negative'].map((s) => <button key={s} className={'pill' + (sent === s ? ' on' : '')} onClick={() => setSent(sent === s ? 'all' : s)}>{t(s[0].toUpperCase() + s.slice(1))}</button>)}</div></div>
     <div className="card" style={{ marginBottom: 16 }}>
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}><input style={{ flex: '1 1 240px', width: 'auto' }} type="search" value={q} onChange={(e) => setQ(e.target.value)} aria-label={t('Search mentions')} placeholder={lang === 'ar' ? 'ابحث: "عبارة كاملة" أو كلمة OR كلمة، و -كلمة للاستبعاد' : 'Search: "exact phrase", word OR word, -exclude'} />{canAdmin && q.trim() && !searches.includes(q.trim()) && <button className="btn ghost" onClick={() => saveProfile({ searches: [...searches, q.trim()] })}>{t('Save search')}</button>}
@@ -132,7 +132,7 @@ export function NameLens() {
         <button className={'pill' + (starred ? ' on' : '')} aria-pressed={starred} onClick={() => setStarred(!starred)}>★ {t('Saved')}</button></div>
       {searches.length > 0 && <div style={{ marginTop: 10 }}>{searches.map((s) => <span className="chip" key={s}><button style={{ color: 'var(--ink)', fontSize: 13 }} onClick={() => setQ(s)}>{s}</button>{canAdmin && <button aria-label={t('Delete') + ' ' + s} onClick={() => saveProfile({ searches: searches.filter((x) => x !== s) })}>×</button>}</span>)}</div>}
     </div>
-    <div className="card stats" style={{ marginBottom: 18 }}><div className="grid g4"><div><div className="eyebrow">{t('Mentions')}</div><span className="big">{st.total}</span></div><div><div className="eyebrow">{t('Reach')}</div><span className="big">{fmt(st.reach)}</span></div><div><div className="eyebrow">{t('Positive')}</div><span className="big">{st.pos}%</span></div><div><div className="eyebrow">{t('Negative')}</div><span className="big">{st.neg}%</span></div></div></div>
+    <Stats items={[{ label: 'Mentions', icon: 'mentions', value: st.total }, { label: 'Reach', icon: 'reach', value: fmt(st.reach) }, { label: 'Positive', icon: 'positive', value: st.pos + '%' }, { label: 'Negative', icon: 'negative', value: st.neg + '%' }]} />
     <div className="grid g2"><div className="card"><div className="head" style={{ marginBottom: 4 }}><h2>{t('Mentions')}</h2><span className="eyebrow">{t('Newest first')}</span></div>{list.length ? <PostList posts={list} limit={10} /> : base.length ? <p className="muted">{t('No mention matches these filters.')}</p> : <Empty />}</div>
       <div className="grid" style={{ alignContent: 'start' }}><div className="card"><h2>{t('Sentiment by day')}</h2><SentimentBars posts={base} days={Math.min(r === 1 ? 7 : r, 14)} /></div>
         <div className="card"><h2 style={{ marginBottom: 12 }}>{t('Top sources')}</h2>{srcShare.map((x) => <Meter key={x.s} label={x.s} value={x.pct} />)}</div></div></div>
@@ -162,6 +162,7 @@ export function FieldLens() {
   return (<>
     <Head eyebrow={t('What is moving in the field you choose').toUpperCase()} title={t('Field Lens')}><RangePills r={r} set={setR} /><CollectButton />{canWrite && <button className="btn" onClick={() => setAdd(true)}>{t('Add a post')}</button>}</Head>
     {limit && <div className="banner">{t('Your plan is at its topic limit.')} <Link to="/plans">{t('See plans')}</Link></div>}
+    <Stats items={[{ label: 'Mentions', icon: 'mentions', value: fp.length }, { label: 'Reach', icon: 'reach', value: fmt(sentimentStats(fp).reach) }, { label: 'Topics you follow', icon: 'topics', value: topics.length }, { label: 'Negative', icon: 'negative', value: sentimentStats(fp).neg + '%' }]} />
     <div className="grid g2"><div className="card"><h2 style={{ marginBottom: 12 }}>{t('Topics you follow')}</h2>
       <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}><input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addTopic()} placeholder="#hashtag or keyword, or: growth -hacking" /><button className="btn" onClick={addTopic}>{t('Add')}</button></div>
       {isAmbiguousTerm(draft) && <p className="muted" style={{ fontSize: 12, marginTop: -8, marginBottom: 10 }}>{ar ? `«${draft}» ممكن تتلخبط مع كلمات تانية. هنطابقها ككلمة كاملة بس، وتقدر تضيف استبعاد زي: ${draft} -policy` : `"${draft}" can clash with other words. It will match as a whole word only. You can add an exclusion, e.g. ${draft} -policy`}</p>}
@@ -183,7 +184,8 @@ export function PeerLens() {
   return (<>
     <Head eyebrow={t('What competitors publish and how it lands').toUpperCase()} title={t('Peer Lens')}><RangePills r={r} set={setR} /><CollectButton />{canWrite && <button className="btn" onClick={() => setAdd(true)} disabled={!peers.length}>{t('Add a post')}</button>}</Head>
     {limit && <div className="banner">{t('Your plan is at its rival limit.')} <Link to="/plans">{t('See plans')}</Link></div>}
-    <div className="grid g2"><div className="card"><h2 style={{ marginBottom: 14 }}>{t('Share of voice')}</h2>{!peers.length ? <p className="muted">{t('Add at least one peer to compare your share of voice.')}</p> : v.map((x, i) => <Meter key={x.name} label={x.name === (profile?.orgName || '') ? `${t('You')} · ${x.name}` : x.name} value={x.pct} color={['var(--navy)', 'var(--s2)', 'var(--neu)'][i % 3]} />)}</div>
+    <Stats items={[{ label: 'Peers', icon: 'peers', value: peers.length }, { label: 'Mentions', icon: 'mentions', value: inRange(posts.filter((p) => p.lens === 'peer'), r).length }, { label: 'Share of voice', icon: 'reach', value: (v.find((x) => x.name === (profile?.orgName || t('You')))?.pct || 0) + '%' }]} />
+    <div className="grid g2"><div className="card"><h2 style={{ marginBottom: 14 }}>{t('Share of voice')}</h2>{!peers.length ? <p className="muted">{t('Add at least one peer to compare your share of voice.')}</p> : v.map((x, i) => <Meter key={x.name} label={x.name === (profile?.orgName || '') ? `${t('You')} · ${x.name}` : x.name} value={x.pct} color={['var(--accent)', 'var(--sky)', 'var(--neu)'][i % 3]} />)}</div>
       <div className="card"><h2 style={{ marginBottom: 12 }}>{t('Add a peer')}</h2><Field label={t('Peer name')}><input value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <div className="linkgrid">{SOURCES.filter((s) => s !== 'News').map((s) => <Field key={s} label={s}><input placeholder="https://" value={links[s] || ''} onChange={(e) => setLinks({ ...links, [s]: e.target.value })} /></Field>)}</div><button className="btn coral" onClick={addPeer}>{t('Save peer')}</button></div></div>
     <PeerBoard />
@@ -220,6 +222,7 @@ export function Alerts() {
   const todo = (a: AlertRule) => a.type === 'negative_spike' ? (ar ? 'افتح الإشارات السلبية وردّ على الأعلى وصولًا أولًا.' : 'Open the negative mentions and answer the one with the highest reach first.') : a.type === 'keyword' ? (ar ? 'اقرأ المنشورات وقرر هل تنضم للنقاش.' : 'Read the posts and decide whether to join the conversation.') : (ar ? 'راجع ما يُقال وتأكد أن لديك ردًا جاهزًا.' : 'Check what is being said and make sure you have an answer ready.')
   return (<>
     <Head eyebrow={ar ? 'تنبيهات تحتاج انتباهك' : 'What needs your attention'} title={t('Alerts')}>{canWrite && <button className="btn coral" onClick={() => setOpen(true)}>{t('New alert rule')}</button>}</Head>
+    <Stats items={[{ label: 'Your rules', icon: 'rules', value: rows.length }, { label: 'Triggered now', icon: 'alert', value: fired.length }, { label: 'Negative', icon: 'negative', value: sentimentStats(posts.filter((p) => p.lens === 'name' && p.ts >= Date.now() - 7 * DAY)).neg + '%' }]} />
     <div className="grid g21">
       <div className="stack">
         <h2 className="sectionh">{t('Triggered now')} <span className={'tag ' + (fired.length ? 'negative' : '')}>{fired.length}</span></h2>
@@ -297,7 +300,7 @@ export function Reports() {
         <h1 style={{ margin: '20px 0 4px' }}>{t('Overview')}</h1><div className="muted">{t('Key numbers')} · {t(r === 1 ? 'Today' : r === 7 ? '7 days' : '30 days')}</div></div>
       <div className="rsec" style={{ padding: 4 }}><div className="grid g4 stats">{[{ k: 'Mentions', v: <Num value={st.total} />, d: <Delta cur={st.total} prev={prevSt.total} prevN={prevSt.total} /> }, { k: 'Reach', v: <Num value={st.reach} compact />, d: <Delta cur={st.reach} prev={prevSt.reach} prevN={prevSt.total} /> }, { k: 'Positive', v: <Num value={st.pos} suffix="%" />, d: <Delta cur={st.pos} prev={prevSt.pos} prevN={prevSt.total} /> }, { k: 'Negative', v: <Num value={st.neg} suffix="%" />, d: <Delta cur={st.neg} prev={prevSt.neg} prevN={prevSt.total} goodWhenUp={false} /> }].map((c) => <div key={c.k}><div className="eyebrow">{t(c.k)}</div><span className="big">{c.v}</span><br />{c.d}</div>)}</div></div>
       <div className="rsec" style={{ padding: '18px 4px' }}><h2 style={{ marginBottom: 10 }}>{t('Trend')}</h2><TrendChart posts={name} days={r === 1 ? 7 : Math.min(r, 30)} /></div>
-      <div className="rsec" style={{ padding: '18px 4px' }}><div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 28 }}><div><h2 style={{ marginBottom: 12 }}>{t('Sentiment mix')}</h2><Donut posts={name} /></div><div><h2 style={{ marginBottom: 12 }}>{t('Share of voice')}</h2>{!peers.length ? <p className="muted">{t('Add at least one peer to compare your share of voice.')}</p> : v.map((x, i) => <Meter key={x.name} label={x.name} value={x.pct} color={['var(--navy)', 'var(--s2)', 'var(--neu)'][i % 3]} />)}</div></div></div>
+      <div className="rsec" style={{ padding: '18px 4px' }}><div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 28 }}><div><h2 style={{ marginBottom: 12 }}>{t('Sentiment mix')}</h2><Donut posts={name} /></div><div><h2 style={{ marginBottom: 12 }}>{t('Share of voice')}</h2>{!peers.length ? <p className="muted">{t('Add at least one peer to compare your share of voice.')}</p> : v.map((x, i) => <Meter key={x.name} label={x.name} value={x.pct} color={['var(--accent)', 'var(--sky)', 'var(--neu)'][i % 3]} />)}</div></div></div>
       <div className="rsec" style={{ padding: '18px 4px' }}><h2 style={{ marginBottom: 10 }}>{t('Trending in your field')}</h2>{words.length ? words.map((w) => <span className="chip" key={w.word} style={{ padding: '5px 12px' }}>{w.word} · {w.count}</span>) : <p className="muted">—</p>}</div>
       <div className="rsec" style={{ padding: '18px 4px' }}><h2 style={{ marginBottom: 4 }}>{t('Needs a reply')}</h2>{urgent.length ? urgent.map((p) => <PostRow key={p.id} p={p} />) : <p className="muted">{t('Nothing urgent.')}</p>}</div>
       <div className="rsec" style={{ padding: '18px 4px' }}><h2 style={{ marginBottom: 4 }}>{t('Top mentions')}</h2>{top.length ? top.map((p) => <PostRow key={p.id} p={p} />) : <p className="muted">—</p>}<div className="muted" style={{ fontSize: 11, marginTop: 14 }}>{t('Generated by LENS')} · {new Date().toLocaleString(lang === 'ar' ? 'ar-EG' : 'en')}</div></div>

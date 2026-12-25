@@ -231,11 +231,12 @@ export function SettingsPage() {
   const company = profile?.accountType === 'company'
   const [tab, setTab] = useState<'account' | 'team' | 'sources' | 'connect' | 'ai'>('account')
   return (<>
-    <div className="head"><div><h1>{t('Settings')}</h1></div><div className="row"><button className={'pill' + (tab === 'account' ? ' on' : '')} onClick={() => setTab('account')}>{t('Account')}</button>
-      {company && <button className={'pill' + (tab === 'team' ? ' on' : '')} onClick={() => setTab('team')}>{t('Team and roles')}</button>}
-      {canAdmin && <button className={'pill' + (tab === 'sources' ? ' on' : '')} onClick={() => setTab('sources')}>{t('Sources')}</button>}
-      {canAdmin && <button className={'pill' + (tab === 'connect' ? ' on' : '')} onClick={() => setTab('connect')}>{t('Alerts and API')}</button>}
-      {canAdmin && <button className={'pill' + (tab === 'ai' ? ' on' : '')} onClick={() => setTab('ai')}>{t('AI')}</button>}</div></div>
+    <div className="head"><div><h1>{t('Settings')}</h1></div></div>
+    <div className="strip tabbar"><div className="seg tabs"><button className={tab === 'account' ? 'on' : ''} onClick={() => setTab('account')}>{t('Account')}</button>
+      {company && <button className={tab === 'team' ? 'on' : ''} onClick={() => setTab('team')}>{t('Team and roles')}</button>}
+      {canAdmin && <button className={tab === 'sources' ? 'on' : ''} onClick={() => setTab('sources')}>{t('Sources')}</button>}
+      {canAdmin && <button className={tab === 'connect' ? 'on' : ''} onClick={() => setTab('connect')}>{t('Alerts and API')}</button>}
+      {canAdmin && <button className={tab === 'ai' ? 'on' : ''} onClick={() => setTab('ai')}>{t('AI')}</button>}</div></div>
     {tab === 'account' && <div className="grid g2"><div className="card"><h2 style={{ marginBottom: 14 }}>{t('Account')}</h2>
       <table><tbody><tr><td>{t('Email')}</td><td>{user?.email}</td></tr><tr><td>{t('Workspace')}</td><td>{profile?.orgName} <span className="tag">{role}</span></td></tr>
         <tr><td>{t('Account type')}</td><td><span className="tag">{company ? 'B2B · ' + t('A company') : 'B2C · ' + t('Just me')}</span></td></tr>
