@@ -1,0 +1,76 @@
+import { useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { ChevronDown, MessageCircle, SendHorizontal, Sparkles, X } from 'lucide-react'
+import { backend } from './backend'
+import { askLocalAI } from './ai'
+import { useApp } from './store'
+import { fmt, topWords } from './nlp'
+import { sentimentStats } from './ui'
+import { inRange, voice } from './Pages'
+import { SOURCES } from './types'
+
+type Msg = { me: boolean; text: string; note?: string }
+const HINTED = 'lens-ask-hinted'
+
+/** The /ask address opens the chat on top of the overview. */
+export function OpenAsk() {
+  const go = useNavigate()
+  useEffect(() => { go('/overview', { replace: true, state: { ask: true } }) }, [go])
+  return null
+}
+
+export default function AskWidget() {
+  const { t, profile, posts, peers, lang, wsId, ai } = useApp()
+  const [open, setOpen] = useState(false); const [hint, setHint] = useState(false)
+  const [q, setQ] = useState(''); const [msgs, setMsgs] = useState<Msg[]>([]); const [busy, setBusy] = useState(false)
+  const end = useRef<HTMLDivElement>(null), input = useRef<HTMLInputElement>(null)
+  const show = () => { setOpen(true); setHint(false); try { sessionStorage.setItem(HINTED, '1') } catch { /* private mode */ } }
+  useEffect(() => {
+    try { if (sessionStorage.getItem(HINTED)) return } catch { return }
+    const id = setTimeout(() => setHint(true), 2500); return () => clearTimeout(id)
+  }, [])
+  useEffect(() => { if (open) input.current?.focus() }, [open])
+  const { pathname, state } = useLocation()
+  useEffect(() => { if (state?.ask) show(); else setOpen(false) }, [pathname, state])
+  useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }) }, [msgs, busy, open])
+  const answer = (qq: string) => {
+    const s = qq.toLowerCase(), ar = /[؀-ۿ]/.test(qq) || lang === 'ar'
+    const week = inRange(posts, 7), name = week.filter((p) => p.lens === 'name'), st = sentimentStats(name)
+    if (!posts.length) return ar ? 'لا توجد بيانات بعد. أضف منشورات أو حمّل بيانات تجريبية من الإعدادات.' : 'There is no data yet. Add posts or load demo data from Settings.'
+    if (/negativ|complain|bad|سلب|شكو|مشكل/.test(s)) { const n = name.filter((p) => p.sentiment === 'negative').sort((x, y) => y.reach - x.reach).slice(0, 3); return (ar ? `السلبي ${st.neg}% هذا الأسبوع. أعلى الإشارات:\n` : `Negative is ${st.neg}% this week. Top mentions:\n`) + n.map((p) => `• ${p.author} (${p.source}, ${fmt(p.reach)}): ${p.text}`).join('\n') }
+    if (/peer|compet|rival|share|منافس|حصة/.test(s)) return (ar ? 'حصة الصوت:\n' : 'Share of voice:\n') + voice(posts, peers, profile?.orgName || 'You', 7).map((x) => `• ${x.name}: ${x.pct}%`).join('\n')
+    if (/trend|topic|field|ترند|موضوع|مجال/.test(s)) return (ar ? 'الأكثر تداولاً في مجالك:\n' : 'Most talked about in your field:\n') + topWords(inRange(posts.filter((p) => p.lens === 'field'), 7).map((p) => p.text), 5).map((w) => `• ${w.word} (${w.count})`).join('\n')
+    if (/source|platform|مصدر|منصة/.test(s)) return (ar ? 'المصادر:\n' : 'Sources:\n') + SOURCES.map((x) => `• ${x}: ${name.filter((p) => p.source === x).length}`).join('\n')
+    return ar ? `هذا الأسبوع: ${st.total} إشارة، وصول ${fmt(st.reach)}، إيجابي ${st.pos}%، سلبي ${st.neg}%.` : `This week: ${st.total} mentions, reach ${fmt(st.reach)}, ${st.pos}% positive, ${st.neg}% negative.`
+  }
+  const ask = async (qq: string) => {
+    if (!qq.trim() || busy) return
+    setBusy(true); setQ(''); setMsgs((m) => [...m, { me: true, text: qq.trim() }])
+    let text = '', note: string | undefined
+    try { text = (await backend.call<{ answer: string }>('ask', { wsId, question: qq, lang })).answer }
+    catch {
+      try { if (ai.provider === 'none') throw new Error('off'); text = await askLocalAI(ai, profile, posts, peers, qq, lang) }
+      catch { text = answer(qq); note = ai.provider === 'none' ? 'Answered with built-in rules. Turn on a free AI provider in Settings > AI for full answers.' : 'The AI provider did not answer, so built-in rules were used. Check Settings > AI.' }
+    }
+    setMsgs((m) => [...m, { me: false, text, note }]); setBusy(false)
+  }
+  const examples = lang === 'ar' ? ['ما الشكاوى هذا الأسبوع؟', 'ما حصة الصوت مقابل المنافسين؟', 'ما الرائج في مجالي؟'] : ['What are the complaints this week?', 'What is my share of voice against peers?', 'What is trending in my field?']
+  const hello = t('Hello 👋 Ask me about your mentions, your peers or your field.')
+  return (
+    <div className="askw noprint">
+      {open && <section className="askpanel" role="dialog" aria-label={t('Ask LENS')} onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
+        <header><i><Sparkles size={20} /></i><div><b>{t('Ask LENS')}</b><small>{t('Answers from your data')}</small></div><button aria-label={t('Close')} onClick={() => setOpen(false)}><ChevronDown size={20} /></button></header>
+        <div className="askbody" aria-live="polite">
+          <div className="bubble">{hello}</div>
+          {msgs.map((m, i) => <div key={i} className={'bubble' + (m.me ? ' me' : '')} dir="auto">{m.text}{m.note && <small>{t(m.note)}</small>}</div>)}
+          {busy && <div className="bubble typing" aria-label={t('Thinking…')}><i /><i /><i /></div>}
+          {!busy && <div className="quick">{examples.map((e) => <button key={e} onClick={() => ask(e)}>{e}</button>)}</div>}
+          <div ref={end} />
+        </div>
+        <form onSubmit={(e) => { e.preventDefault(); ask(q) }}><input ref={input} dir="auto" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('Type your question…')} aria-label={t('Type your question…')} /><button aria-label={t('Send')} disabled={busy || !q.trim()}><SendHorizontal size={18} /></button></form>
+      </section>}
+      {hint && !open && <div className="askhint"><button className="x" aria-label={t('Close')} onClick={() => { setHint(false); try { sessionStorage.setItem(HINTED, '1') } catch { /* private mode */ } }}><X size={14} /></button><button onClick={show}>{t('Hello 👋 Want to know what people are saying about you?')}</button></div>}
+      <button className={'askfab' + (open ? ' on' : '')} aria-label={t('Ask LENS')} aria-expanded={open} onClick={() => open ? setOpen(false) : show()}>{open ? <X size={24} /> : <MessageCircle size={26} />}{hint && !open && <em>1</em>}</button>
+    </div>
+  )
+}

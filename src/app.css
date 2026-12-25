@@ -430,3 +430,64 @@ button.bpost{cursor:pointer}
 .bar>div>span,.heat td{border-radius:3px}
 th{color:var(--muted);font-weight:600}
 @media (max-width:700px){.kpis.n4,.kpis.n3{grid-template-columns:repeat(2,minmax(0,1fr))}.grid.g4.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* ---- sidebar user card ---- */
+a.me{text-decoration:none;color:inherit;border-radius:var(--r-sm)}
+a.me:hover{background:var(--surface-2);text-decoration:none}
+.me b,.me small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---- settings ---- */
+.settings{display:flex;flex-direction:column;gap:16px;max-width:760px}
+.settings .card h2{margin-bottom:8px}
+.profile{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.profile .av{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:18px}
+.profile .who{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.profile .who b{font-size:17px}
+.profile .who>span{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.profile .who>div{display:flex;gap:6px;flex-wrap:wrap}
+.btn.signout{display:inline-flex;gap:8px;align-items:center;color:var(--err)}
+.setrow{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 0;border-top:1px solid var(--line)}
+.setrow b{font-size:14px;font-weight:600}
+.setrow small{display:block;color:var(--muted);font-size:12.5px}
+.setrow>div:last-child{margin-top:0!important}
+
+/* ---- Ask LENS chat ---- */
+.main{padding-bottom:104px}
+.askw{--ask-grad:linear-gradient(135deg,#2346F5 0%,#1E8BFF 60%,#22C3F5 100%)}
+.askfab{position:fixed;bottom:22px;inset-inline-end:22px;z-index:9;width:58px;height:58px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;color:#fff;background:var(--ask-grad);box-shadow:0 10px 26px rgba(35,70,245,.38);transition:transform .2s;animation:askfloat 3.2s ease-in-out infinite}
+.askfab::before{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid #2346F5;opacity:0;animation:askring 2.4s ease-out infinite}
+.askfab:hover{transform:scale(1.07)}
+.askfab.on,.askfab.on::before{animation:none}
+.askfab em{position:absolute;top:-2px;inset-inline-end:-2px;width:19px;height:19px;border-radius:50%;background:#E5372B;font:700 11px/19px inherit;font-style:normal}
+.askhint{position:fixed;bottom:94px;inset-inline-end:22px;z-index:9;max-width:250px;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 34px rgba(12,20,45,.16);animation:askin .3s ease both}
+.askhint>button:not(.x){display:block;border:0;background:none;color:var(--ink);font:inherit;font-size:14px;text-align:start;padding:14px 16px;cursor:pointer}
+.askhint .x{position:absolute;top:-10px;inset-inline-start:-10px;width:24px;height:24px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.askpanel{position:fixed;bottom:92px;inset-inline-end:22px;z-index:9;width:370px;max-width:calc(100vw - 32px);height:540px;max-height:calc(100dvh - 160px);display:flex;flex-direction:column;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:0 22px 60px rgba(12,20,45,.22);transform-origin:bottom right;animation:askin .26s cubic-bezier(.2,.9,.3,1.2) both}
+[dir=rtl] .askpanel{transform-origin:bottom left}
+.askpanel header{display:flex;align-items:center;gap:12px;padding:16px;color:#fff;background:var(--ask-grad)}
+.askpanel header i{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.2)}
+.askpanel header div{flex:1;min-width:0}
+.askpanel header b{display:block;font-size:16px}
+.askpanel header small{display:block;color:#fff;opacity:.92;font-size:12.5px}
+.askpanel header button{border:0;background:none;color:#fff;cursor:pointer;padding:4px}
+.askbody{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.bubble{align-self:flex-start;max-width:85%;padding:10px 14px;border-radius:16px;border-end-start-radius:5px;background:var(--surface-2);font-size:13.5px;white-space:pre-wrap;overflow-wrap:anywhere;animation:askin .24s ease both}
+.bubble.me{align-self:flex-end;color:#fff;background:var(--ask-grad);border-end-start-radius:16px;border-end-end-radius:5px}
+.bubble small{display:block;margin-top:6px;color:var(--muted);font-size:11.5px}
+.bubble.typing{display:flex;gap:5px;padding:14px}
+.bubble.typing i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:askdot 1s ease-in-out infinite}
+.bubble.typing i:nth-child(2){animation-delay:.15s}
+.bubble.typing i:nth-child(3){animation-delay:.3s}
+.quick{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:4px}
+.quick button{border:1px solid var(--accent);background:none;color:var(--accent);border-radius:999px;padding:6px 13px;font:inherit;font-size:12.5px;cursor:pointer;text-align:start}
+.quick button:hover{background:var(--accent-soft)}
+.askpanel form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
+.askpanel form input{flex:1;min-width:0}
+.askpanel form button{width:42px;height:42px;flex:none;border-radius:50%;border:0;display:grid;place-items:center;color:#fff;background:var(--ask-grad);cursor:pointer}
+.askpanel form button:disabled{opacity:.45;cursor:default}
+[dir=rtl] .askpanel form button svg{transform:scaleX(-1)}
+@keyframes askfloat{0%,100%{translate:0 0}50%{translate:0 -5px}}
+@keyframes askring{0%{transform:scale(1);opacity:.55}70%,100%{transform:scale(1.55);opacity:0}}
+@keyframes askin{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes askdot{0%,60%,100%{transform:none;opacity:.5}30%{transform:translateY(-4px);opacity:1}}
+.askfab:hover,.askfab:focus-visible{animation-play-state:paused}
