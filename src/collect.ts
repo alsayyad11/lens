@@ -132,7 +132,7 @@ export async function collectItems(cfg: SourcesConfig, profile: Profile | null, 
       try { const got = await jobs[n](); items.push(...got); count += got.length; ok++ }
       catch (e: any) { error = /Failed to fetch|NetworkError|Load failed/.test(String(e?.message)) ? UNREADABLE : String(e?.message || e).slice(0, 180) }
     }
-    status[k] = ok || !error ? { state: 'ok', last: Date.now(), count } : { state: 'failed', last: Date.now(), count: 0, message: error }
+    status[k] = ok || !error ? { state: 'ok', last: Date.now(), count, ...(error ? { message: error } : {}) } : { state: 'failed', last: Date.now(), count: 0, message: error }
   }))
   return { items, status }
 }

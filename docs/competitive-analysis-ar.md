@@ -77,11 +77,12 @@
 | X وFacebook وInstagram وLinkedIn تلقائي | الأغلب | ❌ لصق يدوي (APIs مدفوعة أو بمراجعة) |
 | جمع 24/7 والمتصفح مقفول | الكل | ❌ محتاج سيرفر |
 | Google/Bing News وRSS على اللايف | أغلبهم | ❌ محتاج سيرفر |
-| تنبيهات إيميل/Slack، API، webhooks | أغلبهم | ❌ (الإيميل خارج النطاق في `requirements.md`) |
+| تنبيهات Telegram/Slack، API، webhooks | أغلبهم | 🆕 ⚠️ الكود جاهز، محتاج نشر جامع السيرفر |
+| تنبيهات إيميل | أغلبهم | ❌ خارج النطاق في `requirements.md` |
 | صور ولوجو وفيديو | Brandwatch, YouScan, Talkwalker | ❌ مكلف |
 | تاريخ سنين | المؤسسات | ❌ |
 | نشر وجدولة | Sprout, Hootsuite, Agorapulse | ❌ ومش مقترح، يشتت المنتج |
-| مواقع المراجعات | Mention, Hootsuite | ❌ |
+| مواقع المراجعات | Mention, Hootsuite | 🆕 ⚠️ مراجعات App Store بس، محتاج نشر الجامع |
 
 ## 5. هل LENS بقى أفضل منهم؟
 

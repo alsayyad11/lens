@@ -63,6 +63,8 @@ export interface SourcesConfig {
   mastodon: { enabled: boolean }
   /** When the server collector last ran. Set only where one is deployed. */
   server?: number
+  /** App Store apps whose reviews the server reads, as "country/id". */
+  reviews?: { enabled: boolean; apps: string[] }
   gdelt: { enabled: boolean }
   hackernews: { enabled: boolean }
   blogs: { enabled: boolean; feeds: string[] }
