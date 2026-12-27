@@ -28,7 +28,7 @@ export default function Notifications() {
 
   const ar = lang === 'ar'
   // the id of an alert includes its detail, so it becomes unread again when the numbers change
-  const fired = alerts.filter((a) => a.active && a.shown !== false).map((a) => ({ a, ...evalAlert(a, posts, ar) })).filter((x) => x.fired)
+  const fired = alerts.filter((a) => a.active).map((a) => ({ a, ...evalAlert(a, posts, ar) })).filter((x) => x.fired)
     .map((x) => ({ id: `a:${x.a.id}:${x.detail}`, title: x.a.name, text: x.detail, when: '', urgent: x.a.type === 'negative_spike', post: null }))
   const mentions = posts.filter((p) => p.lens === 'name' && p.ts >= Date.now() - 7 * DAY && (p.urgent || p.sentiment === 'negative'))
     .sort((a, b) => b.ts - a.ts).slice(0, 20)
