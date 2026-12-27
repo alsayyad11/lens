@@ -563,3 +563,4 @@ a.signal:hover{text-decoration:none;border-color:var(--accent)}
 .nohistory{font-size:12.5px;margin:-6px 0 14px}
 .signal small{display:block;font-size:12px;color:var(--muted);line-height:1.4}
 a.signal{align-items:flex-start}
+.empty-art{width:160px;max-width:60%;height:auto;margin-bottom:6px}
