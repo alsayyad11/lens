@@ -3,10 +3,11 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { ChevronDown, MessageCircle, SendHorizontal, Sparkles, X } from 'lucide-react'
 import { backend } from './backend'
 import { askLocalAI } from './ai'
+import { lensDigest, openChat } from './openchat'
 import { useApp } from './store'
 import { fmt, topWords } from './nlp'
 import { sentimentStats } from './ui'
-import { inRange, voice } from './Pages'
+import { evalAlert, inRange, voice } from './Pages'
 import { SOURCES } from './types'
 
 type Msg = { me: boolean; text: string; note?: string }
@@ -20,7 +21,7 @@ export function OpenAsk() {
 }
 
 export default function AskWidget() {
-  const { t, profile, posts, peers, lang, wsId, ai } = useApp()
+  const { t, profile, posts, peers, alerts, lang, wsId, ai } = useApp()
   const [open, setOpen] = useState(false); const [hint, setHint] = useState(false)
   const [q, setQ] = useState(''); const [msgs, setMsgs] = useState<Msg[]>([]); const [busy, setBusy] = useState(false)
   const end = useRef<HTMLDivElement>(null), input = useRef<HTMLInputElement>(null)
@@ -47,7 +48,13 @@ export default function AskWidget() {
     if (!qq.trim() || busy) return
     setBusy(true); setQ(''); setMsgs((m) => [...m, { me: true, text: qq.trim() }])
     let text = '', note: string | undefined
-    try { text = (await backend.call<{ answer: string }>('ask', { wsId, question: qq, lang })).answer }
+    try {
+      const rules = alerts.map((al) => ({ ...al, ...evalAlert(al, posts, lang === 'ar') }))
+      const ctx = lensDigest(profile, posts, peers, rules)
+      const hist = [...msgs, { me: true, text: qq.trim() }].map((m) => ({ role: m.me ? 'user' as const : 'assistant' as const, content: m.text }))
+      text = await openChat(hist, ctx, lang === 'ar' ? 'ar' : 'en'); note = 'Temporary open-source chatbot (Gemma). It reads a summary of your workspace, including recent posts.'
+    } catch { /* fall through to the built-in answers */ }
+    if (!text) try { text = (await backend.call<{ answer: string }>('ask', { wsId, question: qq, lang })).answer }
     catch {
       try { if (ai.provider === 'none') throw new Error('off'); text = await askLocalAI(ai, profile, posts, peers, qq, lang) }
       catch { text = answer(qq); note = ai.provider === 'none' ? 'Answered with built-in rules. Turn on a free AI provider in Settings > AI for full answers.' : 'The AI provider did not answer, so built-in rules were used. Check Settings > AI.' }
