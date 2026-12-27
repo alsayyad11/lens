@@ -88,3 +88,17 @@ export function demoPosts(p: Profile, peerNames: { id: string; name: string }[])
     out.push({ lens: 'peer', peerId: pe.id, author: pe.name, source: pick(['X', 'Facebook', 'Instagram'] as Source[]), text, ...c, reach: rnd(900, 70000), reactions: rnd(10, 1500), ts: now - rnd(20, 7 * 1440) * 60000, origin: 'demo' as const, recordedAt: now }) } })
   return out
 }
+
+/** Clearly labelled sample posts for one peer, so Peer Lens can be tried without collecting anything. */
+export function peerSamplePosts(peer: { id: string; name: string }): Omit<Post, 'id'>[] {
+  const now = Date.now()
+  const rows: [string, Source, Post['sentiment'], number][] = [
+    [`${peer.name} opened a free session on customer discovery this week.`, 'LinkedIn', 'positive', 0.3],
+    [`New cohort at ${peer.name}: product analytics, starts next month.`, 'LinkedIn', 'neutral', 1.1],
+    [`Recap from ${peer.name}: five lessons from this month's workshop.`, 'Facebook', 'positive', 2.4],
+    [`Some attendees said ${peer.name}'s last event started late.`, 'X', 'negative', 3.2],
+    [`${peer.name} shared a case study on cutting support tickets.`, 'LinkedIn', 'positive', 4.6],
+    [`${peer.name} is hiring a product associate.`, 'LinkedIn', 'neutral', 5.9],
+  ]
+  return rows.map(([text, source, sentiment, d], i) => ({ lens: 'peer' as const, author: peer.name, source, text, sentiment, reach: 4000 + i * 1300, reactions: 60 + i * 25, ts: now - Math.round(d * 86400000), peerId: peer.id, origin: 'demo' as const, kind: 'post' as const, recordedAt: now }))
+}

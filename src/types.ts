@@ -14,6 +14,8 @@ export interface Profile {
   role: string
   handles: string[] // brand/person names and handles to listen for
   topics: string[] // field lens: keywords and hashtags
+  /** A topic can be limited to one source. Missing means every source. */
+  topicSources?: Record<string, Source>
   setupDone: boolean
   lang: 'en' | 'ar'
   /** Words or authors to hide everywhere: namesakes, spam, noise. */
