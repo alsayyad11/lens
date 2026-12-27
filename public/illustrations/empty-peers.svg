@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 110" width="160" height="110" role="img" aria-label="Two overlapping circles, one dashed and empty"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1D4BFF"/><stop offset="1" stop-color="#38C6FF"/></linearGradient></defs>
+<ellipse cx="80" cy="100" rx="52" ry="5" fill="#ECF0FF"/>
+<circle cx="62" cy="52" r="34" fill="url(#g)" opacity=".92"/>
+<circle cx="62" cy="52" r="10" fill="#06133D"/>
+<circle cx="102" cy="52" r="34" fill="#ECF0FF" stroke="#7D96FF" stroke-width="2.5" stroke-dasharray="6 6"/>
+<path d="M102 41v22M91 52h22" stroke="#1D4BFF" stroke-width="3.5" stroke-linecap="round"/>
+</svg>
