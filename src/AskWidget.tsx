@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { ChevronDown, MessageCircle, SendHorizontal, Sparkles, X } from 'lucide-react'
 import { backend } from './backend'
 import { askLocalAI } from './ai'
+import { openChat } from './openchat'
 import { useApp } from './store'
 import { fmt, topWords } from './nlp'
 import { sentimentStats } from './ui'
@@ -47,7 +48,13 @@ export default function AskWidget() {
     if (!qq.trim() || busy) return
     setBusy(true); setQ(''); setMsgs((m) => [...m, { me: true, text: qq.trim() }])
     let text = '', note: string | undefined
-    try { text = (await backend.call<{ answer: string }>('ask', { wsId, question: qq, lang })).answer }
+    try {
+      const week = inRange(posts, 7).filter((p) => p.lens === 'name'), st = sentimentStats(week)
+      const ctx = `brand ${profile?.orgName || 'unknown'}; this week ${st.total} mentions, reach ${fmt(st.reach)}, ${st.pos}% positive, ${st.neg}% negative; peers: ${peers.map((p) => p.name).join(', ') || 'none'}; topics: ${(profile?.topics || []).join(', ') || 'none'}`
+      const hist = [...msgs, { me: true, text: qq.trim() }].map((m) => ({ role: m.me ? 'user' as const : 'assistant' as const, content: m.text }))
+      text = await openChat(hist, ctx, lang === 'ar' ? 'ar' : 'en'); note = 'Temporary open-source chatbot (Gemma). It sees only summary numbers, never your posts.'
+    } catch { /* fall through to the built-in answers */ }
+    if (!text) try { text = (await backend.call<{ answer: string }>('ask', { wsId, question: qq, lang })).answer }
     catch {
       try { if (ai.provider === 'none') throw new Error('off'); text = await askLocalAI(ai, profile, posts, peers, qq, lang) }
       catch { text = answer(qq); note = ai.provider === 'none' ? 'Answered with built-in rules. Turn on a free AI provider in Settings > AI for full answers.' : 'The AI provider did not answer, so built-in rules were used. Check Settings > AI.' }
