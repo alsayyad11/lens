@@ -3,11 +3,11 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { ChevronDown, MessageCircle, SendHorizontal, Sparkles, X } from 'lucide-react'
 import { backend } from './backend'
 import { askLocalAI } from './ai'
-import { openChat } from './openchat'
+import { lensDigest, openChat } from './openchat'
 import { useApp } from './store'
 import { fmt, topWords } from './nlp'
 import { sentimentStats } from './ui'
-import { inRange, voice } from './Pages'
+import { evalAlert, inRange, voice } from './Pages'
 import { SOURCES } from './types'
 
 type Msg = { me: boolean; text: string; note?: string }
@@ -21,7 +21,7 @@ export function OpenAsk() {
 }
 
 export default function AskWidget() {
-  const { t, profile, posts, peers, lang, wsId, ai } = useApp()
+  const { t, profile, posts, peers, alerts, lang, wsId, ai } = useApp()
   const [open, setOpen] = useState(false); const [hint, setHint] = useState(false)
   const [q, setQ] = useState(''); const [msgs, setMsgs] = useState<Msg[]>([]); const [busy, setBusy] = useState(false)
   const end = useRef<HTMLDivElement>(null), input = useRef<HTMLInputElement>(null)
@@ -49,10 +49,10 @@ export default function AskWidget() {
     setBusy(true); setQ(''); setMsgs((m) => [...m, { me: true, text: qq.trim() }])
     let text = '', note: string | undefined
     try {
-      const week = inRange(posts, 7).filter((p) => p.lens === 'name'), st = sentimentStats(week)
-      const ctx = `brand ${profile?.orgName || 'unknown'}; this week ${st.total} mentions, reach ${fmt(st.reach)}, ${st.pos}% positive, ${st.neg}% negative; peers: ${peers.map((p) => p.name).join(', ') || 'none'}; topics: ${(profile?.topics || []).join(', ') || 'none'}`
+      const rules = alerts.map((al) => ({ ...al, ...evalAlert(al, posts, lang === 'ar') }))
+      const ctx = lensDigest(profile, posts, peers, rules)
       const hist = [...msgs, { me: true, text: qq.trim() }].map((m) => ({ role: m.me ? 'user' as const : 'assistant' as const, content: m.text }))
-      text = await openChat(hist, ctx, lang === 'ar' ? 'ar' : 'en'); note = 'Temporary open-source chatbot (Gemma). It sees only summary numbers, never your posts.'
+      text = await openChat(hist, ctx, lang === 'ar' ? 'ar' : 'en'); note = 'Temporary open-source chatbot (Gemma). It reads a summary of your workspace, including recent posts.'
     } catch { /* fall through to the built-in answers */ }
     if (!text) try { text = (await backend.call<{ answer: string }>('ask', { wsId, question: qq, lang })).answer }
     catch {
