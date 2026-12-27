@@ -1,8 +1,8 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { backend } from './backend'
 import { useApp } from './store'
-import { classify, demoPosts, fmt, matchesAny, topTags } from './nlp'
+import { classify, demoPosts, fmt, matchesAny, peerSamplePosts, topTags } from './nlp'
 import { toast } from 'sonner'
 import { Num } from './kit'
 import { Empty, Field, Meter, Stats, PostList, PostRow, safeUrl, SentimentBars, GridPattern, Modal, TwoWeight, logoDark, sentimentStats } from './ui'
@@ -16,7 +16,7 @@ import Combined from './Combined'
 import { rankMentions } from './decision'
 import { Delta, Donut, TrendChart } from './Dash'
 import { emotionOf, intentOf, langOf, searchMatch, INTENTS, INTENT_LABEL, type Intent } from './analyze'
-import { SOURCES, type AlertRule, type Lens, type Post, type Source } from './types'
+import { SOURCES, type Sentiment, type AlertRule, type Lens, type Post, type Source } from './types'
 
 const DAY = 86400000
 type Range = 1 | 7 | 30
@@ -26,23 +26,24 @@ const RangePills = ({ r, set }: { r: Range; set: (r: Range) => void }) => { cons
 export const Head = ({ eyebrow, title, children }: { eyebrow: string; title: string; children?: ReactNode }) => <div className="head"><div><div className="eyebrow">{eyebrow}</div><h1><TwoWeight text={title} /></h1></div><div className="row">{children}</div></div>
 
 /* ---------- shared: add a post / paste posts ---------- */
-export function AddPost({ onClose, lens = 'name' }: { onClose: () => void; lens?: Lens }) {
+export function AddPost({ onClose, lens = 'name', lock = false }: { onClose: () => void; lens?: Lens; lock?: boolean }) {
   const { t, wsId, peers } = useApp()
-  const [f, setF] = useState({ lens, author: '', source: 'X' as Source, text: '', peerId: peers[0]?.id || '', bulk: false })
+  const [f, setF] = useState({ lens, author: '', source: 'X' as Source, text: '', peerId: peers[0]?.id || '', bulk: false, sentiment: 'auto' as Sentiment | 'auto' })
   const save = async () => {
     if (!wsId || !f.text.trim()) return
     const texts = f.bulk ? f.text.split('\n').map((s) => s.trim()).filter(Boolean) : [f.text.trim()]
-    const rows = texts.map((text) => ({ lens: f.lens, author: f.author.trim() || 'Anonymous', source: f.source, text, ...classify(text), reach: Math.round(200 + Math.random() * 5000), reactions: Math.round(Math.random() * 300), ts: Date.now() - Math.round(Math.random() * 3600000), origin: 'manual' as const, kind: 'post' as const, recordedAt: Date.now(), ...(f.lens === 'peer' && f.peerId ? { peerId: f.peerId } : {}) }))
+    const rows = texts.map((text) => ({ lens: f.lens, author: f.author.trim() || 'Anonymous', source: f.source, text, ...(() => { const c = classify(text); return f.sentiment === 'auto' ? c : { sentiment: f.sentiment, urgent: f.sentiment === 'negative' && c.urgent } })(), reach: Math.round(200 + Math.random() * 5000), reactions: Math.round(Math.random() * 300), ts: Date.now() - Math.round(Math.random() * 3600000), origin: 'manual' as const, kind: 'post' as const, recordedAt: Date.now(), ...(f.lens === 'peer' && f.peerId ? { peerId: f.peerId } : {}) }))
     await backend.addMany(wsId, 'posts', rows); toast.success(rows.length === 1 ? 'Post added' : rows.length + ' posts added'); onClose()
   }
   return (
     <Modal title={f.bulk ? t('Paste posts') : t('Add a post')} onClose={onClose}>
       <h2 style={{ marginBottom: 16 }}>{f.bulk ? t('Paste posts') : t('Add a post')}</h2>
       <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-        <Field label={t('Which lens')}><select value={f.lens} onChange={(e) => setF({ ...f, lens: e.target.value as Lens })}><option value="name">{t('Name Lens')}</option><option value="field">{t('Field Lens')}</option><option value="peer">{t('Peer Lens')}</option></select></Field>
+        {!lock && <Field label={t('Which lens')}><select value={f.lens} onChange={(e) => setF({ ...f, lens: e.target.value as Lens })}><option value="name">{t('Name Lens')}</option><option value="field">{t('Field Lens')}</option></select></Field>}
         <Field label={t('Source')}><select value={f.source} onChange={(e) => setF({ ...f, source: e.target.value as Source })}>{SOURCES.map((s) => <option key={s}>{s}</option>)}</select></Field>
       </div>
       {f.lens === 'peer' && <Field label={t('Which peer')}><select value={f.peerId} onChange={(e) => setF({ ...f, peerId: e.target.value })}>{peers.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>}
+      <Field label={t('Tone')}><select value={f.sentiment} onChange={(e) => setF({ ...f, sentiment: e.target.value as Sentiment | 'auto' })}><option value="auto">{t('Let LENS decide')}</option><option value="positive">{t('Positive')}</option><option value="neutral">{t('Neutral')}</option><option value="negative">{t('Negative')}</option></select></Field>
       {!f.bulk && <Field label={t('Author')}><input value={f.author} onChange={(e) => setF({ ...f, author: e.target.value })} /></Field>}
       <Field label={t('Text')}><textarea value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} placeholder={f.bulk ? 'One post per line' : ''} /></Field>
       <div style={{ display: 'flex', gap: 8, justifyContent: 'space-between' }}>
@@ -115,9 +116,10 @@ export function voice(posts: Post[], peers: { id: string; name: string }[], me: 
 /* ---------- Name Lens ---------- */
 export function NameLens() {
   const { t, profile, posts, lang, canWrite, saveProfile, canAdmin } = useApp()
-  const [q, setQ] = useState(''); const [intent, setIntent] = useState<Intent | 'all'>('all'); const [tongue, setTongue] = useState<'all' | 'ar' | 'en'>('all'); const [starred, setStarred] = useState(false)
+  const [sp] = useSearchParams(); const spSent = sp.get('sent')
+  const [q, setQ] = useState(sp.get('q') || ''); const [intent, setIntent] = useState<Intent | 'all'>('all'); const [tongue, setTongue] = useState<'all' | 'ar' | 'en'>('all'); const [starred, setStarred] = useState(false)
   const searches = profile?.searches || []
-  const [r, setR] = useRange(); const [src, setSrc] = useState<Source | 'all'>('all'); const [sent, setSent] = useState<string>('all'); const [add, setAdd] = useState(false)
+  const [r, setR] = useRange(); const [src, setSrc] = useState<Source | 'all'>('all'); const [sent, setSent] = useState<string>(spSent === 'negative' || spSent === 'positive' || spSent === 'neutral' ? spSent : 'all'); const [add, setAdd] = useState(false)
   const base = inRange(posts.filter((p) => p.lens === 'name'), r)
   const list = base.filter((p) => (src === 'all' || p.source === src) && (sent === 'all' || p.sentiment === sent) && (intent === 'all' || intentOf(p) === intent) && (tongue === 'all' || langOf(p.text) === tongue) && (!starred || p.starred) && searchMatch(`${p.text} ${p.author}`, q))
   const st = sentimentStats(base)
@@ -138,7 +140,7 @@ export function NameLens() {
       <div className="grid" style={{ alignContent: 'start' }}><div className="card"><h2>{t('Sentiment by day')}</h2><SentimentBars posts={base} days={Math.min(r === 1 ? 7 : r, 14)} /></div>
         <div className="card"><h2 style={{ marginBottom: 12 }}>{t('Top sources')}</h2>{srcShare.map((x) => <Meter key={x.s} label={x.s} value={x.pct} />)}</div></div></div>
     <YourPages />
-    {add && <AddPost onClose={() => setAdd(false)} lens="name" />}
+    {add && <AddPost onClose={() => setAdd(false)} lens="name" lock />}
   </>)
 }
 function exportCsv(ps: Post[]) {
@@ -152,33 +154,37 @@ function exportCsv(ps: Post[]) {
 export function FieldLens() {
   const { t, profile, posts, saveProfile, canWrite, sources, lang } = useApp()
   const ar = lang === 'ar'; const stale = Object.values(sources.status || {}).length > 0 && Object.values(sources.status || {}).every((s) => ['stopped', 'failed'].includes(sourceHealth(s)))
-  const [r, setR] = useRange(); const [draft, setDraft] = useState(''); const [add, setAdd] = useState(false); const [limit, setLimit] = useState(false)
-  const topics = profile?.topics || []
-  const fp = inRange(posts.filter((p) => p.lens === 'field'), r)
-  const prev = posts.filter((p) => p.lens === 'field' && p.ts < Date.now() - r * DAY && p.ts >= Date.now() - 2 * r * DAY)
-  const rows = topics.map((tp) => { const n = fp.filter((p) => matchRule(p.text, tp)).length, o = prev.filter((p) => matchRule(p.text, tp)).length; return { tp, n, o, d: o >= 5 ? Math.round(((n - o) / o) * 100) : null as number | null } }).sort((a, b) => b.n - a.n)
+  const [r, setR] = useRange(); const [draft, setDraft] = useState(''); const [draftSrc, setDraftSrc] = useState<Source | ''>(''); const [fsrc, setFsrc] = useState<Source | 'all'>('all'); const [add, setAdd] = useState(false); const [limit, setLimit] = useState(false)
+  const [sp] = useSearchParams(); const fq = sp.get('q') || ''
+  const topics = profile?.topics || []; const tsrc = profile?.topicSources || {}
+  const fp = inRange(posts.filter((p) => p.lens === 'field' && (fsrc === 'all' || p.source === fsrc) && (!fq || matchesAny(p.text, [fq]))), r)
+  const prev = posts.filter((p) => p.lens === 'field' && (fsrc === 'all' || p.source === fsrc) && p.ts < Date.now() - r * DAY && p.ts >= Date.now() - 2 * r * DAY)
+  const rows = topics.map((tp) => { const ok = (p: Post) => !tsrc[tp] || p.source === tsrc[tp]; const n = fp.filter((p) => ok(p) && matchRule(p.text, tp)).length, o = prev.filter((p) => ok(p) && matchRule(p.text, tp)).length; return { tp, n, o, d: o >= 5 ? Math.round(((n - o) / o) * 100) : null as number | null } }).sort((a, b) => b.n - a.n)
   const words = topTags(fp.map((p) => p.text), 8, 2)
-  const addTopic = async () => { const v = draft.trim(); if (v && topics.length >= planOf(profile?.plan).topics) { setLimit(true); return } if (v && !topics.includes(v)) await saveProfile({ topics: [...topics, v] }); setDraft('') }
+  const addTopic = async () => { const v = draft.trim(); if (v && topics.length >= planOf(profile?.plan).topics) { setLimit(true); return } if (v && !topics.includes(v)) await saveProfile({ topics: [...topics, v], ...(draftSrc ? { topicSources: { ...tsrc, [v]: draftSrc } } : {}) }); setDraft(''); setDraftSrc('') }
 
   return (<>
     <Head eyebrow={t('What is moving in the field you choose')} title={t('Field Lens')}><RangePills r={r} set={setR} /><CollectButton />{canWrite && <button className="btn" onClick={() => setAdd(true)}>{t('Add a post')}</button>}</Head>
+    <div className="strip filters"><div className="row"><button className={'pill' + (fsrc === 'all' ? ' on' : '')} onClick={() => setFsrc('all')}>{t('All sources')}</button>{SOURCES.map((s) => <button key={s} className={'pill' + (fsrc === s ? ' on' : '')} onClick={() => setFsrc(s)}>{s}</button>)}</div></div>
+    {fq && <div className="banner">{lang === 'ar' ? `مفلتر على «${fq}»` : `Filtered by "${fq}"`} <Link to="/field">{t('Clear')}</Link></div>}
     {limit && <div className="banner">{t('Your plan is at its topic limit.')} <Link to="/plans">{t('See plans')}</Link></div>}
     <Stats items={[{ label: 'Mentions', icon: 'mentions', value: fp.length }, { label: 'Reach', icon: 'reach', value: fmt(sentimentStats(fp).reach) }, { label: 'Topics you follow', icon: 'topics', value: topics.length }, { label: 'Negative', icon: 'negative', value: sentimentStats(fp).neg + '%' }]} />
     <div className="grid g2"><div className="card"><h2 style={{ marginBottom: 12 }}>{t('Topics you follow')}</h2>
-      <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}><input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addTopic()} placeholder="#hashtag or keyword, or: growth -hacking" /><button className="btn" onClick={addTopic}>{t('Add')}</button></div>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}><input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addTopic()} placeholder="#hashtag or keyword, or: growth -hacking" /><select style={{ width: 'auto' }} aria-label={t('Source')} value={draftSrc} onChange={(e) => setDraftSrc(e.target.value as Source | '')}><option value="">{t('All sources')}</option>{SOURCES.map((s) => <option key={s} value={s}>{s}</option>)}</select><button className="btn" onClick={addTopic}>{t('Add')}</button></div>
       {isAmbiguousTerm(draft) && <p className="muted" style={{ fontSize: 12, marginTop: -8, marginBottom: 10 }}>{ar ? `«${draft}» ممكن تتلخبط مع كلمات تانية. هنطابقها ككلمة كاملة بس، وتقدر تضيف استبعاد زي: ${draft} -policy` : `"${draft}" can clash with other words. It will match as a whole word only. You can add an exclusion, e.g. ${draft} -policy`}</p>}
       {!rows.length && <div style={{ marginBottom: 12 }}><p className="muted" style={{ marginBottom: 8 }}>{ar ? 'ابدأ بواحد من دول، تقدر تعدّله بعدين. دي اقتراحات مش بيانات.' : 'Start with one of these and change it later. They are suggestions, not data.'}</p>{(ar ? startersFor(profile?.industry).ar : startersFor(profile?.industry).en).map((s) => <button key={s} className="chip" style={{ border: 0, cursor: 'pointer' }} onClick={() => canWrite && saveProfile({ topics: [...topics, s] })}>+ {s}</button>)}</div>}
-      {rows.length ? <table><tbody>{rows.map((x) => <tr key={x.tp}><td><b>{x.tp}</b>{isAmbiguousTerm(x.tp) && <div className="muted" style={{ fontSize: 11 }}>{ar ? 'اختصار ملتبس، بيتطابق ككلمة كاملة بس' : 'Ambiguous abbreviation, matched as a whole word only'}</div>}<div className="muted" style={{ fontSize: 11 }}>{topicStatusText(topicStatus(x.tp, posts, r, stale), ar)}</div></td><td>{x.n} {t('Mentions')}</td><td style={{ color: x.d === null ? 'var(--muted)' : x.d >= 0 ? 'var(--ok)' : 'var(--err)' }}>{x.d === null ? (x.n && !x.o ? t('New') : '—') : `${x.d >= 0 ? '+' : ''}${x.d}%`}</td><td><button className="chip" style={{ border: 0 }} onClick={() => saveProfile({ topics: topics.filter((z) => z !== x.tp) })}>×</button></td></tr>)}</tbody></table> : <p className="muted">—</p>}</div>
+      {rows.length ? <table><tbody>{rows.map((x) => <tr key={x.tp}><td><b>{x.tp}</b>{tsrc[x.tp] && <span className="tag" style={{ marginInlineStart: 8 }}>{tsrc[x.tp]}</span>}{isAmbiguousTerm(x.tp) && <div className="muted" style={{ fontSize: 11 }}>{ar ? 'اختصار ملتبس، بيتطابق ككلمة كاملة بس' : 'Ambiguous abbreviation, matched as a whole word only'}</div>}<div className="muted" style={{ fontSize: 11 }}>{topicStatusText(topicStatus(x.tp, posts, r, stale), ar)}</div></td><td>{x.n} {t('Mentions')}</td><td style={{ color: x.d === null ? 'var(--muted)' : x.d >= 0 ? 'var(--ok)' : 'var(--err)' }}>{x.d === null ? (x.n && !x.o ? t('New') : '—') : `${x.d >= 0 ? '+' : ''}${x.d}%`}</td><td><button className="chip" style={{ border: 0 }} onClick={() => saveProfile({ topics: topics.filter((z) => z !== x.tp) })}>×</button></td></tr>)}</tbody></table> : <p className="muted">—</p>}</div>
       <div className="card"><h2 style={{ marginBottom: 12 }}>{t('Trending in your field')}</h2>{words.length ? words.map((w) => <div className="row2" key={w.word} style={{ padding: '10px 0', borderBottom: '1px solid var(--line)' }}><span>{w.word}</span><b>{w.count}</b></div>) : <p className="muted">{t('No hashtag is repeated enough yet. Collect more posts or add topics you follow.')}</p>}</div></div>
     <div style={{ marginTop: 18 }}><GrowthActions /></div>
     <div className="card" style={{ marginTop: 18 }}><h2>{t('Field Lens')}</h2><PostList posts={fp} limit={8} /></div>
-    {add && <AddPost onClose={() => setAdd(false)} lens="field" />}
+    {add && <AddPost onClose={() => setAdd(false)} lens="field" lock />}
   </>)
 }
 
 /* ---------- Peer Lens ---------- */
 export function PeerLens() {
-  const { t, wsId, profile, posts, peers, canWrite } = useApp()
+  const { t, wsId, profile, posts, peers, canWrite, lang } = useApp()
+  const [sp] = useSearchParams(); const pq = sp.get('q') || ''
   const [r, setR] = useRange(); const [name, setName] = useState(''); const [links, setLinks] = useState<Partial<Record<Source, string>>>({}); const [add, setAdd] = useState(false); const [limit, setLimit] = useState(false)
   const v = voice(posts, peers, profile?.orgName || t('You'), r)
   const addPeer = async () => { if (!wsId || !name.trim()) return; if (peers.length >= planOf(profile?.plan).peers) { setLimit(true); return }; await backend.add(wsId, 'peers', { name: name.trim(), links }); setName(''); setLinks({}) }
@@ -191,21 +197,26 @@ export function PeerLens() {
         <div className="linkgrid">{SOURCES.filter((s) => s !== 'News').map((s) => <Field key={s} label={s}><input placeholder="https://" value={links[s] || ''} onChange={(e) => setLinks({ ...links, [s]: e.target.value })} /></Field>)}</div><button className="btn coral" onClick={addPeer}>{t('Save peer')}</button></div></div>
     <PeerBoard />
     <div style={{ marginTop: 18 }}><PeerSuggestions /></div>
-    {peers.map((p) => { const ps = inRange(posts.filter((x) => x.peerId === p.id), r); const st = sentimentStats(ps); return (
+    {pq && <div className="banner" style={{ marginTop: 18 }}>{lang === 'ar' ? `مفلتر على «${pq}»` : `Filtered by "${pq}"`} <Link to="/peer">{t('Clear')}</Link></div>}
+    {peers.map((p) => { const all = posts.filter((x) => x.peerId === p.id); const ps = inRange(all.filter((x) => !pq || matchesAny(x.text, [pq])), r); const st = sentimentStats(ps); return (
       <div className="card" key={p.id} style={{ marginTop: 18 }}><div className="head" style={{ marginBottom: 6 }}><h2>{p.name}</h2><div className="row"><span className="tag">{ps.length} {t('Mentions')}</span><span className="tag positive">{st.pos}%</span><span className="tag negative">{st.neg}%</span><button className="btn ghost small" onClick={() => backend.remove(wsId, 'peers', p.id)}>{t('Delete')}</button></div></div>
         <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>{Object.entries(p.links).filter(([, u]) => safeUrl(u)).map(([k, u]) => <a key={k} href={safeUrl(u)} target="_blank" rel="noreferrer" style={{ marginInlineEnd: 12 }}>{k}</a>)}</div>
-        {ps.slice(0, 4).map((x) => <PostRow key={x.id} p={x} />)}</div>) })}
-    {add && <AddPost onClose={() => setAdd(false)} lens="peer" />}
+        {ps.slice(0, 4).map((x) => <PostRow key={x.id} p={x} />)}{!all.length && canWrite && <div className="empty" style={{ marginTop: 8 }}><span>{lang === 'ar' ? 'لسه مفيش منشورات للمنافس ده.' : 'No posts for this peer yet.'}</span><button className="btn ghost small" onClick={() => wsId && backend.addMany(wsId, 'posts', peerSamplePosts(p))}>{lang === 'ar' ? 'أضف بيانات تجريبية' : 'Add sample posts'}</button></div>}</div>) })}
+    {add && <AddPost onClose={() => setAdd(false)} lens="peer" lock />}
   </>)
 }
 
 /* ---------- Alerts ---------- */
-export function evalAlert(a: AlertRule, posts: Post[], ar = false): { fired: boolean; detail: string } {
+export function evalAlert(a: AlertRule, posts: Post[], ar = false): { fired: boolean; detail: string; parts?: { lens: Lens; n: number }[] } {
   const last = posts.filter((p) => p.ts >= Date.now() - DAY)
   if (a.type === 'negative_spike') { const n = last.filter((p) => p.lens === 'name' && p.sentiment === 'negative').length; return { fired: n >= a.threshold, detail: ar ? `${n} سلبية خلال ٢٤ ساعة (الحد ${a.threshold})` : `${n} negative in 24h (limit ${a.threshold})` } }
   if (a.type === 'volume') { const n = last.filter((p) => p.lens === 'name').length; return { fired: n >= a.threshold, detail: ar ? `${n} إشارة خلال ٢٤ ساعة (الحد ${a.threshold})` : `${n} mentions in 24h (limit ${a.threshold})` } }
-  const n = posts.filter((p) => p.ts >= Date.now() - 7 * DAY && matchesAny(p.text, [a.keyword])).length; return { fired: n >= Math.max(1, a.threshold), detail: ar ? `ظهرت «${a.keyword}» ${n} مرات خلال ٧ أيام` : `"${a.keyword}" seen ${n}x in 7 days` }
+  const hit = posts.filter((p) => p.ts >= Date.now() - 7 * DAY && matchesAny(p.text, [a.keyword])); const n = hit.length
+  const parts = (['name', 'field', 'peer'] as Lens[]).map((lens) => ({ lens, n: hit.filter((p) => p.lens === lens).length })).filter((x) => x.n > 0)
+  return { fired: n >= Math.max(1, a.threshold), detail: ar ? `ظهرت «${a.keyword}» ${n} مرات خلال ٧ أيام` : `"${a.keyword}" seen ${n}x in 7 days`, parts }
 }
+const LENS_NAME: Record<Lens, string> = { name: 'Name Lens', field: 'Field Lens', peer: 'Peer Lens' }
+const LENS_PATH: Record<Lens, string> = { name: '/name', field: '/field', peer: '/peer' }
 export function Alerts() {
   const { t, lang, wsId, posts, alerts, canWrite } = useApp()
   const [f, setF] = useState({ name: '', type: 'negative_spike' as AlertRule['type'], threshold: 5, keyword: '' }); const [open, setOpen] = useState(false)
@@ -216,7 +227,7 @@ export function Alerts() {
   const review = rows.filter((x) => x.a.active && x.fired && !visible(x.a))
   const quiet = rows.filter((x) => !(x.a.active && x.fired))
   const save = async () => { if (!wsId || !f.name.trim()) return; await backend.add(wsId, 'alerts', { ...f, active: true }); toast.success('Alert rule created'); setOpen(false); setF({ name: '', type: 'negative_spike', threshold: 5, keyword: '' }) }
-  const reveal = (a: AlertRule) => { if (!wsId) return; backend.update(wsId, 'alerts', a.id, { shown: a.shown === false }); toast(a.shown === false ? (ar ? 'القاعدة ظاهرة للفريق' : 'Rule is now shown to the team') : (ar ? 'القاعدة مخفية للمراجعة' : 'Rule hidden for review')) }
+  const reveal = (a: AlertRule) => { if (!wsId) return; backend.update(wsId, 'alerts', a.id, { shown: a.shown === false }); toast(a.shown === false ? (ar ? 'القاعدة رجعت لقائمة التنبيهات' : 'Rule is back on your alerts list') : (ar ? 'القاعدة اتأجلت وبعيدة عن التنبيهات' : 'Rule set aside, it will not show as an alert')) }
   const toggle = (a: AlertRule) => { if (!wsId) return; backend.update(wsId, 'alerts', a.id, { active: !a.active }); toast(a.active ? 'Rule paused' : 'Rule resumed') }
   const kindLabel = (a: AlertRule) => t(a.type === 'negative_spike' ? 'Negative mentions spike' : a.type === 'keyword' ? 'Keyword appears' : 'Mention volume')
   const why = (a: AlertRule) => a.type === 'negative_spike' ? (ar ? 'تزايد الانتقاد قد يتحول لأزمة إن لم يُرد عليه مبكرًا.' : 'A cluster of criticism can turn into a crisis if nobody answers early.') : a.type === 'keyword' ? (ar ? 'الكلمة التي تتابعها ظهرت في النقاش.' : 'A word you track has entered the conversation.') : (ar ? 'ارتفاع حجم الحديث عنك أكثر من المعتاد.' : 'People are talking about you more than usual.')
@@ -232,12 +243,13 @@ export function Alerts() {
           <h3>{x.a.name}</h3>
           <p className="alertwhat">{x.detail}</p>
           <dl className="alertdl"><dt>{ar ? 'لماذا يهم' : 'Why it matters'}</dt><dd>{why(x.a)}</dd><dt>{ar ? 'ماذا تفعل' : 'What to do'}</dt><dd>{todo(x.a)}</dd></dl>
-          <div className="row"><Link className="btn coral small" to="/name">{t('Name Lens')}</Link></div>
+          {x.parts && x.parts.length > 0 && <p className="muted" style={{ fontSize: 13, margin: '0 0 10px' }}>{x.parts.map((q) => `${t(LENS_NAME[q.lens])} ${q.n}`).join(' · ')}</p>}
+          <div className="row">{x.a.type === 'keyword' && x.parts?.length ? x.parts.map((q, i) => <Link key={q.lens} className={'btn small ' + (i === 0 ? 'coral' : 'ghost')} to={`${LENS_PATH[q.lens]}?q=${encodeURIComponent(x.a.keyword)}`}>{t(LENS_NAME[q.lens])} ({q.n})</Link>) : <Link className="btn coral small" to={x.a.type === 'negative_spike' ? '/name?sent=negative' : '/name'}>{t('Name Lens')}</Link>}</div>
         </div>) : <div className="empty"><b>{ar ? 'لا شيء يحتاج انتباهك الآن.' : 'Nothing needs your attention right now.'}</b><span>{ar ? 'سنظهر هنا أي قاعدة تتجاوز حدّها.' : 'Any rule that passes its limit will appear here.'}</span></div>}
-      {review.length > 0 && <div className="card" style={{ marginTop: 14 }}><h2 style={{ marginBottom: 6 }}>{ar ? 'تحت المراجعة' : 'Under review'} <span className="tag">{review.length}</span></h2><p className="muted" style={{ marginBottom: 8 }}>{ar ? 'اتجمّعت واتقيّمت، بس لسه مش ظاهرة للفريق.' : 'Collected and checked, but not shown to the team yet.'}</p>{review.map((x) => <div className="row2" key={x.a.id} style={{ padding: '8px 0', borderBottom: '1px solid var(--line)' }}><div><b>{x.a.name}</b><div className="muted" style={{ fontSize: 12 }}>{x.detail}</div></div>{canWrite && <button className="btn ghost small" onClick={() => reveal(x.a)}>{ar ? 'اظهرها للفريق' : 'Show to team'}</button>}</div>)}</div>}
+      {review.length > 0 && <div className="card" style={{ marginTop: 14 }}><h2 style={{ marginBottom: 6 }}>{ar ? 'مؤجّلة' : 'Set aside'} <span className="tag">{review.length}</span></h2><p className="muted" style={{ marginBottom: 8 }}>{ar ? 'اتجمّعت واتقيّمت، بس مش بتظهر في قايمة التنبيهات.' : 'Checked as usual, but not shown in your alerts list.'}</p>{review.map((x) => <div className="row2" key={x.a.id} style={{ padding: '8px 0', borderBottom: '1px solid var(--line)' }}><div><b>{x.a.name}</b><div className="muted" style={{ fontSize: 12 }}>{x.detail}</div></div>{canWrite && <button className="btn ghost small" onClick={() => reveal(x.a)}>{ar ? 'اظهرها للفريق' : 'Show to team'}</button>}</div>)}</div>}
       </div>
       <div className="card"><h2 style={{ marginBottom: 6 }}>{t('Your rules')}</h2>
-        {rows.length ? <table><tbody>{rows.map((x) => <tr key={x.a.id}><td><b>{x.a.name}</b><br /><small className="muted">{kindLabel(x.a)}</small></td><td><span className={'tag ' + (x.a.active ? (x.fired ? 'negative' : 'positive') : '')}>{!x.a.active ? (ar ? 'متوقف' : 'Paused') : x.fired ? (ar ? 'مفعّل' : 'Triggered') : (ar ? 'هادئ' : 'Quiet')}</span></td>{canWrite && <td><button className="btn ghost small" onClick={() => toggle(x.a)}>{x.a.active ? (ar ? 'إيقاف' : 'Pause') : (ar ? 'تشغيل' : 'Resume')}</button><button className="btn ghost small" style={{ marginInlineStart: 6 }} onClick={() => reveal(x.a)} title={ar ? 'التجميع والعرض للفريق مفتاحين منفصلين' : 'Collecting and showing to the team are separate switches'}>{x.a.shown === false ? (ar ? 'اظهر للفريق' : 'Show to team') : (ar ? 'اخفِ للمراجعة' : 'Hide for review')}</button></td>}</tr>)}</tbody></table>
+        {rows.length ? <table><tbody>{rows.map((x) => <tr key={x.a.id}><td><b>{x.a.name}</b><br /><small className="muted">{kindLabel(x.a)}</small></td><td><span className={'tag ' + (x.a.active ? (x.fired ? 'negative' : 'positive') : '')}>{!x.a.active ? (ar ? 'متوقف' : 'Paused') : x.fired ? (ar ? 'مفعّل' : 'Triggered') : (ar ? 'هادئ' : 'Quiet')}</span></td>{canWrite && <td><button className="btn ghost small" onClick={() => toggle(x.a)}>{x.a.active ? (ar ? 'إيقاف' : 'Pause') : (ar ? 'تشغيل' : 'Resume')}</button><button className="btn ghost small" style={{ marginInlineStart: 6 }} onClick={() => reveal(x.a)} title={ar ? 'القاعدة بتفضل شغالة، بس مش بتظهر كتنبيه' : 'The rule keeps running but will not show as an alert'}>{x.a.shown === false ? (ar ? 'رجّعها' : 'Bring back') : (ar ? 'أجّلها' : 'Set aside')}</button></td>}</tr>)}</tbody></table>
           : <div className="empty"><b>{ar ? 'لا توجد قواعد بعد.' : 'No rules yet.'}</b><span>{ar ? 'أنشئ قاعدة لتُنبَّه عند ارتفاع السلبية أو ظهور كلمة تتابعها.' : 'Create a rule to be warned when criticism spikes or a tracked word shows up.'}</span></div>}
         {quiet.length > 0 && fired.length > 0 && <p className="muted" style={{ marginTop: 10 }}>{quiet.length} {ar ? 'قواعد هادئة.' : 'rules are quiet.'}</p>}
       </div>
