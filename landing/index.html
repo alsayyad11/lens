@@ -141,7 +141,7 @@ html{scroll-behavior:smooth;scroll-padding-top:84px}
 .no .tf{background:linear-gradient(90deg,#FFB199,#FF5A36)}.yes .tf{background:linear-gradient(90deg,#38C6FF,#3DDC97)}
 .ev{position:absolute;top:10px;width:0;opacity:.35;transition:opacity .4s}
 .ev.on{opacity:1}
-.ev u{position:absolute;left:-12px;top:0;width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid #C9D0E8;box-sizing:border-box;transition:all .35s;transform:scale(.8)}
+.ev u{position:absolute;left:-12px;top:0;width:24px;height:24px;border-radius:50%;background:#fff;border:3px solid #C9D0E8;box-sizing:border-box;transition:background-color .35s,border-color .35s,transform .35s;transform:scale(.8)}
 .yes .ev u{background:#0B2275;border-color:rgba(255,255,255,.3)}
 .ev.on u{transform:scale(1)}
 .no .ev.on u{border-color:#FF5A36;background:#fff}.yes .ev.on u{border-color:#38C6FF;background:#38C6FF;box-shadow:0 0 0 6px rgba(56,198,255,.2)}
@@ -300,9 +300,9 @@ var started=false;if('IntersectionObserver' in window){new IntersectionObserver(
 .hwline{position:absolute;left:23px;top:24px;bottom:24px;width:2px;background:#DDE3FA;border-radius:1px}
 .hwline i{display:block;width:100%;height:calc(var(--p,0)*100%);background:linear-gradient(#1D4BFF,#38C6FF);border-radius:1px}
 .hws{position:relative;display:grid;grid-template-columns:48px minmax(0,1fr) minmax(0,1.1fr);gap:28px;align-items:center}
-.hwn{position:relative;z-index:1;width:48px;height:48px;border-radius:24px;background:#fff;border:2px solid #C9D0E8;color:#6A7494;font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;transition:all .5s}
+.hwn{position:relative;z-index:1;width:48px;height:48px;border-radius:24px;background:#fff;border:2px solid #C9D0E8;color:#6A7494;font-weight:700;font-size:18px;display:flex;align-items:center;justify-content:center;transition:background-color .5s,border-color .5s,color .5s,box-shadow .5s}
 .hws.on .hwn{background:#06133D;border-color:#06133D;color:#38C6FF;box-shadow:0 0 0 8px rgba(56,198,255,.18)}
-.hwt{opacity:.45;transform:translateY(10px);transition:all .7s cubic-bezier(.2,.7,.2,1)}
+.hwt{opacity:.45;transform:translateY(10px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1)}
 .hws.on .hwt{opacity:1;transform:none}
 .hwt h3{margin:0 0 8px;font-family:'Inter',sans-serif;font-weight:600;font-size:clamp(22px,2.2vw,28px);letter-spacing:-.01em;color:#06133D}
 .hwt p{margin:0;font-size:17px;line-height:1.55;color:#4A5575}
@@ -374,7 +374,7 @@ var started=false;if('IntersectionObserver' in window){new IntersectionObserver(
 .wfbar{height:4px;border-radius:2px;background:#26357A;overflow:hidden}.wfbar u{display:block;height:100%;border-radius:2px;background:linear-gradient(90deg,#1D4BFF,#38C6FF)}
 .wfbtn{align-self:flex-start;font-size:12px;font-weight:700;background:#38C6FF;color:#06133D;border-radius:9px;padding:6px 11px}
 .wfb{display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:#B9C3E6}
-.wfb b{display:inline-block;width:8px;height:8px;border-radius:50%;background:#35D3A2}
+.wfb b{display:none}
 .hws.on .wfb b{animation:wfPulse 1.6s infinite}
 @keyframes wfPulse{50%{opacity:.25}}
 @media (max-width:820px){.wfr{grid-template-columns:1fr;gap:10px}.wfr:before,.wfd{display:none}.wfn{min-height:0}}
@@ -387,7 +387,7 @@ var started=false;if('IntersectionObserver' in window){new IntersectionObserver(
 .hwv{min-height:210px;height:auto}
 .hwnav{list-style:none;margin:30px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
 .hwnav li{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:14px;font-size:15px;font-weight:600;color:#8A93B2;transition:background .3s,color .3s}
-.hwnav b{flex:none;width:26px;height:26px;border-radius:13px;border:2px solid #C9D0E8;display:flex;align-items:center;justify-content:center;font-size:12px;color:#8A93B2;transition:all .3s}
+.hwnav b{flex:none;width:26px;height:26px;border-radius:13px;border:2px solid #C9D0E8;display:flex;align-items:center;justify-content:center;font-size:12px;color:#8A93B2;transition:background-color .3s,border-color .3s,color .3s}
 .hwnav li.a{background:#fff;color:#06133D;box-shadow:0 10px 24px -16px rgba(6,19,61,.4)}
 .hwnav li.a b{background:#06133D;border-color:#06133D;color:#38C6FF}
 .hwnav li.d b{background:#DDF6EA;border-color:#DDF6EA;color:#0B7A55}.hwnav li.d{color:#4A5575}

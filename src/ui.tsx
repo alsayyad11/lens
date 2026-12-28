@@ -15,7 +15,7 @@ import { useApp } from './store'
 export const Logo = ({ light = true, mark = false, height = 34 }: { light?: boolean; mark?: boolean; height?: number }) => {
   const { lang } = useApp()
   const src = mark ? (light ? markLight : markDark) : lang === 'ar' ? (light ? arLogoRev : arLogo) : light ? enLogoRev : enLogo
-  return <img className="brandlogo" src={src} height={height} alt="LENS" />
+  return <img className="brandlogo" src={src} height={height} alt="LENS" translate="no" />
 }
 export const logoDark = { en: enLogo, ar: arLogo }
 
