@@ -587,3 +587,6 @@ a.signal{align-items:flex-start}
 .askcfg label{display:grid;gap:4px;color:var(--muted)}
 .askcfg select,.askcfg input{font:inherit;padding:7px 9px;border:1px solid var(--line-strong);border-radius:8px;background:var(--surface,#fff);color:var(--ink)}
 .askcfg small{color:var(--muted)}
+
+/* Touch: no double-tap zoom delay on controls */
+button,a,[role=button],input,select,summary,label{touch-action:manipulation}
