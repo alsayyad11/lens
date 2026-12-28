@@ -37,17 +37,36 @@ const ENDPOINTS: { url: string; model: string }[] = [
   { url: 'https://text.pollinations.ai/openai', model: 'openai' }, // gpt-oss, open weights
 ]
 
-export async function openChat(history: ChatTurn[], context: string, lang: 'en' | 'ar'): Promise<string> {
+export type ChatModel = { id: string; label: string; needsKey: boolean }
+/** Models offered in the chat. "auto" needs no key; the rest use the person's own LLM7 key. */
+export const CHAT_MODELS: ChatModel[] = [
+  { id: 'auto', label: 'Auto (free, no key)', needsKey: false },
+  { id: 'deepseek-v4.1-flash', label: 'DeepSeek V4.1 Flash', needsKey: true },
+  { id: 'gpt-6.2-sol', label: 'GPT 6.2 Sol', needsKey: true },
+  { id: 'gpt-oss:120b', label: 'GPT-OSS 120B', needsKey: true },
+  { id: 'glm-5.3-flash', label: 'GLM 5.3 Flash', needsKey: true },
+  { id: 'llama-4-maverick', label: 'Llama 4 Maverick', needsKey: true },
+  { id: 'Qwen3.8-Flash', label: 'Qwen 3.8 Flash', needsKey: true },
+]
+const LLM7 = 'https://api.llm7.io/v1/chat/completions'
+export type ChatOpts = { model?: string; key?: string }
+
+export async function openChat(history: ChatTurn[], context: string, lang: 'en' | 'ar', opts: ChatOpts = {}): Promise<{ text: string; model: string }> {
   const system = `You are a friendly, capable assistant inside LENS, a social listening product. You can talk about anything, like a normal chat assistant. Answer in the language the person writes in${lang === 'ar' ? ' (default to Egyptian Arabic)' : ''}. Keep answers short and clear. When the person asks about their LENS data, use only the workspace data below and say so if it is not enough. Never invent posts, numbers or names.\n\nWORKSPACE DATA\n${context}`
   const messages = [{ role: 'system', content: system }, ...history.slice(-10)]
+  const key = (opts.key || '').trim()
+  const chosen = opts.model && opts.model !== 'auto' && key ? [{ url: LLM7, model: opts.model, key }] : []
+  const free = ENDPOINTS.map((e) => ({ ...e, key: '' }))
   let last: Error = new Error('no endpoint answered')
-  for (const e of ENDPOINTS) {
+  for (const e of [...chosen, ...free]) {
     try {
-      const r = await fetch(e.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ model: e.model, max_tokens: 700, temperature: 0.6, messages }) })
+      const headers: Record<string, string> = { 'content-type': 'application/json' }
+      if (e.key) headers.authorization = 'Bearer ' + e.key
+      const r = await fetch(e.url, { method: 'POST', headers, body: JSON.stringify({ model: e.model, max_tokens: 700, temperature: 0.6, messages }) })
       if (!r.ok) throw new Error(`${e.model} answered ${r.status}`)
       const j: any = await r.json()
       const out = String(j.choices?.[0]?.message?.content || '').trim()
-      if (out) return out
+      if (out) return { text: out, model: e.model }
       throw new Error(`${e.model} returned nothing`)
     } catch (err) { last = err as Error }
   }

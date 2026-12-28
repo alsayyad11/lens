@@ -1,6 +1,7 @@
 // English is the source language; Arabic is looked up by the English phrase.
 export const AR: Record<string, string> = {
   "What changed": "اللي اتغيّر",
+  "Model": "الموديل", "Your LLM7 key": "مفتاح LLM7 بتاعك", "Model and key": "الموديل والمفتاح", "The key stays in this browser. Models other than Auto need it. Without it, Auto is used.": "المفتاح بيفضل في المتصفح ده بس. أي موديل غير Auto محتاجه، ومن غيره بيشتغل Auto.",
   "Not enough history yet": "لسه مفيش تاريخ كفاية", "New": "جديد", "Soon": "قريبًا",
   "Mentions flagged as urgent that you have not handled yet": "إشارات معلّمة عاجلة ولسه ما اتعاملتش معاها",
   "Negative or urgent mentions you have not handled yet": "إشارات سلبية أو عاجلة ولسه ما اتعاملتش معاها",

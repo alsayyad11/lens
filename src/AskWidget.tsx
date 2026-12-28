@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { ChevronDown, MessageCircle, SendHorizontal, Sparkles, X } from 'lucide-react'
+import { ChevronDown, MessageCircle, SendHorizontal, Settings, Sparkles, X } from 'lucide-react'
 import { backend } from './backend'
 import { askLocalAI } from './ai'
-import { lensDigest, openChat } from './openchat'
+import { CHAT_MODELS, lensDigest, openChat } from './openchat'
 import { useApp } from './store'
 import { fmt, topWords } from './nlp'
 import { sentimentStats } from './ui'
@@ -23,6 +23,9 @@ export function OpenAsk() {
 export default function AskWidget() {
   const { t, profile, posts, peers, alerts, lang, wsId, ai } = useApp()
   const [open, setOpen] = useState(false); const [hint, setHint] = useState(false)
+  const ls = (k: string, d = '') => { try { return localStorage.getItem(k) || d } catch { return d } }
+  const [model, setModel] = useState(() => ls('lens_chat_model', 'auto')); const [chatKey, setChatKey] = useState(() => ls('lens_chat_key')); const [cfg, setCfg] = useState(false)
+  const save = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* private mode */ } }
   const [q, setQ] = useState(''); const [msgs, setMsgs] = useState<Msg[]>([]); const [busy, setBusy] = useState(false)
   const end = useRef<HTMLDivElement>(null), input = useRef<HTMLInputElement>(null)
   const show = () => { setOpen(true); setHint(false); try { sessionStorage.setItem(HINTED, '1') } catch { /* private mode */ } }
@@ -52,7 +55,7 @@ export default function AskWidget() {
       const rules = alerts.map((al) => ({ ...al, ...evalAlert(al, posts, lang === 'ar') }))
       const ctx = lensDigest(profile, posts, peers, rules)
       const hist = [...msgs, { me: true, text: qq.trim() }].map((m) => ({ role: m.me ? 'user' as const : 'assistant' as const, content: m.text }))
-      text = await openChat(hist, ctx, lang === 'ar' ? 'ar' : 'en'); note = 'Temporary open-source chatbot (Gemma). It reads a summary of your workspace, including recent posts.'
+      const o = await openChat(hist, ctx, lang === 'ar' ? 'ar' : 'en', { model, key: chatKey }); text = o.text; note = `Model: ${o.model}. It reads a summary of your workspace, including recent posts.`
     } catch { /* fall through to the built-in answers */ }
     if (!text) try { text = (await backend.call<{ answer: string }>('ask', { wsId, question: qq, lang })).answer }
     catch {
@@ -66,7 +69,8 @@ export default function AskWidget() {
   return (
     <div className="askw noprint">
       {open && <section className="askpanel" role="dialog" aria-label={t('Ask LENS')} onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}>
-        <header><i><Sparkles size={20} /></i><div><b>{t('Ask LENS')}</b><small>{t('Answers from your data')}</small></div><button aria-label={t('Close')} onClick={() => setOpen(false)}><ChevronDown size={20} /></button></header>
+        <header><i><Sparkles size={20} /></i><div><b>{t('Ask LENS')}</b><small>{t('Answers from your data')}</small></div><button aria-label={t('Model and key')} aria-expanded={cfg} onClick={() => setCfg((v) => !v)}><Settings size={18} /></button><button aria-label={t('Close')} onClick={() => setOpen(false)}><ChevronDown size={20} /></button></header>
+        {cfg && <div className="askcfg"><label>{t('Model')}<select value={model} onChange={(e) => { setModel(e.target.value); save('lens_chat_model', e.target.value) }}>{CHAT_MODELS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}</select></label><label>{t('Your LLM7 key')}<input type="password" autoComplete="off" value={chatKey} placeholder="llm7 token" onChange={(e) => { setChatKey(e.target.value); save('lens_chat_key', e.target.value) }} /></label><small>{t('The key stays in this browser. Models other than Auto need it. Without it, Auto is used.')}</small></div>}
         <div className="askbody" aria-live="polite">
           <div className="bubble">{hello}</div>
           {msgs.map((m, i) => <div key={i} className={'bubble' + (m.me ? ' me' : '')} dir="auto">{m.text}{m.note && <small>{t(m.note)}</small>}</div>)}
