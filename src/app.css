@@ -131,7 +131,7 @@ td select{width:auto}
 .focus{display:grid;grid-template-columns:1fr 270px;padding:0;overflow:hidden;margin-bottom:20px;border-color:var(--line-strong);background:linear-gradient(135deg,var(--surface) 55%,var(--accent-soft) 160%)}
 .focus-main{padding:26px 28px 24px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
 .focus-main .eyebrow{display:inline-flex;align-items:center;gap:8px;color:var(--ink-2);font-weight:600}
-.focus-main .eyebrow:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--sky);box-shadow:0 0 0 4px rgba(56,198,255,.22)}
+.focus-main .eyebrow:before{content:none}
 .focus h2{font-size:26px;line-height:1.2;font-weight:600;letter-spacing:-.025em}
 .quote{margin:2px 0 0;padding:2px 0 2px 14px;border-inline-start:3px solid var(--neg);font-size:16px;line-height:1.55;color:var(--ink-2);max-width:62ch}
 [dir=rtl] .quote{padding:2px 14px 2px 0}

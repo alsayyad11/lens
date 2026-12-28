@@ -62,7 +62,7 @@ input::placeholder,textarea::placeholder{color:#8D97B3}
 .side{padding:22px 14px 16px;gap:2px}
 .ws{margin:18px 0 10px;padding:11px 12px;border-radius:var(--r-md);background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08)}
 .ws b{font-size:var(--fs-md)}.ws small{font-size:var(--fs-xs)}
-.navgrp{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#7F90B5;font-weight:600;padding:16px 12px 6px}
+.navgrp{font-size:12px;color:#7F90B5;font-weight:600;padding:16px 12px 6px}
 [dir=rtl] .navgrp{letter-spacing:0}
 .nav{position:relative;padding:9px 12px;border-radius:var(--r-sm);font-size:var(--fs-md);font-weight:500;gap:12px;color:#C9D6EB}
 .nav:hover{background:rgba(255,255,255,.07);color:#fff}
