@@ -59,15 +59,23 @@ export const PostRow = ({ p }: { p: Post }) => {
   )
 }
 export const SentimentBars = ({ posts, days = 7 }: { posts: Post[]; days?: number }) => {
+  const { t } = useApp()
   const dayMs = 86400000, start = new Date(); start.setHours(0, 0, 0, 0)
   const cols = Array.from({ length: days }, (_, i) => { const d0 = start.getTime() - (days - 1 - i) * dayMs
     const inDay = posts.filter((p) => p.ts >= d0 && p.ts < d0 + dayMs)
-    return { label: new Date(d0).toLocaleDateString('en', { weekday: 'narrow' }), pos: inDay.filter((p) => p.sentiment === 'positive').length, neu: inDay.filter((p) => p.sentiment === 'neutral').length, neg: inDay.filter((p) => p.sentiment === 'negative').length } })
-  const max = Math.max(1, ...cols.map((c) => c.pos + c.neu + c.neg))
+    const pos = inDay.filter((p) => p.sentiment === 'positive').length, neu = inDay.filter((p) => p.sentiment === 'neutral').length, neg = inDay.filter((p) => p.sentiment === 'negative').length
+    return { label: new Date(d0).toLocaleDateString('en', { weekday: days <= 7 ? 'short' : 'narrow' }), full: new Date(d0).toLocaleDateString('en', { weekday: 'long', month: 'short', day: 'numeric' }), pos, neu, neg, total: pos + neu + neg } })
+  const max = Math.max(1, ...cols.map((c) => c.total))
   return (
-    <div className="bars">{cols.map((c, i) => (
-      <div className="bar" key={i}><div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', height: '88%', gap: 2 }}>
-        <span style={{ height: `${(c.neg / max) * 100}%`, background: 'var(--err)' }} /><span style={{ height: `${(c.neu / max) * 100}%`, background: 'var(--neu)' }} /><span style={{ height: `${(c.pos / max) * 100}%`, background: 'var(--ok)' }} /></div><em>{c.label}</em></div>))}</div>
+    <>
+      <div className="bars" role="img" aria-label={t('Sentiment by day')}>{cols.map((c, i) => (
+        <div className="bar" key={i} title={`${c.full}: ${c.neg} ${t('Negative')}, ${c.neu} ${t('Neutral')}, ${c.pos} ${t('Positive')}`}>
+          <b className="barn">{c.total || ''}</b>
+          <div className="barstack">
+            {c.total ? <><span style={{ height: `${(c.neg / max) * 100}%`, background: 'var(--err)' }} /><span style={{ height: `${(c.neu / max) * 100}%`, background: 'var(--neu)' }} /><span style={{ height: `${(c.pos / max) * 100}%`, background: 'var(--ok)' }} /></> : <span className="barzero" />}
+          </div><em>{c.label}</em></div>))}</div>
+      <div className="barkey"><span><i style={{ background: 'var(--err)' }} />{t('Negative')}</span><span><i style={{ background: 'var(--neu)' }} />{t('Neutral')}</span><span><i style={{ background: 'var(--ok)' }} />{t('Positive')}</span></div>
+    </>
   )
 }
 export const Meter = ({ label, value, color = 'var(--accent)' }: { label: string; value: number; color?: string }) => (
