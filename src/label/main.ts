@@ -2,7 +2,7 @@ import './label.css'
 import { sb } from '../supabase'
 import { $, MT, SE, el, errText, isArabic, loadAnswers, loadPosts, me, postNodes, say, signedIn, type Me } from './shared'
 
-interface Row { id: string; text: string; mention_type: string; sentiment: string; note: string }
+interface Row { id: string; text: string; about: string; mention_type: string; sentiment: string; note: string }
 type Saved = Pick<Row, 'mention_type' | 'sentiment' | 'note'>
 const B = 100
 let rows: Row[] = [], i = 0, uid = '', timer = 0
@@ -70,6 +70,7 @@ function go(n: number) {
 function draw() {
   const r = rows[i], t = $('txt'), size = r.text.replace(/\[(USER|URL)\]/g, '').trim().length
   t.replaceChildren(...postNodes(r.text)); t.dir = isArabic(r.text) ? 'rtl' : 'ltr'; t.dataset.s = size < 55 ? 'l' : size < 120 ? 'm' : 's'
+  $('about').textContent = r.about ? `عن ${r.about}` : ''
   $<HTMLInputElement>('note').value = r.note; $('noteBox').classList.toggle('has', !!r.note); if (r.note) $<HTMLDetailsElement>('noteBox').open = true
   for (const [box, f] of [['mt', 'mention_type'], ['se', 'sentiment']] as const) for (const b of $(box).children) b.setAttribute('aria-pressed', String((b as HTMLElement).dataset.v === r[f]))
   const s = b0(i), part = rows.slice(s, s + B), bd = part.filter(full).length, g = rows.findIndex((x) => !full(x))
@@ -94,7 +95,7 @@ async function open(m: Me) {
   const [posts, mine] = await Promise.all([loadPosts(m.key!), loadAnswers({ uid })])
   try { queue = JSON.parse(localStorage.getItem(QK()) || '{}') } catch { queue = {} }
   const have = new Map<string, Saved>(mine.map((a) => [a.post_id, a])); for (const [id, a] of Object.entries(queue)) have.set(id, a)
-  rows = mixed(posts, m.slot!).map(([id, text]) => { const a = have.get(id); return { id, text, mention_type: a?.mention_type || '', sentiment: a?.sentiment || '', note: a?.note || '' } })
+  rows = mixed(posts, m.slot!).map(([id, text, about]) => { const a = have.get(id); return { id, text, about, mention_type: a?.mention_type || '', sentiment: a?.sentiment || '', note: a?.note || '' } })
   const first = rows.findIndex((r) => !full(r))
   $('gate').hidden = true; $('work').hidden = false; go(first < 0 ? rows.length - 1 : first); status(); flush()
   if (first < 0) finish()

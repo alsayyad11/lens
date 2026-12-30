@@ -18,3 +18,4 @@ select{font:inherit;color:inherit;min-height:44px;border:1.5px solid var(--line)
 @media(max-width:800px){.it{grid-template-columns:1fr}.top{padding-inline:14px}.list{padding-inline:14px}.top table,.top tbody,.top tr,.top td{display:block}.top thead{display:none}.top tr{border-top:1px solid #22336F;padding:12px 0}.top td{border:0;height:auto;padding:3px 0}.top td:last-child{text-align:start;padding-top:8px}}
 .inv{margin:0 auto 18px;max-width:1120px}
 #people[hidden]{display:none!important}
+.ab{display:block;font-size:14px;font-weight:600;color:var(--blue);text-align:start}

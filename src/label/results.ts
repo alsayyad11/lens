@@ -4,14 +4,14 @@ import { sb } from '../supabase'
 import { $, MT, SE, el, errText, isArabic, loadAnswers, loadPosts, me, nameOf, postNodes, say, signedIn, type Answer } from './shared'
 
 interface Person { code: string; slot: number; uid: string | null; email: string | null; joined_at: string | null }
-let people: Person[] = [], text = new Map<string, string>(), order: string[] = [], view = 1, shown = 50, fresh = '', invite = ''
+let people: Person[] = [], text = new Map<string, string>(), about = new Map<string, string>(), order: string[] = [], view = 1, shown = 50, fresh = '', invite = ''
 const answers = new Map<string, Answer>(), id = (a: Answer) => a.uid + a.post_id
 const who = (uid: string) => people.find((p) => p.uid === uid)
 const ago = (t: string) => { const m = Math.floor((Date.now() - +new Date(t)) / 60000); return m < 1 ? 'دلوقتي' : m < 60 ? `من ${m} دقيقة` : m < 1440 ? `من ${Math.floor(m / 60)} ساعة` : new Date(t).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' }) }
 const byPost = () => { const m = new Map<string, Answer[]>(); for (const a of answers.values()) { const l = m.get(a.post_id); l ? l.push(a) : m.set(a.post_id, [a]) } return m }
 const differ = (l: Answer[]) => l.some((a) => a.mention_type !== l[0].mention_type || a.sentiment !== l[0].sentiment)
 const verdict = (a: Answer) => [el('span', { className: 's' }, nameOf(MT, a.mention_type)), el('span', { className: 's ' + a.sentiment }, nameOf(SE, a.sentiment)), ...(a.note ? [el('span', { className: 'w' }, `كتب: ${a.note}`)] : [])]
-const postEl = (pid: string) => { const t = text.get(pid) || pid, p = el('p', { className: 't' }, ...postNodes(t)); p.dir = isArabic(t) ? 'rtl' : 'ltr'; return p }
+const postEl = (pid: string) => { const t = text.get(pid) || pid, p = el('p', { className: 't' }, ...(about.get(pid) ? [el('span', { className: 'ab' }, `عن ${about.get(pid)}`)] : []), ...postNodes(t)); p.dir = isArabic(t) ? 'rtl' : 'ltr'; return p }
 
 function drawPeople() {
   const joined = people.filter((p) => p.uid), n = answers.size, all = [...answers.values()]
@@ -51,14 +51,15 @@ function askRemove(p: Person, n: number) {
 }
 function download() {
   const q = (v: string) => { const s = /^[=+\-@\t]/.test(v) ? "'" + v : v; return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s }
-  const lines = [['code', 'email', 'id', 'text', 'mention_type', 'sentiment', 'note', 'updated_at'], ...[...answers.values()].map((a) => [who(a.uid)?.code || '', who(a.uid)?.email || '', a.post_id, text.get(a.post_id) || '', a.mention_type, a.sentiment, a.note, a.updated_at])]
+  const lines = [['code', 'email', 'id', 'about', 'text', 'mention_type', 'sentiment', 'note', 'updated_at'], ...[...answers.values()].map((a) => [who(a.uid)?.code || '', who(a.uid)?.email || '', a.post_id, about.get(a.post_id) || '', text.get(a.post_id) || '', a.mention_type, a.sentiment, a.note, a.updated_at])]
   const a = el('a', { href: URL.createObjectURL(new Blob(['\uFEFF' + lines.map((l) => l.map(q).join(',')).join('\n') + '\n'], { type: 'text/csv' })), download: 'lens_label_answers.csv' }) as HTMLAnchorElement
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000)
 }
 async function loadPeople() { const { data, error } = await sb!.from('lens_label_people').select('code,slot,uid,email,joined_at').order('slot'); if (error) throw error; people = data as Person[] }
 async function add(list: Answer[]) {
   let changed = false
-  for (const a of list) { const o = answers.get(id(a)); if (!o || o.updated_at !== a.updated_at) { answers.set(id(a), a); fresh = id(a); changed = true } }
+  // answers to posts that are no longer in the set stay in the database and are not counted here
+  for (const a of list.filter((x) => text.has(x.post_id))) { const o = answers.get(id(a)); if (!o || o.updated_at !== a.updated_at) { answers.set(id(a), a); fresh = id(a); changed = true } }
   if (changed && list.some((a) => !who(a.uid))) await loadPeople()
   if (changed) draw()
 }
@@ -72,7 +73,7 @@ async function boot() {
   await signedIn('ادخل بحسابك', 'النتايج بتظهر لصاحب المشروع بس.')
   const m = await me()
   if (!m.admin) { $('card').replaceWith(el('div', { className: 'card', id: 'card' }, el('h2', {}, 'الصفحة دي مش ليك'), el('p', {}, 'النتايج بتظهر لصاحب المشروع بس. لو إنت هو، اعمل خروج وادخل بحسابك.'), el('a', { href: '/label/' }, 'روح لصفحة التصنيف'))); return }
-  const [posts] = await Promise.all([loadPosts(m.key!), loadPeople()]); invite = m.invite || ''; $('copy').onclick = copy; order = posts.map((p) => p[0]); text = new Map(posts)
+  const [posts] = await Promise.all([loadPosts(m.key!), loadPeople()]); invite = m.invite || ''; $('copy').onclick = copy; order = posts.map((p) => p[0]); text = new Map(posts.map((p) => [p[0], p[1]])); about = new Map(posts.map((p) => [p[0], p[2]]))
   await check(); $('gate').hidden = true; $('res').hidden = false; $('csv').hidden = false; draw()
   sb!.channel('label-results').on('postgres_changes', { event: '*', schema: 'public', table: 'lens_label_answers' }, (e) => { if (e.eventType !== 'DELETE') add([e.new as Answer]) }).on('postgres_changes', { event: '*', schema: 'public', table: 'lens_label_people' }, () => check()).subscribe()
   setInterval(check, 5000); document.addEventListener('visibilitychange', check)
