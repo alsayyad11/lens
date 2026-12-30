@@ -2,9 +2,10 @@ import { useState } from 'react'
 import { toneAI } from './ai'
 import { backend } from './backend'
 import { useApp } from './store'
-import { emotionOf, healthScore, heatmap, influencers, intentOf, langOf, lastDays, themes, EMOTIONS, EMOTION_LABEL, INTENTS, INTENT_LABEL } from './analyze'
+import { emotionOf, healthScore, heatmap, influencers, intentOf, langOf, lastDays, themes, usesWord, EMOTIONS, EMOTION_LABEL, INTENTS, INTENT_LABEL } from './analyze'
 import { Empty, Meter, PostList, sentimentStats } from './ui'
 import { fmt } from './nlp'
+import { trackedNames } from './sample'
 import { Head } from './Pages'
 import type { Post } from './types'
 
@@ -21,7 +22,7 @@ export default function Insights() {
   const grid = heatmap(mine), peak = Math.max(0, ...grid.flat())
   let best = ''
   grid.forEach((row, d) => row.forEach((n, h) => { if (n === peak && peak && !best) best = `${DAYS[lang][d]} ${String(h * 3).padStart(2, '0')}:00–${String(h * 3 + 3).padStart(2, '0')}:00` }))
-  const words = themes(mine, [profile?.orgName || '', ...(profile?.handles || [])])
+  const words = themes(mine, trackedNames(profile))
   const voices = influencers(all.filter((p) => p.lens !== 'peer'), 8)
   const rows = [{ name: profile?.orgName || t('You'), ps: mine }, ...peers.map((x) => ({ name: x.name, ps: all.filter((p) => p.peerId === x.id) }))]
   const total = rows.reduce((a, x) => a + x.ps.length, 0)
@@ -66,7 +67,7 @@ export default function Insights() {
           {EMOTIONS.map((e) => bar(t(EMOTION_LABEL[e]), emo.filter((x) => x === e).length, e === 'joy' || e === 'gratitude' ? 'var(--pos)' : 'var(--neg)', (p) => emotionOf(p.text) === e))}
           <p className="muted" style={{ fontSize: 12, marginTop: 8 }}>{t('Read from words in the post. Sarcasm can be missed.')}</p></div>
         <div className="card"><h2>{t('Themes')}</h2>
-          {words.length ? <div>{words.map((w) => <button key={w.word} className="chip theme" style={{ borderInlineStartColor: w.negShare > 0.5 ? 'var(--neg)' : w.negShare > 0.2 ? 'var(--warn)' : 'var(--pos)' }} onClick={() => show(w.word, (p) => p.text.toLowerCase().includes(w.word))}>{w.word} · {w.count}</button>)}</div> : <p className="muted">{t('No word is repeated enough yet.')}</p>}
+          {words.length ? <div>{words.map((w) => <button key={w.word} className="chip theme" style={{ borderInlineStartColor: w.negShare > 0.5 ? 'var(--neg)' : w.negShare > 0.2 ? 'var(--warn)' : 'var(--pos)' }} onClick={() => show(w.label, (p) => usesWord(p.text, w.word))}><span><bdi>{w.label}</bdi> · {w.count}</span></button>)}</div> : <p className="muted">{t('No word is repeated enough yet.')}</p>}
           <p className="muted" style={{ fontSize: 12 }}>{t('The colour shows how often the word comes with criticism.')}</p>
           <h2 style={{ margin: '18px 0 10px' }}>{t('Language')}</h2>
           {(['ar', 'en'] as const).map((l) => bar(l === 'ar' ? 'العربية' : 'English', mine.filter((p) => langOf(p.text) === l).length, 'var(--s2)', (p) => langOf(p.text) === l))}</div>
@@ -76,7 +77,7 @@ export default function Insights() {
         {best && <p className="muted" style={{ marginBottom: 10 }}>{t('Busiest time')}: <b>{best}</b></p>}
         <div className="tablewrap" tabIndex={0} role="region" aria-label={t('Busiest time')}><table className="heat"><thead><tr><th><span className="sr">{t('Day')}</span></th>{Array.from({ length: 8 }, (_, h) => <th key={h}>{String(h * 3).padStart(2, '0')}</th>)}</tr></thead>
           <tbody>{grid.map((row, d) => <tr key={d}><th>{DAYS[lang][d]}</th>{row.map((n, h) => <td key={h} title={`${n}`} style={{ background: n ? `color-mix(in srgb, var(--accent) ${20 + Math.round((n / peak) * 80)}%, transparent)` : 'var(--surface-2)' }}><span className="sr">{n}</span></td>)}</tr>)}</tbody></table></div></div>
-      <div className="grid g2">
+      <div className="grid g2 even">
         <div className="card"><h2>{t('Who shapes the talk')}</h2><div className="tablewrap" tabIndex={0} role="region" aria-label={t('Who shapes the talk')}><table><thead><tr><th>{t('Author')}</th><th>{t('Influence')}</th><th>{t('Posts')}</th><th>{t('Reach')}</th><th>{t('Tone')}</th></tr></thead>
           <tbody>{voices.map((v) => <tr key={v.author + v.source}><td><b>{v.author}</b><div className="muted" style={{ fontSize: 12 }}>{v.source}</div></td><td>{v.score}</td><td>{v.count}</td><td>{fmt(v.reach)}</td><td><span className={'tag ' + (v.negative > v.positive ? 'negative' : v.positive > v.negative ? 'positive' : 'neutral')}>{t(v.negative > v.positive ? 'Negative' : v.positive > v.negative ? 'Positive' : 'Neutral')}</span></td></tr>)}</tbody></table></div></div>
         <div className="card"><h2>{t('You against your peers')}</h2>

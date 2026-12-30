@@ -140,12 +140,23 @@ export function Stats({ items }: { items: { label: string; value: ReactNode; ico
 const si = { size: 16 }
 const STAT_ICON = { mentions: <MessageSquareText {...si} />, reach: <Eye {...si} />, positive: <ThumbsUp {...si} />, negative: <ThumbsDown {...si} />, peers: <Users {...si} />, alert: <Bell {...si} />, topics: <TrendingUp {...si} />, rules: <ListChecks {...si} /> }
 
-/** Asks before something is deleted for good. */
-export function ConfirmDelete({ name, onConfirm, onClose }: { name: string; onConfirm: () => void; onClose: () => void }) {
+/** There are ideas, but the limits are too tight for all of them: say what the smallest one needs and offer it. */
+export function NoFit({ need, minutes, budget, onFit }: { need: { minutes: number; budget: number }; minutes: number; budget: number; onFit: (minutes: number, budget: number) => void }) {
+  const { lang } = useApp(), ar = lang === 'ar'
+  const time = need.minutes > minutes, money = need.budget > budget
+  const limit = [time || !money ? `${minutes} ${ar ? 'دقيقة' : 'min'}` : '', money ? `$${budget}` : ''].filter(Boolean).join(ar ? ' و' : ' and ')
+  const wants = `${need.minutes} ${ar ? 'دقيقة' : 'min'}${need.budget ? (ar ? ` و$${need.budget}` : ` and $${need.budget}`) : ''}`
+  const add = [time ? `${need.minutes - minutes} ${ar ? 'دقيقة' : 'min'}` : '', money ? `$${need.budget - budget}` : ''].filter(Boolean).join(ar ? ' و' : ' and ')
+  return <div className="nofit"><p><b>{ar ? `مفيش حاجة تكفيها ${limit}.` : `Nothing fits in ${limit}.`}</b> {ar ? `أقصر خطوة محتاجة ${wants}.` : `The shortest action needs ${wants}.`}</p>
+    <button className="btn ghost small" onClick={() => onFit(Math.max(minutes, need.minutes), Math.max(budget, need.budget))}>{ar ? `زوّد ${add}` : `Add ${add}`}</button></div>
+}
+
+/** Asks before something is deleted for good. `verb` and `note` say it in the words of the case. */
+export function ConfirmDelete({ name, verb = 'Delete', note = 'This cannot be undone.', onConfirm, onClose }: { name: string; verb?: string; note?: string; onConfirm: () => void; onClose: () => void }) {
   const { t } = useApp()
-  return <Modal title={t('Delete') + ' ' + name} onClose={onClose}>
-    <h2 style={{ marginBottom: 8 }}>{t('Delete')} <bdi>{name}</bdi></h2>
-    <p className="muted" style={{ marginBottom: 16 }}>{t('This cannot be undone.')}</p>
-    <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}><button className="btn ghost" onClick={onClose}>{t('Cancel')}</button><button className="btn danger" onClick={() => { onConfirm(); onClose() }}>{t('Delete')}</button></div>
+  return <Modal title={t(verb) + ' ' + name} onClose={onClose}>
+    <h2 style={{ marginBottom: 8 }}>{t(verb)} <bdi>{name}</bdi></h2>
+    <p className="muted">{t(note)}</p>
+    <div className="formfoot"><button className="btn ghost" onClick={onClose}>{t('Cancel')}</button><button className="btn danger" onClick={() => { onConfirm(); onClose() }}>{t(verb)}</button></div>
   </Modal>
 }

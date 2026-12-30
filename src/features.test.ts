@@ -1,11 +1,13 @@
 import { toneAI } from './ai'
 import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
-import { emotionOf, healthScore, intentOf, isMuted, langOf, searchMatch, influencers, heatmap } from './analyze'
-import { classify } from './nlp'
-import { PLANS } from './plans'
-import { collectItems, freshRows, gdelt, relevant, targets, UNREADABLE } from './collect'
+import { emotionOf, healthScore, intentOf, isMuted, langOf, searchMatch, influencers, heatmap, themes } from './analyze'
+import { growthActions } from './insights'
+import { isDemoPost, isSampleWorkspace, trackedNames, viewOf } from './sample'
+import { classify, topTags, topWords } from './nlp'
+import { execFileSync } from 'node:child_process'
+import { PLANS, yearly } from './plans'
+import { collectItems, freshRows, gdelt, mergeStatus, relevant, targets, UNREADABLE } from './collect'
 import { EMPTY_SOURCES, type Post, type Profile } from './types'
 
 const post = (p: Partial<Post>): Post => ({ id: '1', lens: 'name', author: 'a', source: 'X', text: '', sentiment: 'neutral', reach: 0, reactions: 0, ts: Date.now(), ...p })
@@ -125,9 +127,63 @@ test('a busy GDELT is retried twice, then reported in plain words', async () => 
   assert.equal(run.status.gdelt.message, UNREADABLE)
 })
 
-test('the landing page lists the same plans as the app', () => {
-  const html = readFileSync('landing/index.html', 'utf8'), at = html.indexOf('<section id="plans">')
-  const text = html.slice(at, html.indexOf('<section id="faq"', at)).split(/<[^>]+>/).map((x) => x.trim()).filter(Boolean)
-  const listed = text.filter((x, i) => text[i - 1] === '✓')
-  assert.deepEqual(listed, PLANS.flatMap((p) => p.features))
+test('the landing page shows the plans, prices and taglines of src/plans.json', () => {
+  assert.match(execFileSync(process.execPath, ['scripts/plans.mjs', '--check'], { encoding: 'utf8' }), /shows the plans/)
+  assert.deepEqual(PLANS.map((p) => [p.id, p.price, yearly(p)]), [['basic', 49, 490], ['pro', 99, 990], ['business', 249, 2490]])
+})
+
+describe('the words people use', () => {
+  test('filler is dropped in both languages, whatever the spelling', () => {
+    assert.deepEqual(topWords(['Anyone can take a real break', 'على فكرة اللي حصل ده كله عشان التوصيل', 'والناس بتقول إن التوصيل اتأخر']).map((w) => w.word).filter((w) => ['anyone', 'take', 'real', 'علي', 'اللي', 'عشان', 'كله', 'ان', 'والناس'].includes(w)), [])
+  })
+  test('a word is shown the way people wrote it, and counted once for every spelling', () => {
+    const [w] = topWords(['أحمد رد', 'أحمد شرح', 'احمد كتب'])
+    assert.deepEqual([w.word, w.label, w.count], ['احمد', 'أحمد', 3])
+    assert.deepEqual(topTags(['#ProductAudit now', 'my #ProductAudit', '#productaudit'], 3), [{ word: '#ProductAudit', count: 3 }])
+  })
+  test('the tracked name is not a topic, in the cloud or in the themes', () => {
+    const ps = ['Nile Roast delivery was late', 'late delivery from Nile Roast', '#NileRoast delivery'].map((text, i) => post({ id: String(i), text, sentiment: 'negative' }))
+    assert.deepEqual(topWords(ps.map((p) => p.text), 5, ['Nile Roast', 'nileroast']).map((w) => w.label), ['delivery', 'late'])
+    assert.deepEqual(themes(ps, ['Nile Roast', 'nileroast']).map((w) => [w.label, w.negShare]), [['delivery', 1], ['late', 1]])
+  })
+})
+
+describe('advice about one lens', () => {
+  const day = 86400000, coffee = (n: number, ago: number) => Array.from({ length: n }, (_, i) => post({ id: `f${ago}-${i}`, lens: 'field', text: 'good #coffee', ts: Date.now() - ago * day }))
+  const mine = [post({ id: 'n', sentiment: 'negative', urgent: true, reach: 9000 })]
+  test('Field Lens gets advice about the field only', () => {
+    const acts = growthActions(profile, [...mine, ...coffee(4, 1)], [], false, 7, 'field')
+    assert.deepEqual(acts.map((a) => [a.lens, a.kind]), [['field', 'content']])
+    assert.ok(growthActions(profile, [...mine, ...coffee(4, 1)], [], false, 7, 'name').every((a) => a.lens === 'name'))
+  })
+  test('growth is only claimed against a period that has posts', () => {
+    assert.match(growthActions(profile, coffee(4, 1), [], false, 7, 'field')[0].why, /came up in 4 posts/)
+    assert.match(growthActions(profile, [...coffee(8, 1), ...coffee(5, 9)], [], false, 7, 'field')[0].why, /from 5 to 8 posts/)
+  })
+})
+
+describe('demo posts and real ones are never on the same screen', () => {
+  test('a post with no origin is a demo post only in the ready-made workspace', () => {
+    assert.ok(isDemoPost({ origin: 'demo' }, false)); assert.ok(!isDemoPost({}, false)); assert.ok(isDemoPost({}, true)); assert.ok(!isDemoPost({ origin: 'collector' }, true))
+    assert.deepEqual(trackedNames(null), []); assert.ok(trackedNames({ ...profile, handles: ['ahmdalsayyad'] }).includes('أحمد الصياد')); assert.ok(!trackedNames(profile).includes('أحمد الصياد'))
+    assert.ok(isSampleWorkspace({ handles: ['ahmdalsayyad'] })); assert.ok(isSampleWorkspace({ handles: [], sampleVersion: 'x' })); assert.ok(!isSampleWorkspace(profile)); assert.ok(!isSampleWorkspace(null))
+  })
+  test('which one shows: the choice first, then the real ones', () => {
+    assert.equal(viewOf(0, 0, false, 'demo'), 'mine') // nothing to show in the demo any more
+    assert.equal(viewOf(10, 0, false, null), 'demo')
+    assert.equal(viewOf(10, 3, false, null), 'mine')
+    assert.equal(viewOf(10, 3, true, null), 'demo')
+    assert.equal(viewOf(10, 0, false, 'mine'), 'mine')
+    assert.equal(viewOf(10, 3, false, 'demo'), 'demo')
+  })
+})
+
+test('a source that fails keeps the time it last worked', () => {
+  const first = mergeStatus(undefined, { reddit: { state: 'ok', last: 100, count: 2 } })
+  assert.equal(first.reddit.lastOk, 100)
+  const failed = mergeStatus(first, { reddit: { state: 'failed', last: 200, count: 0, message: 'x' }, gdelt: { state: 'failed', last: 200 } })
+  assert.deepEqual([failed.reddit.last, failed.reddit.lastOk, 'lastOk' in failed.gdelt], [200, 100, false])
+  assert.equal(mergeStatus(failed, { reddit: { state: 'failed', last: 300 } }).reddit.lastOk, 100)
+  // saved before this time was kept: the last run that worked is still known
+  assert.equal(mergeStatus({ news: { state: 'ok', last: 50 } }, { news: { state: 'failed', last: 60 } }).news.lastOk, 50)
 })

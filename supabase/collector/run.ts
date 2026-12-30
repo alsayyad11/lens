@@ -1,5 +1,5 @@
 // Server-side collection for the Supabase backend. Bundled into ../functions/collect/index.ts by `npm run build:collector`.
-import { collectItems, freshRows, relevant, searchWords, targets, type Item, type Target } from '../../src/collect'
+import { collectItems, freshRows, mergeStatus, relevant, searchWords, targets, type Item, type Target } from '../../src/collect'
 import { EMPTY_SOURCES, type Peer, type Post, type Profile, type SourcesConfig, type SourceStatus } from '../../src/types'
 import { publicFeed } from './safe'
 import { appReviews, sendAlerts, worthAlerting, type Notify } from './outbound'
@@ -94,7 +94,7 @@ export async function collectWorkspace(db: ReturnType<typeof database>, ws: stri
   if (old.length) await db.remove(ws, old)
   // read again so settings saved while collecting are not overwritten
   const latest = (await db.sources(ws)) || {}
-  await db.saveSources(ws, { ...latest, status: { ...latest.status, ...free.status, ...feeds.status }, server: Date.now() })
+  await db.saveSources(ws, { ...latest, status: mergeStatus(latest.status, { ...free.status, ...feeds.status }), server: Date.now() })
   return { added: rows.length, removed: old.length }
 }
 

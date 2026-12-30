@@ -32,7 +32,8 @@ export default function Setup() {
   // what was typed but not added with the button is kept, not thrown away
   const finish = async () => {
     if (step === 2 && !(await addPeer())) return
-    await saveProfile({ handles: step === 0 ? withDraft(handles) : handles, topics: step === 1 ? withDraft(topics) : topics, setupDone: true }); nav('/overview')
+    const names = step === 0 ? withDraft(handles) : handles
+    await saveProfile({ ...(profile?.orgName ? {} : { orgName: names[0] || profile?.fullName || '' }), handles: names, topics: step === 1 ? withDraft(topics) : topics, setupDone: true }); nav('/overview')
   }
   const next = async () => {
     if (step === 0) { const l = withDraft(handles); setHandles(l); await saveProfile({ handles: l }) }

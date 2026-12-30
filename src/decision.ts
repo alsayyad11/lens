@@ -128,6 +128,15 @@ export function selectActions(all: Candidate[], limits: Limits): Selection {
   return { chosen, value: round(best.value), minutes: chosen.reduce((a, c) => a + c.minutes, 0), cost: chosen.reduce((a, c) => a + c.cost, 0), greedyValue: round(greedyValue), considered: all.length }
 }
 
+/** There are ideas, but none of them fits: the smallest limits that would let one in. Null when something fits, or when there is nothing to plan. */
+export function nothingFits(all: Candidate[], limits: Limits): Limits | null {
+  const ideas = all.filter((c) => c.value > 0)
+  if (!ideas.length || ideas.some((c) => c.minutes <= limits.minutes && c.cost <= limits.budget)) return null
+  const extra = (c: Candidate) => Math.max(0, c.cost - limits.budget)
+  const near = [...ideas].sort((a, b) => extra(a) - extra(b) || a.minutes - b.minutes)[0]
+  return { minutes: near.minutes, budget: near.cost }
+}
+
 export interface ActionText { en: (s: string) => string; ar: (s: string) => string }
 
 /** Candidate actions with a value (0..100), a time cost in minutes and a money cost. Text is built by the caller's language function. */

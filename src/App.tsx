@@ -16,13 +16,14 @@ import Insights from './Insights'
 import { Changed } from './Changed'
 /** Internal for now: the What changed page is off for users unless the build sets VITE_SHOW_CHANGED=1. */
 const SHOW_CHANGED = import.meta.env.VITE_SHOW_CHANGED === '1'
-import { DEMO_EMAIL, ensureFreshDemo, loadSampleInto } from './demo'
+import { ensureFreshDemo, loadSampleInto } from './demo'
+import { DEMO_EMAIL } from './sample'
 import { ICONS, Logo } from './ui'
 import { Privacy, Terms } from './Legal'
 import { CommandMenu, Toasts } from './kit'
 
 function Layout() {
-  const { t, profile, user, wsId, posts, theme } = useApp()
+  const { t, profile, user, wsId, allPosts, view, setView, mineIds, theme } = useApp()
   const [open, setOpen] = useState(false)
   const loc = useLocation()
   useEffect(() => { setOpen(false) }, [loc.pathname])
@@ -57,7 +58,8 @@ function Layout() {
           <Notifications key={wsId} />
         </div>
         {user?.email === DEMO_EMAIL && <div className="banner noprint">{t('Demo workspace: every post, name and number here is sample data written for the demo.')} <button className="btn small" style={{ marginInlineStart: 10 }} onClick={() => backend.signOut()}>{t('Exit demo')}</button></div>}
-        {!firebaseConfigured && !supabaseConfigured && user?.email !== DEMO_EMAIL && <div className="banner noprint">Demo mode: data is stored in this browser only. Add the Firebase keys to .env to use the cloud. <button className="btn small" style={{ marginInlineStart: 10 }} onClick={async () => { if (confirm(t('Replace this workspace with the sample data of Ahmed El Sayyad?'))) { await loadSampleInto(wsId, posts.map((p) => p.id)); location.hash = '#/' } }}>{t('Load the sample workspace')}</button></div>}
+        {view === 'demo' && user?.email !== DEMO_EMAIL && <div className="banner demo noprint" role="status"><span><b>{t('Demo data')}.</b> {t('These posts are made up to show how LENS works.')}{mineIds.length > 0 && <> {t('Your own mentions are kept apart')}: {mineIds.length}.</>}</span><button className="btn small" onClick={() => setView('mine')}>{t('Exit demo')}</button></div>}
+        {!firebaseConfigured && !supabaseConfigured && user?.email !== DEMO_EMAIL && <div className="banner noprint">Demo mode: data is stored in this browser only. Add the Firebase keys to .env to use the cloud. <button className="btn small" style={{ marginInlineStart: 10 }} onClick={async () => { if (confirm(t('Replace this workspace with the sample data of Ahmed El Sayyad?'))) { await loadSampleInto(wsId, allPosts.map((p) => p.id)); location.hash = '#/' } }}>{t('Load the sample workspace')}</button></div>}
         <Routes><Route path="/" element={<Navigate to="/overview" replace />} />{['/login', '/signin', '/signup', '/reset', '/setup', '/verify'].map((p) => <Route key={p} path={p} element={<Navigate to="/overview" replace />} />)}<Route path="/overview" element={<Overview />} /><Route path="/insights" element={<Insights />} /><Route path="/shifts" element={SHOW_CHANGED ? <Changed /> : <Navigate to="/overview" replace />} /><Route path="/changed" element={<Navigate to="/shifts" replace />} /><Route path="/name" element={<NameLens />} /><Route path="/field" element={<FieldLens />} /><Route path="/peer" element={<PeerLens />} /><Route path="/alerts" element={<Alerts />} /><Route path="/reports" element={<Reports />} /><Route path="/decision" element={<Decision />} /><Route path="/ask" element={<OpenAsk />} /><Route path="/plans" element={<PlansPage />} /><Route path="/settings" element={<SettingsPage />} /><Route path="/privacy" element={<Privacy />} /><Route path="/terms" element={<Terms />} /><Route path="*" element={<NotFound />} /></Routes>
       </main>
       <MentionHost />
@@ -71,13 +73,19 @@ function Layout() {
 }
 
 export default function App() {
-  const { user, ready, profile } = useApp()
+  const { user, ready, lost, profile } = useApp()
   if (!ready) return <div className="boot"><Logo mark light={false} height={56} /></div>
   if (!user) return <Routes><Route path="/login" element={<SignIn />} /><Route path="/signin" element={<Navigate to="/login" replace />} /><Route path="/signup" element={<SignUp />} /><Route path="/reset" element={<Reset />} /><Route path="/privacy" element={<Privacy />} /><Route path="/terms" element={<Terms />} /><Route path="*" element={<Navigate to="/login" replace />} /></Routes>
   if (backend.mode === 'firebase' && !user.emailVerified) return <Verify />
-  if (!profile) return <div className="boot"><Logo mark light={false} height={56} /></div>
+  if (!profile) return lost ? <NoAnswer /> : <div className="boot"><Logo mark light={false} height={56} /></div>
   if (!profile.setupDone) return <Routes><Route path="/setup" element={<Setup />} /><Route path="*" element={<Navigate to="/setup" />} /></Routes>
   return <Layout />
+}
+
+/** The account could not be read. Nothing is created or changed until it can be. */
+function NoAnswer() {
+  const { t } = useApp()
+  return <div className="nf" role="alert"><Logo mark light={false} height={48} /><h1 style={{ fontSize: 24, lineHeight: 1.25 }}>{t('LENS could not load your workspace')}</h1><p>{t('Nothing is lost. Check your connection and try again.')}</p><button className="btn coral" onClick={() => location.reload()}>{t('Try again')}</button></div>
 }
 
 function NotFound() {

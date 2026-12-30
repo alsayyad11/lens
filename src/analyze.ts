@@ -7,12 +7,19 @@ import type { Post } from './types'
 const DAY = 86400000
 const hasArabic = (s: string) => /[\u0600-\u06FF]/.test(s)
 
-/** Whole-word match. Arabic words may carry a short prefix (و، ف، ب، ل، ال). */
-export function hasWord(normText: string, word: string): boolean {
-  const w = norm(word).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const pre = hasArabic(word) ? '(?:[وفبلك]?(?:ال)?)?' : ''
-  return new RegExp(`(^|[^\\p{L}\\p{N}])${pre}${w}($|[^\\p{L}\\p{N}])`, 'u').test(normText)
+// the same few hundred words are looked up in every post, so each pattern is built once
+const patterns = new Map<string, RegExp>()
+function wordPattern(word: string): RegExp {
+  let re = patterns.get(word)
+  if (!re) {
+    const w = norm(word).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const pre = hasArabic(word) ? '(?:[وفبلك]?(?:ال)?)?' : ''
+    re = new RegExp(`(^|[^\\p{L}\\p{N}])${pre}${w}($|[^\\p{L}\\p{N}])`, 'u'); patterns.set(word, re)
+  }
+  return re
 }
+/** Whole-word match. Arabic words may carry a short prefix (و، ف، ب، ل، ال). */
+export const hasWord = (normText: string, word: string): boolean => wordPattern(word).test(normText)
 const any = (t: string, words: string[]) => words.some((w) => hasWord(t, w))
 
 export type Emotion = 'anger' | 'sadness' | 'worry' | 'joy' | 'gratitude'
@@ -115,16 +122,22 @@ export function influencers(posts: Post[], n = 10): Voice[] {
   return rows.map((v) => ({ ...v, score: Math.round((raw(v) / max) * 100) })).sort((a, b) => b.score - a.score || b.reach - a.reach).slice(0, n)
 }
 
-/** Words that come up most, each with how negative the posts using it are. The names being tracked are left out. */
-export function themes(posts: Post[], ignore: string[] = [], n = 12): { word: string; count: number; negShare: number }[] {
-  const skip = new Set(ignore.flatMap((s) => norm(s).split(/[^\p{L}\p{N}_]+/u)).filter(Boolean))
-  return topWords(posts.map((p) => p.text), 60)
-    .filter((w) => !skip.has(w.word.replace(/^#/, '')) && w.count >= 2 && !/^\d+$/.test(w.word))
-    .slice(0, n)
+/** Whether a post uses a word from topWords(): the same rule counts it, colours it and lists its posts. */
+export const usesWord = (text: string, key: string) => hasWord(norm(text), key)
+
+/** Words that come up most: in how many posts, and how negative those posts are. The names being tracked are left out. */
+export function themes(posts: Post[], ignore: string[] = [], n = 12): { word: string; label: string; count: number; negShare: number }[] {
+  const texts = posts.map((p) => norm(p.text))
+  return topWords(posts.map((p) => p.text), 60, ignore)
+    .filter((w) => w.count >= 2 && !/^\d+$/.test(w.word))
+    .slice(0, n * 2)
     .map((w) => {
-      const hit = posts.filter((p) => norm(p.text).includes(w.word))
-      return { ...w, negShare: hit.length ? hit.filter((p) => p.sentiment === 'negative').length / hit.length : 0 }
+      const hit = posts.filter((_, i) => hasWord(texts[i], w.word))
+      return { ...w, count: hit.length, negShare: hit.length ? hit.filter((p) => p.sentiment === 'negative').length / hit.length : 0 }
     })
+    .filter((w) => w.count >= 2)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, n)
 }
 
 export const lastDays = (posts: Post[], days: number, now = Date.now()) => posts.filter((p) => p.ts >= now - days * DAY)

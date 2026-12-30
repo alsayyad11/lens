@@ -1,10 +1,10 @@
 // Demo workspace: a ready-made account so anyone can open LENS and see every screen filled.
 // Everything below is SAMPLE DATA written for the demo. The people who "post" are invented,
 // and no number here was collected from a real platform.
-import { backend } from './backend'
+import { backend, readOnce } from './backend'
+import { DEMO_EMAIL, isDemoPost } from './sample'
 import type { AlertRule, Peer, Post, Profile, Sentiment, Source } from './types'
 
-export const DEMO_EMAIL = 'demo@lens.app'
 export const DEMO_PASSWORD = 'lens-demo'
 const DAY = 864e5
 
@@ -247,8 +247,6 @@ export async function seedDemo(ws: string) {
 
 const DEMO_VERSION = 'sample-v6'
 const COLLS = ['posts', 'peers', 'alerts', 'pages'] as const
-const readOnce = (ws: string, name: (typeof COLLS)[number]) =>
-  new Promise<{ id: string }[]>((res) => { let un: (() => void) | undefined; let got = false; un = backend.subscribe(ws, name, (rows) => { if (got) return; got = true; res(rows as { id: string }[]); if (un) un(); else setTimeout(() => un && un(), 0) }) })
 const isSample = (profile: any) => Array.isArray(profile?.handles) && profile.handles.includes('ahmdalsayyad')
 
 /** Re-fill a workspace that holds the sample data when this build ships newer sample data (the old rows are replaced). */
@@ -259,7 +257,8 @@ export function ensureFreshDemo(ws: string, profile: any): Promise<void> {
   return refreshing
 }
 async function refreshDemo(ws: string) {
-  for (const name of COLLS) for (const r of await readOnce(ws, name)) await backend.remove(ws, name, r.id)
+  // mentions the owner collected or typed in stay: only the demo posts are replaced
+  for (const name of COLLS) await backend.removeMany(ws, name, (await readOnce<Post>(ws, name)).filter((r) => name !== 'posts' || isDemoPost(r, true)).map((r) => r.id))
   await seedDemo(ws)
 }
 
@@ -277,6 +276,6 @@ export async function openDemo(): Promise<void> {
 
 /** Replace what is in the current (browser-only) workspace with the demo account's data. */
 export async function loadSampleInto(ws: string, existingPostIds: string[]) {
-  for (const id of existingPostIds) await backend.remove(ws, 'posts', id)
+  await backend.removeMany(ws, 'posts', existingPostIds)
   await seedDemo(ws)
 }

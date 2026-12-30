@@ -4,7 +4,7 @@ import { useApp } from './store'
 const Shell = ({ title, children }: { title: string; children: React.ReactNode }) => {
   const { t } = useApp()
   return <div style={{ maxWidth: 720, margin: '0 auto', padding: '40px 20px' }}>
-    <p><Link to="/">{t('Back to LENS')}</Link></p><h1 style={{ margin: '12px 0 6px' }}>{t(title)}</h1>
+    <p><Link className="backlink" to="/">{t('Back to LENS')}</Link></p><h1 style={{ margin: '12px 0 6px' }}>{t(title)}</h1>
     <p className="muted" style={{ marginBottom: 20 }}>{t('Pilot version. This page describes what the pilot does today.')}</p>
     <div style={{ display: 'grid', gap: 14, lineHeight: 1.65 }}>{children}</div></div>
 }
@@ -12,8 +12,8 @@ const P = ({ children }: { children: string }) => { const { t } = useApp(); retu
 
 /** The one address people can write to, also used by the contact form on the landing page. */
 export const CONTACT = 'lens.listen4u@gmail.com'
-export const ContactLink = () => <a href={'mailto:' + CONTACT} dir="ltr">{CONTACT}</a>
-const PrivacyContact = () => { const { t } = useApp(); return <p>{t('You can delete all your data from Settings, Account, Your data at any time. To delete your account too, or to ask us anything, write from the email you signed up with to')} <ContactLink />.</p> }
+export const ContactLink = () => <a className="inlinelink" href={'mailto:' + CONTACT} dir="ltr">{CONTACT}</a>
+const PrivacyContact = () => { const { t } = useApp(); return <p>{t('You can delete your mentions, all your data or your whole account at any time, from Settings, Account, Your data. To ask us anything, write from the email you signed up with to')} <ContactLink />.</p> }
 
 export function Privacy() {
   return <Shell title="Privacy">

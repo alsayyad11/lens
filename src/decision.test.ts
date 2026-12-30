@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { allocateCollection, forecastTopics, linearFit, priorityScore, rankMentions, selectActions, type Candidate } from './decision'
+import { allocateCollection, forecastTopics, linearFit, nothingFits, priorityScore, rankMentions, selectActions, type Candidate } from './decision'
 import type { Post } from './types'
 
 
@@ -97,6 +97,19 @@ describe('selectActions (exact knapsack)', () => {
   })
   it('returns an empty plan when nothing fits', () => {
     expect(selectActions([cand('a', 5, 100)], { minutes: 10, budget: 0 }).chosen).toEqual([])
+  })
+})
+
+describe('nothingFits', () => {
+  it('is silent when something fits, and when there is nothing to plan', () => {
+    expect(nothingFits([cand('a', 5, 10), cand('b', 9, 90)], { minutes: 30, budget: 0 })).toBe(null)
+    expect(nothingFits([], { minutes: 30, budget: 0 })).toBe(null)
+  })
+  it('names the shortest action the budget already covers', () => {
+    expect(nothingFits([cand('idea', 40, 45), cand('long', 60, 90), cand('ad', 30, 35, 80)], { minutes: 30, budget: 0 })).toEqual({ minutes: 45, budget: 0 })
+  })
+  it('names the money when that is what is missing', () => {
+    expect(nothingFits([cand('ad', 30, 10, 50)], { minutes: 60, budget: 20 })).toEqual({ minutes: 10, budget: 50 })
   })
 })
 

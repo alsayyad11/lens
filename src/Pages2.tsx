@@ -1,8 +1,7 @@
 import { toast } from 'sonner'
-import { useEffect, useRef, useState } from 'react'
-import { collectItems, freshRows } from './collect'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { collectItems, freshRows, mergeStatus } from './collect'
 import { COLLECT_EVERY } from './changes'
-import { DEMO_EMAIL } from './demo'
 import { emotionOf, intentOf, EMOTION_LABEL, INTENT_LABEL } from './analyze'
 import { Link } from 'react-router-dom'
 import { LogOut } from 'lucide-react'
@@ -16,30 +15,32 @@ import { Field, Modal, Sent, safeUrl, ConfirmDelete } from './ui'
 import { ago, fmt } from './nlp'
 import { llm } from './llm'
 import { toCfg } from './ai'
-import { EMPTY_AI, EMPTY_SOURCES, ROLES, SOURCES, type Post, type AiProvider, type AiSettings, type Role, type Source, type SourcesConfig } from './types'
-import { SeedButtons } from './Pages'
+import { EMPTY_AI, EMPTY_SOURCES, ROLES, SOURCES, type Member, type Post, type AiProvider, type AiSettings, type Role, type Source, type SourcesConfig, type SourceStatus } from './types'
+import { DemoControls } from './Pages'
 import { sourceHealth } from './changes'
+import { DEMO_EMAIL, isDemoPost, isSampleWorkspace } from './sample'
 
 /* ---------- collect now ---------- */
 /** Firebase has a server collector. Supabase and the local demo read the free sources from the browser. */
 export const browserCollects = backend.mode !== 'firebase'
 let running: Promise<number> | null = null
 export function useCollect() {
-  const { wsId, t, profile, peers, allPosts, sources, canAdmin } = useApp()
+  const { wsId, t, profile, peers, allPosts, sources, canAdmin, view, setView } = useApp()
   const [busy, setBusy] = useState(false), [msg, setMsg] = useState('')
   const collect = async () => {
     if (!browserCollects) return (await backend.call<{ added: number }>('collectNow', { wsId })).added
     const { items, status } = await collectItems(sources, profile, peers)
     const rows = freshRows(items, allPosts, profile?.muted)
     if (rows.length) await backend.addMany(wsId, 'posts', rows)
-    if (canAdmin) await backend.setPrivate(wsId, 'sources', { status: { ...sources.status, ...status } })
+    if (canAdmin) await backend.setPrivate(wsId, 'sources', { status: mergeStatus(sources.status, status) })
     const all = Object.values(status)
     if (all.length && all.every((s) => s.state === 'failed')) throw new Error(t('No source answered. See Settings > Sources.'))
     return rows.length
   }
-  const run = async () => {
+  /** Pressing the button also leaves the demo, so what was just found is on the screen. The automatic run never moves anyone. */
+  const run = async (auto = false) => {
     setBusy(true); setMsg('')
-    try { running ??= collect().finally(() => { running = null }); const n = await running; setMsg(n ? `+${n}` : t('Nothing new')) }
+    try { running ??= collect().finally(() => { running = null }); const n = await running; if (n && !auto && view === 'demo') { setView('mine'); toast(t('You are back on your own mentions')) } setMsg(n ? `+${n}` : t('Nothing new')) }
     catch (e: any) { setMsg(e?.code === 'local-mode' ? t('Cloud collection needs Firebase and the deployed functions.') : (e?.message || 'Failed')) }
     setBusy(false)
   }
@@ -54,14 +55,14 @@ export function AutoCollect() {
     if (!browserCollects || !canAdmin || !sourcesReady || !profile?.setupDone || user?.email === DEMO_EMAIL || done.current === wsId) return
     done.current = wsId
     const last = Math.max(0, ...Object.values(sources.status || {}).map((s) => s.last || 0))
-    if (Date.now() - last > COLLECT_EVERY) c.run()
+    if (Date.now() - last > COLLECT_EVERY) c.run(true)
   }, [wsId, sourcesReady, profile?.setupDone, canAdmin]) // eslint-disable-line
   return null
 }
-export function CollectButton() {
+export function CollectButton({ primary }: { primary?: boolean }) {
   const { t, canWrite } = useApp(); const c = useCollect()
   if (!canWrite) return null
-  return <><button className="btn ghost" disabled={c.busy} onClick={c.run}>{c.busy ? '…' : t('Collect now')}</button>{c.msg && <span className="muted" style={{ fontSize: 12 }}>{c.msg}</span>}</>
+  return <><button className={'btn ' + (primary ? 'coral' : 'ghost')} disabled={c.busy} onClick={() => c.run()}>{c.busy ? '…' : t('Collect now')}</button>{c.msg && <span className="muted" style={{ fontSize: 12 }}>{c.msg}</span>}</>
 }
 
 /* ---------- mention detail (opens from any post row) ---------- */
@@ -70,7 +71,7 @@ export function MentionHost() {
   const [p, setP] = useState<Post | null>(null), [draft, setDraft] = useState(''), [busy, setBusy] = useState(false), [copied, setCopied] = useState(false)
   useEffect(() => { const f = (e: any) => { setP(e.detail); setDraft('') }; window.addEventListener('lens-open-post', f); return () => window.removeEventListener('lens-open-post', f) }, [])
   if (!p) return null
-  const brand = profile?.orgName || ''
+  const brand = profile?.orgName || '', demo = isDemoPost(p, isSampleWorkspace(profile))
   const local = () => lang === 'ar'
     ? (p.sentiment === 'negative' ? `أهلاً ${p.author}، نعتذر عن التجربة. نحب نصلّح الموضوع، من فضلك ابعتلنا التفاصيل على الرسائل الخاصة وهنتواصل معاك فوراً. فريق ${brand}` : `شكراً ${p.author} على كلامك الحلو! فريق ${brand}`)
     : (p.sentiment === 'negative' ? `Hi ${p.author}, we are sorry about this. We want to make it right. Please send us the details in a private message and we will follow up right away. The ${brand} team` : `Thank you ${p.author}, that means a lot to us! The ${brand} team`)
@@ -80,7 +81,7 @@ export function MentionHost() {
       <div className="head" style={{ marginBottom: 8 }}><div><div className="eyebrow">{p.source} · {ago(p.ts, lang)}</div><h2 style={{ fontSize: 20 }}>{p.author}</h2></div><div className="row"><Sent s={p.sentiment} /><span className="tag">{t(INTENT_LABEL[intentOf(p)])}</span>{emotionOf(p.text) && <span className="tag">{t(EMOTION_LABEL[emotionOf(p.text)!])}</span>}{p.urgent && <span className="tag warn">{t('Urgent')}</span>}</div></div>
       <p style={{ fontSize: 16, margin: '8px 0 14px' }} dir="auto">{p.text}</p>
       {p.summary && <p className="muted" style={{ marginBottom: 10 }}>{p.summary}</p>}
-      <div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>{p.recordedAt && Math.abs(p.recordedAt - p.ts) > 60000 ? `${lang === 'ar' ? 'نُشر' : 'Published'} ${ago(p.ts, lang)} · ${lang === 'ar' ? 'اتسجّل' : 'Recorded'} ${ago(p.recordedAt, lang)}` : ''}{p.origin ? `${p.recordedAt && Math.abs(p.recordedAt - p.ts) > 60000 ? ' · ' : ''}${p.origin === 'demo' ? (lang === 'ar' ? 'بيانات تجريبية' : 'Sample data') : p.origin === 'manual' ? (lang === 'ar' ? 'مضاف يدويًا' : 'Added by hand') : p.origin === 'import' ? (lang === 'ar' ? 'مستورد' : 'Imported') : (lang === 'ar' ? 'مجموع تلقائيًا' : 'Collected')}` : ''}</div>
+      <div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>{p.recordedAt && Math.abs(p.recordedAt - p.ts) > 60000 ? `${lang === 'ar' ? 'نُشر' : 'Published'} ${ago(p.ts, lang)} · ${lang === 'ar' ? 'اتسجّل' : 'Recorded'} ${ago(p.recordedAt, lang)}` : ''}{p.origin || demo ? `${p.recordedAt && Math.abs(p.recordedAt - p.ts) > 60000 ? ' · ' : ''}${demo ? (lang === 'ar' ? 'بيانات تجريبية' : 'Demo data') : p.origin === 'manual' ? (lang === 'ar' ? 'مضاف يدويًا' : 'Added by hand') : p.origin === 'import' ? (lang === 'ar' ? 'مستورد' : 'Imported') : (lang === 'ar' ? 'مجموع تلقائيًا' : 'Collected')}` : ''}</div>
       <div className="muted" style={{ fontSize: 13, marginBottom: 14 }}>{t('Reach')} {fmt(p.reach)} · {fmt(p.reactions)} {t('reactions')}{p.topics?.length ? ' · ' + p.topics.join(', ') : ''}{safeUrl(p.url) && <> · <a href={safeUrl(p.url)} target="_blank" rel="noreferrer">{t('See the thread')}</a></>}</div>
       {canWrite && <textarea key={p.id} defaultValue={p.note || ''} placeholder={t('Private note about this mention')} aria-label={t('Private note about this mention')} dir="auto" rows={2} style={{ marginBottom: 12, minHeight: 0 }} onBlur={async (e) => { const note = e.target.value.trim(); if (note === (p.note || '')) return; await backend.update(wsId, 'posts', p.id, { note }); setP((c) => (c && c.id === p.id ? { ...c, note } : c)) }} />}
       {draft && <textarea value={draft} onChange={(e) => setDraft(e.target.value)} dir="auto" style={{ marginBottom: 12 }} />}
@@ -101,7 +102,7 @@ export function YourPages() {
   return (
     <div className="card" style={{ marginTop: 18 }}><h2 style={{ marginBottom: 12 }}>{t('Your pages')}</h2>
       {pages.length > 0 && <table><tbody>{pages.map((p) => <tr key={p.id}><td><b>{p.name}</b></td><td>{p.platform}</td><td>{safeUrl(p.url) ? <a href={safeUrl(p.url)} target="_blank" rel="noreferrer">{p.url}</a> : <span className="muted">{p.url}</span>}</td><td>{canWrite && <button className="btn ghost small" onClick={() => setDrop(p)}>{t('Delete')}</button>}</td></tr>)}</tbody></table>}
-      {canWrite && <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.2fr 2fr auto', gap: 8, marginTop: 14 }}>
+      {canWrite && <div className="formrow pages" style={{ marginTop: 14 }}>
         <select aria-label={t('Source')} value={f.platform} onChange={(e) => setF({ ...f, platform: e.target.value as Source })}>{SOURCES.map((s) => <option key={s}>{s}</option>)}</select>
         <input aria-label={t('Page name')} placeholder={t('Page name')} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
         <input aria-label={t('Page address')} placeholder="https://" value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} />
@@ -114,7 +115,7 @@ export function YourPages() {
 /* ---------- team and roles (Figma 9.2) ---------- */
 function Team() {
   const { t, wsId, members, profile, user, canAdmin, role, myName } = useApp()
-  const [f, setF] = useState({ email: '', name: '', role: 'analyst' as Role }), [err, setErr] = useState('')
+  const [f, setF] = useState({ email: '', name: '', role: 'analyst' as Role }), [err, setErr] = useState(''), [drop, setDrop] = useState<Member | null>(null)
   const roles = ROLES.filter((r) => r !== 'owner')
   const invite = async () => {
     const email = f.email.trim().toLowerCase()
@@ -130,53 +131,74 @@ function Team() {
         <tr><td><b>{role === 'owner' ? myName : profile?.fullName}</b></td><td>{role === 'owner' ? user?.email : ''}</td><td><span className="tag">owner</span></td><td /></tr>
         {members.map((m) => <tr key={m.id}><td>{m.name}</td><td>{m.email}</td>
           <td>{canAdmin ? <select aria-label={t('Role') + ' ' + m.name} value={m.role} style={{ padding: '6px 10px' }} onChange={async (e) => { await backend.update(wsId, 'members', m.id, { role: e.target.value }); await backend.setMembership(m.email, { ownerUid: wsId, role: e.target.value as Role, name: m.name }) }}>{roles.map((r) => <option key={r}>{r}</option>)}</select> : <span className="tag">{m.role}</span>} <span className={'tag ' + (m.status === 'active' ? 'positive' : 'warn')}>{m.status === 'active' ? t('Active') : t('Invited')}</span></td>
-          <td>{canAdmin && <button className="btn ghost small" onClick={async () => { await backend.remove(wsId, 'members', m.id); await backend.removeMembership(m.email) }}>{t('Delete')}</button>}</td></tr>)}</tbody></table>
+          <td>{canAdmin && <button className="btn ghost small" aria-label={t('Remove') + ' ' + m.name} onClick={() => setDrop(m)}>{t('Remove')}</button>}</td></tr>)}</tbody></table>
       <div className="muted" style={{ fontSize: 12, marginTop: 12 }}>{roles.map((r) => <div key={r}><b>{r}</b>: {desc[r]}</div>)}</div></div>
     {canAdmin && <div className="card" style={{ marginTop: 18 }}><h2 style={{ marginBottom: 12 }}>{t('Invite a teammate')}</h2>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 150px auto', gap: 8 }}>
+      <div className="formrow">
         <input type="email" aria-label={t('Email')} placeholder={t('Email')} value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /><input aria-label={t('Full name')} placeholder={t('Full name')} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
         <select aria-label={t('Role')} value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as Role })}>{roles.map((r) => <option key={r}>{r}</option>)}</select><button className="btn coral" onClick={invite}>{t('Invite')}</button></div>
       {err && <div className="err" style={{ marginTop: 8 }}>{err}</div>}
       <p className="muted" style={{ fontSize: 12, marginTop: 10 }}>{t('They join by creating an account with this exact email, then they land in this workspace.')}</p></div>}
+    {drop && <ConfirmDelete verb="Remove" name={drop.name} note="They lose access to this workspace right away. You can invite them again later." onClose={() => setDrop(null)} onConfirm={async () => { await backend.remove(wsId, 'members', drop.id); await backend.removeMembership(drop.email) }} />}
   </>)
 }
 
 /* ---------- sources (Figma 9.3, 9.4) ---------- */
-function Sources() {
-  const { t, wsId, sources, canAdmin, lang } = useApp(); const c = useCollect()
-  const [cfg, setCfg] = useState<SourcesConfig>({ ...EMPTY_SOURCES, ...sources }), [feed, setFeed] = useState(''), [saved, setSaved] = useState(false)
-  useEffect(() => { setCfg((o) => ({ ...o, status: sources.status })) }, [sources.status])
-  useEffect(() => { setCfg({ ...EMPTY_SOURCES, ...sources }) }, [wsId]) // eslint-disable-line
-  const save = async () => { const { status, ...rest } = cfg; void status; await backend.setPrivate(wsId, 'sources', rest); setSaved(true); setTimeout(() => setSaved(false), 1800) }
-  const serverOn = !browserCollects || Date.now() - (sources.server || 0) < 3 * 3600000
-  const st = (k: string) => { const s = sources.status?.[k]; const h = sourceHealth(s); const ar = lang === 'ar'; return s ? <span className={'tag ' + (h === 'ok' ? 'positive' : h === 'failed' || h === 'stopped' ? 'negative' : '')} title={ar ? 'هادئ = الجمع شغال ومفيش جديد. واقف = الجمع نفسه ماشتغلش من فترة.' : 'Quiet = collection ran and found nothing new. Stopped = collection itself has not run for a while.'}>{h === 'ok' ? `${t('Connected')} · ${s.count ?? 0}` : h === 'failed' ? t('Failed') : h === 'stopped' ? (ar ? 'واقف' : 'Stopped') : h === 'quiet' ? (ar ? 'هادئ، مفيش جديد' : 'Quiet, nothing new') : t('Idle')}{s.last ? ` · ${ar ? 'آخر جمع' : 'last run'} ${ago(s.last, lang)}` : ''}</span> : <span className="tag">{t('Waiting for the first collection')}</span> }
-  const fail = (k: string) => sources.status?.[k]?.message && <div className="err" style={{ margin: '8px 0 0' }}>{t(sources.status[k].message || '')}</div>
-  const Row = ({ k, title, hint, children, on, set, soon }: any) => soon ? (
-    <div className="card" style={{ marginBottom: 14, opacity: .85 }}><div className="head" style={{ marginBottom: 0 }}><div><h2>{title}</h2><div className="muted" style={{ fontSize: 12 }}>{hint}</div></div><span className="tag warn">{t('Soon')}</span></div></div>) : (
-    <div className="card" style={{ marginBottom: 14 }}><div className="head" style={{ marginBottom: 6 }}><div><h2>{title}</h2><div className="muted" style={{ fontSize: 12 }}>{hint}</div></div><div className="row">{st(k)}{['failed', 'stopped'].includes(sources.status?.[k] ? sourceHealth(sources.status[k]) : '') && <button className="btn ghost small" disabled={c.busy} onClick={c.run}>{t('Retry')}</button>}<label className="switch"><input type="checkbox" role="switch" checked={on} disabled={!canAdmin} onChange={(e) => set(e.target.checked)} />{t('Enabled')}</label></div></div>{on && children}{fail(k)}</div>)
-  if (!canAdmin) return <div className="card"><p className="muted">{t('Only owners and admins can manage sources.')}</p></div>
-  return (<>
-    <div className="head" style={{ marginBottom: 14 }}><p className="muted" style={{ maxWidth: 620 }}>{t(serverOn ? 'The server collects every 30 minutes, even when LENS is closed.' : 'LENS collects when you open it, if the last run is more than 30 minutes old, and when you press Collect now.')} {t('Keys are stored in your private workspace settings.')}</p><div className="row"><button className="btn ghost" disabled={c.busy} onClick={c.run}>{c.busy ? '…' : t('Collect now')}</button><button className="btn coral" onClick={save}>{saved ? '✓' : t('Save')}</button></div></div>
-    {c.msg && <div className="banner">{c.msg}</div>}
-    {browserCollects && !serverOn && <div className="banner">{t('Collection runs in your browser: news (GDELT), Hacker News, Mastodon and Reddit.')}</div>}
-    {serverOn && <Row k="news" title="News (Google News)" hint={t('Searches your names, topics and peers. No key needed.')} on={cfg.news.enabled} set={(v: boolean) => setCfg({ ...cfg, news: { enabled: v } })} />}
-    {serverOn && <Row k="bing" title="News (Bing News)" hint={t('A second news index, free, no key.')} on={cfg.bing.enabled} set={(v: boolean) => setCfg({ ...cfg, bing: { enabled: v } })} />}
-    <Row k="reddit" title="Reddit" hint={t('Public Reddit search. Free, no key. Reddit may block some servers; the status shows it.')} on={cfg.reddit.enabled} set={(v: boolean) => setCfg({ ...cfg, reddit: { enabled: v } })} />
-    <Row k="mastodon" title="Mastodon" hint={t('Public hashtag timelines. Free, no key.')} on={cfg.mastodon.enabled} set={(v: boolean) => setCfg({ ...cfg, mastodon: { enabled: v } })} />
-    <Row k="gdelt" title="GDELT (global news)" hint={t('News from around the world, free. Slow: one request every 5 seconds.')} on={browserCollects ? cfg.gdelt.enabled || cfg.news.enabled : cfg.gdelt.enabled} set={(v: boolean) => setCfg({ ...cfg, gdelt: { enabled: v }, ...(browserCollects ? { news: { enabled: v } } : {}) })} />
-    <Row k="hackernews" title="Hacker News" hint={t('Tech stories and comments, free. Best for technology topics.')} on={cfg.hackernews.enabled} set={(v: boolean) => setCfg({ ...cfg, hackernews: { enabled: v } })} />
-    {!serverOn ? <Row soon title={t('Google News, Bing News and blog feeds')} hint={t('These need the server collector, because browsers are not allowed to read them.')} /> : <>
-    <Row k="blogs" title="Blogs and sites (RSS)" hint={t('Add RSS or Atom feeds of blogs and news sites to read.')} on={cfg.blogs.enabled} set={(v: boolean) => setCfg({ ...cfg, blogs: { ...cfg.blogs, enabled: v } })}>
-      {cfg.blogs.feeds.map((u) => <span className="chip" key={u}>{u}<button onClick={() => setCfg({ ...cfg, blogs: { ...cfg.blogs, feeds: cfg.blogs.feeds.filter((z) => z !== u) } })}>×</button></span>)}
-      <div style={{ display: 'flex', gap: 8, marginTop: 8 }}><input aria-label={t('Feed address')} placeholder="https://example.com/feed" value={feed} onChange={(e) => setFeed(e.target.value)} /><button className="btn" onClick={() => { const v = feed.trim(); if (v) setCfg({ ...cfg, blogs: { ...cfg.blogs, feeds: [...cfg.blogs.feeds, v] } }); setFeed('') }}>{t('Add')}</button></div></Row>
-    </>}
-    <Row soon title="X (Twitter)" hint={t('Needs a paid X API plan, so it is not open yet. Paste posts from X in the meantime.')} />
-    <Row soon title="Facebook" hint={t('Reads only pages you own and needs Meta app review. Coming after the pilot. Paste posts in the meantime.')} />
-    <Row soon title="Instagram" hint={t('Business accounts only and needs Meta app review. Coming after the pilot. Paste posts in the meantime.')} />
-    <Row soon title="LinkedIn" hint={t('LinkedIn has no public API for mentions, so use Paste posts to bring LinkedIn posts in.')} />
-  </>)
+/** One source. The switch works at once, so this page needs no Save button. */
+function SourceRow({ title, hint, on, set, status, busy, retry, children }: { title: string; hint: string; on: boolean; set: (v: boolean) => void; status?: SourceStatus; busy: boolean; retry: () => void; children?: ReactNode }) {
+  const { t, lang } = useApp()
+  const ar = lang === 'ar', h = sourceHealth(status), when = (ts: number) => ago(ts, lang)
+  const say = !status || h === 'never' ? t('Waiting for the first collection')
+    : h === 'failed' ? `${t('Failed')} · ${status.lastOk ? `${ar ? 'آخر نجاح' : 'last success'} ${when(status.lastOk)}` : ar ? 'مانجحش قبل كده' : 'no success yet'}`
+    : `${h === 'ok' ? `${t('Connected')} · ${status.count ?? 0}` : h === 'stopped' ? (ar ? 'واقف' : 'Stopped') : (ar ? 'هادئ، مفيش جديد' : 'Quiet, nothing new')} · ${ar ? 'آخر جمع' : 'last run'} ${when(status.last || 0)}`
+  return <div className="card">
+    <div className="head" style={{ marginBottom: on && (children || status?.message) ? 6 : 0 }}><div><h2>{title}</h2><p className="muted" style={{ fontSize: 12 }}>{hint}</p></div>
+      <div className="row">
+        {on && <span className={'tag ' + (h === 'ok' ? 'positive' : h === 'failed' || h === 'stopped' ? 'negative' : '')} title={ar ? 'هادئ = الجمع شغال ومفيش جديد. واقف = الجمع نفسه ماشتغلش من فترة.' : 'Quiet = collection ran and found nothing new. Stopped = collection itself has not run for a while.'}>{say}</span>}
+        {on && (h === 'failed' || h === 'stopped') && <button className="btn ghost small" disabled={busy} onClick={retry}>{busy ? '…' : t('Retry')}</button>}
+        <label className="switch"><input type="checkbox" role="switch" aria-label={title} checked={on} onChange={(e) => set(e.target.checked)} /><span aria-hidden="true">{t(on ? 'On' : 'Off')}</span></label></div></div>
+    {on && children}
+    {on && status?.message && <p className="err" style={{ margin: '8px 0 0' }}>{t(status.message)}</p>}</div>
 }
+const SoonRow = ({ title, hint }: { title: string; hint: string }) => { const { t } = useApp(); return <div className="card soon"><div className="head"><div><h2>{title}</h2><p className="muted" style={{ fontSize: 12 }}>{hint}</p></div><span className="tag warn">{t('Soon')}</span></div></div> }
 
+function Sources() {
+  const { t, wsId, sources, canAdmin } = useApp(); const c = useCollect()
+  const [cfg, setCfg] = useState<SourcesConfig>({ ...EMPTY_SOURCES, ...sources }), [feed, setFeed] = useState('')
+  const line = useRef<Promise<unknown>>(Promise.resolve()), waiting = useRef(0)
+  useEffect(() => { if (!waiting.current) setCfg({ ...EMPTY_SOURCES, ...sources }) }, [sources])
+  // one write after the other: each one reads the saved settings first, so two quick clicks must not overlap
+  const put = (patch: Partial<SourcesConfig>) => {
+    setCfg((o) => ({ ...o, ...patch })); waiting.current++
+    line.current = line.current.then(() => backend.setPrivate(wsId, 'sources', patch))
+      .catch(() => { toast.error(t('Could not save. Check your connection and try again.')); setCfg({ ...EMPTY_SOURCES, ...sources }) })
+      .finally(() => { waiting.current-- })
+  }
+  const row = { busy: c.busy, retry: () => c.run() }
+  const serverOn = !browserCollects || Date.now() - (sources.server || 0) < 3 * 3600000
+  const st = sources.status || {}
+  if (!canAdmin) return <div className="card"><p className="muted">{t('Only owners and admins can manage sources.')}</p></div>
+  const addFeed = () => { const v = feed.trim(); if (v && !cfg.blogs.feeds.includes(v)) put({ blogs: { ...cfg.blogs, feeds: [...cfg.blogs.feeds, v] } }); setFeed('') }
+  return (<div className="stack sources">
+    <div className="head" style={{ marginBottom: 0 }}><p className="muted" style={{ maxWidth: 620 }}>{t(serverOn ? 'The server collects every 30 minutes, even when LENS is closed.' : 'LENS collects when you open it, if the last run is more than 30 minutes old, and when you press Collect now.')} {t('Changes here are saved at once.')}</p><div className="row"><button className="btn ghost" disabled={c.busy} onClick={() => c.run()}>{c.busy ? '…' : t('Collect now')}</button></div></div>
+    {c.msg && <div className="banner" role="status" style={{ marginBottom: 0 }}>{c.msg}</div>}
+    {browserCollects && !serverOn && <div className="banner" style={{ marginBottom: 0 }}>{t('Collection runs in your browser: news (GDELT), Hacker News, Mastodon and Reddit.')}</div>}
+    {serverOn && <SourceRow {...row} status={st.news} title="News (Google News)" hint={t('Searches your names, topics and peers. No key needed.')} on={cfg.news.enabled} set={(v) => put({ news: { enabled: v } })} />}
+    {serverOn && <SourceRow {...row} status={st.bing} title="News (Bing News)" hint={t('A second news index, free, no key.')} on={cfg.bing.enabled} set={(v) => put({ bing: { enabled: v } })} />}
+    <SourceRow {...row} status={st.reddit} title="Reddit" hint={t('Public Reddit search. Free, no key. Reddit may block some servers; the status shows it.')} on={cfg.reddit.enabled} set={(v) => put({ reddit: { enabled: v } })} />
+    <SourceRow {...row} status={st.mastodon} title="Mastodon" hint={t('Public hashtag timelines. Free, no key.')} on={cfg.mastodon.enabled} set={(v) => put({ mastodon: { enabled: v } })} />
+    <SourceRow {...row} status={st.gdelt} title="GDELT (global news)" hint={t('News from around the world, free. Slow: one request every 5 seconds.')} on={browserCollects ? cfg.gdelt.enabled || cfg.news.enabled : cfg.gdelt.enabled} set={(v) => put({ gdelt: { enabled: v }, ...(browserCollects ? { news: { enabled: v } } : {}) })} />
+    <SourceRow {...row} status={st.hackernews} title="Hacker News" hint={t('Tech stories and comments, free. Best for technology topics.')} on={cfg.hackernews.enabled} set={(v) => put({ hackernews: { enabled: v } })} />
+    {!serverOn ? <SoonRow title={t('Google News, Bing News and blog feeds')} hint={t('These need the server collector, because browsers are not allowed to read them.')} /> :
+      <SourceRow {...row} status={st.blogs} title="Blogs and sites (RSS)" hint={t('Add RSS or Atom feeds of blogs and news sites to read.')} on={cfg.blogs.enabled} set={(v) => put({ blogs: { ...cfg.blogs, enabled: v } })}>
+        {cfg.blogs.feeds.map((u) => <span className="chip" key={u}>{u}<button className="chipx" aria-label={t('Delete') + ' ' + u} onClick={() => put({ blogs: { ...cfg.blogs, feeds: cfg.blogs.feeds.filter((z) => z !== u) } })}>×</button></span>)}
+        <div style={{ display: 'flex', gap: 8, marginTop: 8 }}><input aria-label={t('Feed address')} placeholder="https://example.com/feed" value={feed} onChange={(e) => setFeed(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addFeed()} /><button className="btn" onClick={addFeed}>{t('Add')}</button></div></SourceRow>}
+    <SoonRow title="X (Twitter)" hint={t('Needs a paid X API plan, so it is not open yet. Paste posts from X in the meantime.')} />
+    <SoonRow title="Facebook" hint={t('Reads only pages you own and needs Meta app review. Coming after the pilot. Paste posts in the meantime.')} />
+    <SoonRow title="Instagram" hint={t('Business accounts only and needs Meta app review. Coming after the pilot. Paste posts in the meantime.')} />
+    <SoonRow title="LinkedIn" hint={t('LinkedIn has no public API for mentions, so use Paste posts to bring LinkedIn posts in.')} />
+  </div>)
+}
 
 /* ---------- free AI providers ---------- */
 const PROVIDERS: { id: AiProvider; label: string; free: string; link?: string; model: string }[] = [
@@ -208,25 +230,55 @@ function AiTab() {
       <p className="muted" style={{ fontSize: 13, margin: '-6px 0 14px' }}>{t(cur.free)} {cur.link && <a href={cur.link} target="_blank" rel="noreferrer">{t('Get a key')}</a>}</p>
       {!['none', 'keyless'].includes(f.provider) && <Field label={t('API key')}><input type="password" autoComplete="off" value={f.key} onChange={(e) => setF({ ...f, key: e.target.value })} /></Field>}
       {f.provider !== 'none' && <Field label={t('Model (optional)')}><input placeholder={cur.model} value={f.model} onChange={(e) => setF({ ...f, model: e.target.value })} /></Field>}
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><button className="btn coral" onClick={save}>{t('Save')}</button><button className="btn ghost" disabled={busy || f.provider === 'none'} onClick={test}>{busy ? '…' : t('Test connection')}</button>{msg && <span className={msg.ok ? 'ok' : 'err'} style={{ margin: 0 }}>{msg.text}</span>}</div>
+      <div className="formfoot">{msg && <span role="status" className={msg.ok ? 'ok' : 'err'} style={{ margin: 0 }}>{msg.text}</span>}<button className="btn ghost" disabled={busy || f.provider === 'none'} onClick={test}>{busy ? '…' : t('Test connection')}</button><button className="btn coral" onClick={save}>{t('Save')}</button></div>
     </div>
     <div className="card"><h2 style={{ marginBottom: 10 }}>{t('How it is used')}</h2>
       <p className="muted" style={{ fontSize: 13 }}>{t('If the chosen provider fails, LENS uses its built-in rules, so the chatbot always answers. The free online model in Ask LENS is used only if you allow it there.')}</p></div></div>
   )
 }
 
-function DangerZone() {
-  const { t, wsId, allPosts: posts, peers, alerts, pages } = useApp()
-  const [busy, setBusy] = useState(false), [ok, setOk] = useState(false)
-  const wipe = async () => {
-    if (!wsId || !confirm(t('Delete all your data (posts, peers, alerts, pages)? This cannot be undone. Your sign-in stays.'))) return
-    setBusy(true)
-    for (const [n, rows] of [['posts', posts], ['peers', peers], ['alerts', alerts], ['pages', pages]] as const) for (const r of rows as { id: string }[]) await backend.remove(wsId, n, r.id)
-    setBusy(false); setOk(true)
+/** Typing the email is the last check: an account cannot be brought back. */
+function DeleteAccount({ onClose }: { onClose: () => void }) {
+  const { t, user, role, members } = useApp()
+  const [typed, setTyped] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState<'' | 'not-ready' | 'failed'>('')
+  const owner = role === 'owner', ready = typed.trim().toLowerCase() === (user?.email || '').toLowerCase()
+  const go = async () => {
+    if (!ready || busy) return
+    setBusy(true); setErr('')
+    try {
+      await backend.deleteAccount()
+      // what this browser remembers about the account goes too; lens-demo-v2 is the store of the version that runs without a server
+      for (const k of Object.keys(localStorage)) if (/^lens[-_:]/.test(k) && k !== 'lens-demo-v2') localStorage.removeItem(k)
+      location.assign('/')
+    } catch (e: any) { setErr(e?.code === 'not-ready' ? 'not-ready' : 'failed'); setBusy(false) }
   }
+  return <Modal title={t('Delete my account')} onClose={onClose}><form onSubmit={(e) => { e.preventDefault(); go() }}>
+    <h2 style={{ marginBottom: 8 }}>{t('Delete my account')}</h2>
+    <p className="muted" style={{ marginBottom: 14 }}>{owner ? t('This deletes your account and this whole workspace: mentions, rivals, alerts, pages and settings. It cannot be undone.') : t('This deletes your account. The workspace you joined stays with its owner. It cannot be undone.')}{owner && members.length > 0 ? ` ${t('Teammates who will lose access')}: ${members.length}.` : ''}</p>
+    <Field label={<>{t('Type your email to confirm')}: <bdi dir="ltr">{user?.email}</bdi></>}><input type="email" autoComplete="off" dir="ltr" value={typed} onChange={(e) => setTyped(e.target.value)} /></Field>
+    {err && <p className="err" role="alert">{err === 'not-ready' ? <>{t('This is not switched on yet. Write to us from this email and we will delete the account:')} <ContactLink /></> : t('Could not delete the account. Nothing was removed. Check your connection and try again.')}</p>}
+    <div className="formfoot"><button type="button" className="btn ghost" onClick={onClose}>{t('Cancel')}</button><button type="submit" className="btn danger" disabled={!ready || busy}>{busy ? '…' : t('Delete my account')}</button></div>
+  </form></Modal>
+}
+
+function DangerZone() {
+  const { t, wsId, allPosts, mineIds, peers, alerts, pages, canWrite } = useApp()
+  const [busy, setBusy] = useState(false), [ask, setAsk] = useState<'mentions' | 'data' | 'account' | ''>('')
+  const wipe = async (lists: ['posts' | 'peers' | 'alerts' | 'pages', string[]][]) => {
+    setBusy(true)
+    try { for (const [name, ids] of lists) if (ids.length) await backend.removeMany(wsId, name, ids); toast.success(t('Deleted')) } catch { toast.error(t('Something went wrong. Check your connection and try again.')) }
+    setBusy(false)
+  }
+  const ids = (rows: { id: string }[]) => rows.map((r) => r.id)
   return <div className="card"><h2 style={{ marginBottom: 6 }}>{t('Your data')}</h2>
-    <p className="muted" style={{ marginBottom: 12 }}>{t('LENS keeps only public mentions, for 90 days. You can delete everything here at any time. To delete the account itself, write to')} <ContactLink />.</p>
-    <div className="row"><button className="btn ghost" disabled={busy} onClick={wipe}>{busy ? '…' : t('Delete all my data')}</button><Link to="/privacy" className="muted">{t('Privacy')}</Link><Link to="/terms" className="muted">{t('Terms')}</Link>{ok && <span className="ok" style={{ margin: 0 }}>✓</span>}</div></div>
+    <p className="muted" style={{ marginBottom: 12 }}>{t('LENS keeps only public mentions, for 90 days. You can delete them, everything in the workspace, or the account itself, at any time.')} <Link className="inlinelink" to="/privacy">{t('Privacy')}</Link> · <Link className="inlinelink" to="/terms">{t('Terms')}</Link></p>
+    <div className="row">
+      {canWrite && mineIds.length > 0 && <button className="btn ghost" disabled={busy} onClick={() => setAsk('mentions')}>{t('Delete my mentions')}</button>}
+      {canWrite && <button className="btn ghost" disabled={busy} onClick={() => setAsk('data')}>{busy ? '…' : t('Delete all my data')}</button>}
+      <button className="btn ghost dangertext" onClick={() => setAsk('account')}>{t('Delete my account')}</button></div>
+    {ask === 'mentions' && <ConfirmDelete name={t('my mentions')} note="Every collected or added mention is deleted, for everyone in this workspace. This cannot be undone." onClose={() => setAsk('')} onConfirm={() => wipe([['posts', mineIds]])} />}
+    {ask === 'data' && <ConfirmDelete name={t('all my data')} note="Mentions, rivals, alerts and pages are deleted, for everyone in this workspace. This cannot be undone. Your sign-in stays." onClose={() => setAsk('')} onConfirm={() => wipe([['posts', ids(allPosts)], ['peers', ids(peers)], ['alerts', ids(alerts)], ['pages', ids(pages)]])} />}
+    {ask === 'account' && <DeleteAccount onClose={() => setAsk('')} />}</div>
 }
 
 /* ---------- settings with tabs (Figma 9.1 and B6) ---------- */
@@ -248,7 +300,8 @@ export function SettingsPage() {
       <div className="card"><h2>{t('Preferences')}</h2>
         {ARABIC_UI && <div className="setrow"><b>{t('Language')}</b><div className="seg boxed"><button className={lang === 'en' ? 'on' : ''} aria-pressed={lang === 'en'} onClick={() => setLang('en')}>English</button><button className={lang === 'ar' ? 'on' : ''} aria-pressed={lang === 'ar'} onClick={() => setLang('ar')}>العربية</button></div></div>}
         {DARK_MODE && <div className="setrow"><b>{t('Theme')}</b><div className="seg boxed"><button className={theme === 'light' ? 'on' : ''} aria-pressed={theme === 'light'} onClick={() => setTheme('light')}>{t('Light')}</button><button className={theme === 'dark' ? 'on' : ''} aria-pressed={theme === 'dark'} onClick={() => setTheme('dark')}>{t('Dark')}</button></div></div>}
-        <div className="setrow"><div><b>{t('Workspace')}</b><small>{t('Add posts or load demo data to see LENS work.')}</small></div><SeedButtons /></div></div>
+        <div className="setrow"><div><b>{t('Demo data')}</b><small>{t('Made-up posts that show how LENS works. They are never mixed with your own mentions.')}</small></div><DemoControls /></div></div>
+      {canAdmin && <Names />}
       {canAdmin && <MutedWords />}
       <DangerZone /></div>}
     {tab === 'team' && company && <Team />}
@@ -256,6 +309,18 @@ export function SettingsPage() {
     {tab === 'connect' && <Connect />}
     {tab === 'ai' && <AiTab />}
   </>)
+}
+
+/** What Name Lens listens for. Set in the first setup, changed here later. */
+function Names() {
+  const { t, profile, saveProfile } = useApp()
+  const [draft, setDraft] = useState('')
+  const names = profile?.handles || []
+  const add = async () => { const v = draft.trim(); if (v && !names.includes(v)) await saveProfile({ handles: [...names, v] }); setDraft('') }
+  return <div className="card"><h2 style={{ marginBottom: 8 }}>{t('Names and handles LENS listens for')}</h2>
+    <p className="muted" style={{ marginBottom: 12 }}>{t('Write every way people spell it: English, Arabic and your handle.')}</p>
+    <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}><input value={draft} aria-label={t('Name or handle to track')} placeholder="@handle, brand, product" onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} /><button className="btn" onClick={add}>{t('Add')}</button></div>
+    {names.map((n) => <span className="chip" key={n}><bdi>{n}</bdi><button className="chipx" aria-label={t('Delete') + ' ' + n} onClick={() => saveProfile({ handles: names.filter((x) => x !== n) })}>×</button></span>)}</div>
 }
 
 function MutedWords() {
@@ -266,5 +331,5 @@ function MutedWords() {
   return <div className="card"><h2 style={{ marginBottom: 8 }}>{t('Muted words and authors')}</h2>
     <p className="muted" style={{ marginBottom: 12 }}>{t('Mentions containing these are hidden everywhere and skipped by collection. Use it for namesakes and spam.')}</p>
     <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}><input value={draft} aria-label={t('Muted words and authors')} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} /><button className="btn" onClick={add}>{t('Add')}</button></div>
-    {muted.map((m) => <span className="chip" key={m}>{m}<button aria-label={t('Delete') + ' ' + m} onClick={() => saveProfile({ muted: muted.filter((x) => x !== m) })}>×</button></span>)}</div>
+    {muted.map((m) => <span className="chip" key={m}><bdi>{m}</bdi><button className="chipx" aria-label={t('Delete') + ' ' + m} onClick={() => saveProfile({ muted: muted.filter((x) => x !== m) })}>×</button></span>)}</div>
 }

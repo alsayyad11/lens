@@ -1,4 +1,4 @@
--- LENS on Supabase. Run once in the Supabase SQL editor.
+-- LENS on Supabase. Run once in the Supabase SQL editor, then run delete-account.sql.
 create table if not exists public.lens_profiles (
   ws uuid primary key references auth.users(id) on delete cascade,
   data jsonb not null default '{}'::jsonb
