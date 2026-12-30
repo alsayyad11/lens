@@ -35,11 +35,11 @@ export function classify(text: string): { sentiment: Sentiment; urgent: boolean 
 
 export const matchesAny = (text: string, terms: string[]) => { const t = norm(text); return terms.some((k) => k && t.includes(norm(k.replace(/^#/, '')))) }
 
-const STOP = new Set('ago her his him their its also than then more one everyone talking week interest rising fast today tonight best tips short thread guide loved home getting expensive النهاردة عندنا صار الأول the a an and or of to in on for with is are was were be it this that at by from as i you we they my our your have has had not but so very just about when what how why who will can would not من في على الى الي عن مع هذا هذه ده دي انا انت هو هي احنا كان كانت لا ما مش لقد او ثم كل بعد قبل'.split(' '))
-export function topWords(texts: string[], n = 8): { word: string; count: number }[] {
-  const m = new Map<string, number>()
-  texts.forEach((t) => (t.match(/#?[\p{L}\p{N}_]{3,}/gu) || []).forEach((w) => { const k = norm(w); if (!STOP.has(k)) m.set(k, (m.get(k) || 0) + 1) }))
-  return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([word, count]) => ({ word, count }))
+const STOP = new Set(('ago her his him their its also than then more one everyone talking week interest rising fast today tonight best tips short thread guide loved home getting expensive النهاردة عندنا صار الأول the a an and or of to in on for with is are was were be it this that at by from as i you we they my our your have has had not but so very just about when what how why who will can would not من في على الى الي عن مع هذا هذه ده دي انا انت هو هي احنا كان كانت لا ما مش لقد او ثم كل بعد قبل').split(' ').map(norm))
+export function topWords(texts: string[], n = 8): { word: string; label: string; count: number }[] {
+  const m = new Map<string, number>(), seen = new Map<string, string>()
+  texts.forEach((t) => (t.match(/#?[\p{L}\p{N}_]{3,}/gu) || []).forEach((w) => { const k = norm(w); if (!STOP.has(k)) { m.set(k, (m.get(k) || 0) + 1); if (!seen.has(k)) seen.set(k, w.toLowerCase()) } }))
+  return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([word, count]) => ({ word, label: seen.get(word) || word, count }))
 }
 
 /** Trending hashtags only: plain words like "everyone" or "week" are not trends. */

@@ -16,7 +16,7 @@ function Rhythm({ counts, base }: { counts: number[]; base: number | null }) {
 function story(r: PeerRow, mine: Post[], ar: boolean): string {
   const wk = mine.filter((p) => p.ts >= Date.now() - 7 * DAY)
   if (!wk.length) return ar ? (r.earlier ? 'سكت الأسبوع ده بعد ما كان بينشر.' : 'مفيش حاجة منشورة منه لسه.') : (r.earlier ? 'Silent this week after posting before.' : 'Nothing from them yet.')
-  const topic = topWords(wk.map((p) => p.text), 1)[0]?.word
+  const topic = topWords(wk.map((p) => p.text), 1)[0]?.label
   const neg = Math.round((wk.filter((p) => p.sentiment === 'negative').length / wk.length) * 100), pos = Math.round((wk.filter((p) => p.sentiment === 'positive').length / wk.length) * 100)
   const pace = r.base === null ? (ar ? 'لسه بدري نحدد وتيرته' : 'too early to know its pace') : r.today >= 2 * r.base && r.today >= 3 ? (ar ? `النهاردة ${r.today} مقابل المعتاد ${r.base}` : `${r.today} today against a usual ${r.base}`) : r.today === 0 ? (ar ? 'ولا منشور النهاردة' : 'nothing today') : (ar ? 'ماشي على معتاده' : 'on its usual pace')
   const mood = neg >= 40 ? (ar ? `والتلقي سلبي (${neg}%)` : `and it lands badly (${neg}% negative)`) : pos >= 50 ? (ar ? `والتلقي إيجابي (${pos}%)` : `and it lands well (${pos}% positive)`) : (ar ? 'والتلقي مختلط' : 'and the reception is mixed')

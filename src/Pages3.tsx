@@ -39,10 +39,10 @@ export function PeerSuggestions() {
 }
 
 /** What to do next, each with the data behind it. Business plan. */
-export function GrowthActions() {
+export function GrowthActions({ days = 30 }: { days?: number }) {
   const { t, lang, profile, posts, peers } = useApp()
   if (!can.growth(profile?.plan)) return <Locked need="business" title="What to do next" text="Business turns what we hear into next steps, each one with the numbers that justify it." />
-  const acts = growthActions(profile, posts, peers, lang === 'ar')
+  const acts = growthActions(profile, posts, peers, lang === 'ar', days)
   return (
     <div className="card"><h2 style={{ marginBottom: 8 }}>{t('What to do next')}</h2>
       {acts.length ? acts.map((a, i) => <div className="act" key={i}><span className="qn">{i + 1}</span><div><h3>{a.title}</h3><p>{a.why}</p></div></div>)
@@ -66,7 +66,7 @@ export function PlansPage() {
   const cur = profile?.plan || 'basic'
   const company = profile?.accountType === 'company'
   const lim = planOf(cur), used = { peers: peers.length, topics: (profile?.topics || []).length }
-  const row = (label: string, n: number, max: number) => <div key={label}><div className="row2"><span>{t(label)}</span><b>{n} / {max >= 999 ? t('Unlimited') : max}</b></div><div className="meter"><i style={{ width: Math.min(100, max >= 999 ? 8 : (n / max) * 100) + '%' }} /></div></div>
+  const row = (label: string, n: number, max: number) => <div key={label}><div className="row2"><span>{t(label)}</span><b>{n} / {max >= 999 ? t('Unlimited') : max}</b></div>{max < 999 && <div className="meter"><i style={{ width: Math.min(100, (n / max) * 100) + '%' }} /></div>}</div>
   return (<>
     <div className="head"><div><div className="eyebrow">{t(company ? 'For companies watching a market' : 'For creators and public figures')}</div><h1>{t('Plans')}</h1></div></div>
     {PILOT && <div className="banner">{t('Free pilot: every feature is open to everyone and nothing is billed. The plans below show what we plan to offer after the pilot. Prices are not final.')}</div>}

@@ -34,10 +34,10 @@ function Layout() {
   return (
     <>
     <div className="shell">
-      <aside className={'side' + (open ? ' open' : '')}><div className="sidetop"><NavLink to="/overview" className="logolink" aria-label={t('Overview')} onClick={() => { setOpen(false); scrollTo({ top: 0 }) }}><Logo light={theme === 'dark'} height={32} /></NavLink><button className="burger" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}><i /><i /><i /></button></div>
+      <aside className={'side' + (open ? ' open' : '')}><div className="sidetop"><NavLink to="/overview" className="logolink" aria-label={t('Overview')} onClick={() => { setOpen(false); scrollTo({ top: 0 }) }}><Logo light height={32} /></NavLink><button className="burger" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}><i /><i /><i /></button></div>
         <div className="sidepanel">
         <button className="cmdbtn" onClick={() => dispatchEvent(new Event('lens:cmdk'))}><span>{t('Search pages')}</span><kbd>Ctrl K</kbd></button>
-        <div className="ws"><div className="av">{ini(profile?.orgName)[0]}</div><div><b>{profile?.orgName}</b><small>{profile?.accountType === 'company' ? 'Company workspace' : 'Personal workspace'}</small></div></div>
+        <div className="ws"><div className="av">{ini(profile?.orgName)[0]}</div><div><b>{profile?.orgName}</b><small>{t(profile?.accountType === 'company' ? 'Company workspace' : 'Personal workspace')}</small></div></div>
         {items.filter(([to]) => to === '/overview').map(([to, label, ic]) => <NavLink key={to} to={to} end className={({ isActive }) => 'nav' + (isActive ? ' active' : '')}>{ICONS[ic]}{t(label)}</NavLink>)}
         <div className="navgrp">{t('Listen')}</div>
         {items.filter(([to]) => ['/name', '/field', '/peer', '/insights'].includes(to)).map(([to, label, ic]) => <NavLink key={to} to={to} className={({ isActive }) => 'nav' + (isActive ? ' active' : '')}>{ICONS[ic]}{t(label)}</NavLink>)}
@@ -50,13 +50,13 @@ function Layout() {
         </div>
       </aside>
       <div className="scrim" onClick={() => setOpen(false)} />
-      <a className="skip" href="#content">{t('Skip to content')}</a>
+      <nav style={{ display: 'contents' }} aria-label={t('Skip to content')}><a className="skip" href="#content">{t('Skip to content')}</a></nav>
       <main className="main" id="content">
         <div className="topbar noprint">
-          <div className="crumb"><span>{t(items.find(([to]) => to === loc.pathname)?.[1] || (loc.pathname === '/settings' ? 'Settings' : loc.pathname === '/plans' ? 'Plans' : 'Overview'))}</span><b>{t('Understand what people say')}</b></div>
+          <div className="crumb"><span>{t(items.find(([to]) => to === loc.pathname)?.[1] || (loc.pathname === '/settings' ? 'Settings' : loc.pathname === '/plans' ? 'Plans' : 'Overview'))}</span></div>
           <Notifications key={wsId} />
         </div>
-        {user?.email === DEMO_EMAIL && <div className="banner noprint">{t('Demo workspace: every post, name and number here is sample data written for the demo.')}</div>}
+        {user?.email === DEMO_EMAIL && <div className="banner noprint">{t('Demo workspace: every post, name and number here is sample data written for the demo.')} <button className="btn small" style={{ marginInlineStart: 10 }} onClick={() => backend.signOut()}>{t('Exit demo')}</button></div>}
         {!firebaseConfigured && !supabaseConfigured && user?.email !== DEMO_EMAIL && <div className="banner noprint">Demo mode: data is stored in this browser only. Add the Firebase keys to .env to use the cloud. <button className="btn small" style={{ marginInlineStart: 10 }} onClick={async () => { if (confirm(t('Replace this workspace with the sample data of Ahmed El Sayyad?'))) { await loadSampleInto(wsId, posts.map((p) => p.id)); location.hash = '#/' } }}>{t('Load the sample workspace')}</button></div>}
         <Routes><Route path="/" element={<Navigate to="/overview" replace />} />{['/login', '/signin', '/signup', '/reset', '/setup', '/verify'].map((p) => <Route key={p} path={p} element={<Navigate to="/overview" replace />} />)}<Route path="/overview" element={<Overview />} /><Route path="/insights" element={<Insights />} /><Route path="/shifts" element={SHOW_CHANGED ? <Changed /> : <Navigate to="/overview" replace />} /><Route path="/changed" element={<Navigate to="/shifts" replace />} /><Route path="/name" element={<NameLens />} /><Route path="/field" element={<FieldLens />} /><Route path="/peer" element={<PeerLens />} /><Route path="/alerts" element={<Alerts />} /><Route path="/reports" element={<Reports />} /><Route path="/decision" element={<Decision />} /><Route path="/ask" element={<OpenAsk />} /><Route path="/plans" element={<PlansPage />} /><Route path="/settings" element={<SettingsPage />} /><Route path="/privacy" element={<Privacy />} /><Route path="/terms" element={<Terms />} /><Route path="*" element={<NotFound />} /></Routes>
       </main>

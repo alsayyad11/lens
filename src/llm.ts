@@ -61,12 +61,9 @@ export async function llm(cfg: AiCfg, system: string, user: string, maxTokens = 
   }
 }
 
-/** Use the provider the admin chose; if it fails, fall back to the keyless free endpoint. */
+/** Use only the provider the admin chose. Text is never passed on to another service. */
 export async function llmWithFallback(cfg: AiCfg | undefined, system: string, user: string, maxTokens = 800, f: F = fetch): Promise<{ text: string; provider: Provider }> {
   // AI is opt-in: with no provider chosen in Settings, nothing is sent anywhere.
   if (!cfg || (cfg.provider !== 'keyless' && !cfg.key)) throw new Error('AI is off. Choose a provider in Settings > AI.')
-  let firstErr: Error | null = null
-  try { return { text: await llm(cfg, system, user, maxTokens, f), provider: cfg.provider } } catch (e) { firstErr = e as Error }
-  try { return { text: await llm({ provider: 'keyless' }, system, user, maxTokens, f), provider: 'keyless' } }
-  catch (e) { throw firstErr || (e as Error) }
+  return { text: await llm(cfg, system, user, maxTokens, f), provider: cfg.provider }
 }

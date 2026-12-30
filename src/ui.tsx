@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Activity, Bell, ChartNoAxesColumn, Compass, Eye, Gem, FileText, LayoutDashboard, ListChecks, MessageSquareText, Settings, Sparkles, ThumbsDown, ThumbsUp, TrendingUp, Users } from 'lucide-react'
+import { cloneElement, isValidElement, useEffect, useId, useRef, useState, type InputHTMLAttributes, type ReactElement, type ReactNode } from 'react'
+import { Activity, Bell, ChartNoAxesColumn, Compass, Eye, EyeOff, Gem, FileText, LayoutDashboard, ListChecks, MessageSquareText, Settings, Sparkles, ThumbsDown, ThumbsUp, TrendingUp, Users } from 'lucide-react'
 import enLogo from './assets/logo-en.svg'
 import enLogoRev from './assets/logo-en-reversed.svg'
 import arLogo from './assets/logo-ar.svg'
@@ -35,9 +35,19 @@ export const FocusField = ({ cx = 78, cy = 30, rings = 11 }: { cx?: number; cy?:
   </svg>
 )
 export const GridPattern = FocusField
-export const Field = ({ label, children, error }: { label: string; children: ReactNode; error?: string }) => (
-  <div className="field"><label>{label}</label>{children}{error && <div className="err" style={{ margin: '2px 0 0' }}>{error}</div>}</div>
-)
+export const Field = ({ label, children, error, hint }: { label: ReactNode; children: ReactNode; error?: string; hint?: ReactNode }) => {
+  const id = useId()
+  const isControl = isValidElement(children) && (children.type === 'input' || children.type === 'select' || children.type === 'textarea' || children.type === PasswordInput)
+  const describedBy = [error ? id + 'e' : '', hint ? id + 'h' : ''].filter(Boolean).join(' ') || undefined
+  return <div className="field"><label htmlFor={isControl ? id : undefined}>{label}</label>
+    {isControl ? cloneElement(children as ReactElement<any>, { id, 'aria-invalid': error ? true : undefined, 'aria-describedby': describedBy }) : children}
+    {hint && <div className="fieldhint" id={id + 'h'}>{hint}</div>}
+    {error && <div className="err" id={id + 'e'} style={{ margin: '2px 0 0' }}>{error}</div>}</div>
+}
+export const PasswordInput = (props: InputHTMLAttributes<HTMLInputElement>) => {
+  const { t } = useApp(); const [show, setShow] = useState(false)
+  return <span className="pwwrap"><input {...props} type={show ? 'text' : 'password'} /><button type="button" aria-label={t(show ? 'Hide password' : 'Show password')} aria-pressed={show} onClick={() => setShow(!show)}>{show ? <EyeOff size={18} /> : <Eye size={18} />}</button></span>
+}
 export const Sent = ({ s }: { s: Post['sentiment'] }) => { const { t } = useApp(); return <span className={'tag ' + s}>{t(s[0].toUpperCase() + s.slice(1))}</span> }
 const AV = [['#E4EBFF', '#1D4BFF'], ['#DDF5EE', '#0B6B52'], ['#FFE9E2', '#B5391A'], ['#EDE8FF', '#5B3FD1'], ['#E0F4FF', '#0A6C99'], ['#FFF1D6', '#8A5A00']]
 export const avStyle = (name: string) => { let h = 0; for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0; const [bg, fg] = AV[h % AV.length]; return { background: bg, color: fg } }
@@ -53,7 +63,7 @@ export const PostRow = ({ p }: { p: Post }) => {
       <div style={{ flex: 1 }}>
         <div className="meta"><b>{p.author}</b><span className="muted">{p.source} · {ago(p.ts, lang)}</span></div>
         <div className="tags">{p.handled && <span className="tag positive">✓</span>}{p.urgent && <span className="tag warn">{t('Urgent')}</span>}<Sent s={p.sentiment} />{['complaint', 'question', 'buying'].includes(intentOf(p)) && <span className="tag">{t(INTENT_LABEL[intentOf(p)])}</span>}{p.starred && <span className="tag blue">★</span>}{p.note && <span className="tag" title={p.note}>✎</span>}</div>
-        <p dir="auto">{p.text}</p><small>{p.reach ? `${t('Reach')} ${fmt(p.reach)} · ` : ''}{fmt(p.reactions)} {t('reactions')}</small>
+        <p dir="auto">{p.text}</p>{(p.reach > 0 || p.reactions > 0) && <small>{p.reach ? `${t('Reach')} ${fmt(p.reach)}` : ''}{p.reach && p.reactions ? ' · ' : ''}{p.reactions ? `${fmt(p.reactions)} ${t('reactions')}` : ''}</small>}
       </div>
     </div>
   )
@@ -129,3 +139,13 @@ export function Stats({ items }: { items: { label: string; value: ReactNode; ico
 }
 const si = { size: 16 }
 const STAT_ICON = { mentions: <MessageSquareText {...si} />, reach: <Eye {...si} />, positive: <ThumbsUp {...si} />, negative: <ThumbsDown {...si} />, peers: <Users {...si} />, alert: <Bell {...si} />, topics: <TrendingUp {...si} />, rules: <ListChecks {...si} /> }
+
+/** Asks before something is deleted for good. */
+export function ConfirmDelete({ name, onConfirm, onClose }: { name: string; onConfirm: () => void; onClose: () => void }) {
+  const { t } = useApp()
+  return <Modal title={t('Delete') + ' ' + name} onClose={onClose}>
+    <h2 style={{ marginBottom: 8 }}>{t('Delete')} <bdi>{name}</bdi></h2>
+    <p className="muted" style={{ marginBottom: 16 }}>{t('This cannot be undone.')}</p>
+    <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}><button className="btn ghost" onClick={onClose}>{t('Cancel')}</button><button className="btn danger" onClick={() => { onConfirm(); onClose() }}>{t('Delete')}</button></div>
+  </Modal>
+}

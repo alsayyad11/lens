@@ -17,6 +17,7 @@ export function Privacy() {
     <P>Collected mentions are kept for 90 days, then removed.</P>
     <P>Your workspace is private to you and the teammates you invite. We do not sell data and we do not show your data to other users.</P>
     <P>If you turn on an AI provider, the text of the mentions being analysed is sent to that provider with your own key. If you leave AI off, nothing is sent.</P>
+    <P>Ask LENS answers on your device by default. Only if you allow the free online model, your question and a summary of your workspace, including recent posts, are sent to llm7.io or pollinations.ai. You can turn this off in the chat settings.</P>
     <P>You can delete all your data from Settings, Account, Your data at any time. To delete the sign-in itself, ask the person who invited you to the pilot.</P>
   </Shell>
 }

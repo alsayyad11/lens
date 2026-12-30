@@ -3,6 +3,7 @@ import { backend, type AuthUser } from './backend'
 import { AR } from './i18n'
 import { isMuted } from './analyze'
 import { EMPTY_AI, EMPTY_SOURCES, type AiSettings, type AlertRule, type Member, type OwnPage, type Peer, type Post, type Profile, type Role, type SourcesConfig } from './types'
+import { ARABIC_UI, DARK_MODE } from './flags'
 
 interface Ctx {
   user: AuthUser | null; ready: boolean; profile: Profile | null; posts: Post[]; allPosts: Post[]; peers: Peer[]; alerts: AlertRule[]; members: Member[]; pages: OwnPage[]
@@ -22,10 +23,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [members, setMembers] = useState<Member[]>([]), [pages, setPages] = useState<OwnPage[]>([])
   const [sourcesReady, setSourcesReady] = useState(false)
   const [sources, setSources] = useState<SourcesConfig>(EMPTY_SOURCES), [ai, setAi] = useState<AiSettings>(EMPTY_AI)
-  const [lang, setLangState] = useState<'en' | 'ar'>((localStorage.getItem('lens-lang') as any) || 'en')
+  const [lang, setLangState] = useState<'en' | 'ar'>((ARABIC_UI && (localStorage.getItem('lens-lang') as any)) || 'en')
 
   const setLang = (l: 'en' | 'ar') => { setLangState(l); localStorage.setItem('lens-lang', l) }
-  const [theme, setThemeState] = useState<'light' | 'dark'>(() => (localStorage.getItem('lens-theme-v2') as any) || 'light')
+  const [theme, setThemeState] = useState<'light' | 'dark'>(() => (DARK_MODE && (localStorage.getItem('lens-theme-v2') as any)) || 'light')
   useEffect(() => { document.documentElement.dataset.theme = theme }, [theme])
   const setTheme = (t: 'light' | 'dark') => { setThemeState(t); localStorage.setItem('lens-theme-v2', t) }
   useEffect(() => { document.documentElement.lang = lang; document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr' }, [lang])
