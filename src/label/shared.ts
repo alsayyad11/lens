@@ -28,7 +28,7 @@ export async function me(): Promise<Me> { const { data, error } = await sb!.rpc(
 const bytes = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
 // The posts file is public, so it is encrypted. The key comes from the database, only to people who joined.
 export async function loadPosts(key: string): Promise<Post[]> {
-  const f = await (await fetch('/label/posts.json')).json()
+  const f = await (await fetch('/label/posts.json', { cache: 'no-cache' })).json()
   const k = await crypto.subtle.importKey('raw', bytes(key), 'AES-GCM', false, ['decrypt'])
   return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes(f.i) }, k, bytes(f.d))))
 }

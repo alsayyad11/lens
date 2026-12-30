@@ -50,6 +50,15 @@
         ]
       },
       {
+        "source": "/label/**",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      },
+      {
         "source": "app.html",
         "headers": [
           {
