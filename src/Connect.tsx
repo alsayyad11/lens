@@ -39,6 +39,6 @@ export default function Connect() {
         <button className="btn ghost" onClick={newKey}>{t(key ? 'Replace the key' : 'Create a key')}</button>
       </div>
     </div>
-    <button className="btn coral" style={{ marginTop: 14 }} onClick={save}>{saved ? t('Saved') : t('Save')}</button>
+    <div className="formfoot"><button className="btn coral" onClick={save}>{saved ? t('Saved') : t('Save')}</button></div>
   </>)
 }

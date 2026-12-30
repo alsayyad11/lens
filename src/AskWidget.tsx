@@ -40,7 +40,7 @@ export default function AskWidget() {
     if (!posts.length) return ar ? 'لا توجد بيانات بعد. أضف منشورات أو حمّل بيانات تجريبية من الإعدادات.' : 'There is no data yet. Add posts or load demo data from Settings.'
     if (/negativ|complain|bad|سلب|شكو|مشكل/.test(s)) { const n = name.filter((p) => p.sentiment === 'negative').sort((x, y) => y.reach - x.reach).slice(0, 3); return (ar ? `السلبي ${st.neg}% هذا الأسبوع. أعلى الإشارات:\n` : `Negative is ${st.neg}% this week. Top mentions:\n`) + n.map((p) => `• ${p.author} (${p.source}, ${fmt(p.reach)}): ${p.text}`).join('\n') }
     if (/peer|compet|rival|share|منافس|حصة/.test(s)) return (ar ? 'حصة الصوت:\n' : 'Share of voice:\n') + voice(posts, peers, profile?.orgName || 'You', 7).map((x) => `• ${x.name}: ${x.pct}%`).join('\n')
-    if (/trend|topic|field|ترند|موضوع|مجال/.test(s)) return (ar ? 'الأكثر تداولاً في مجالك:\n' : 'Most talked about in your field:\n') + topWords(inRange(posts.filter((p) => p.lens === 'field'), 7).map((p) => p.text), 5).map((w) => `• ${w.word} (${w.count})`).join('\n')
+    if (/trend|topic|field|ترند|موضوع|مجال/.test(s)) return (ar ? 'الأكثر تداولاً في مجالك:\n' : 'Most talked about in your field:\n') + topWords(inRange(posts.filter((p) => p.lens === 'field'), 7).map((p) => p.text), 5).map((w) => `• ${w.label} (${w.count})`).join('\n')
     if (/source|platform|مصدر|منصة/.test(s)) return (ar ? 'المصادر:\n' : 'Sources:\n') + SOURCES.map((x) => `• ${x}: ${name.filter((p) => p.source === x).length}`).join('\n')
     return ar ? `هذا الأسبوع: ${st.total} إشارة، وصول ${fmt(st.reach)}، إيجابي ${st.pos}%، سلبي ${st.neg}%.` : `This week: ${st.total} mentions, reach ${fmt(st.reach)}, ${st.pos}% positive, ${st.neg}% negative.`
   }

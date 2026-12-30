@@ -90,7 +90,7 @@ html:not([data-theme=dark]) .side .burger i{background:#fff}
 @media (max-width:980px){
   .chipx{min-width:44px;min-height:44px}
   input,select{min-height:44px}
-  .switch input,.askopt input,.limits input[type=range],.limitsrow input{min-height:0}
+  .switch input,.askopt input{min-height:0}
   .topline a,.consent a,.forgot a,.noacct a{display:inline-block;padding:12px 4px}
 }
 .tablewrap>table{display:table!important;overflow:visible!important}
@@ -103,3 +103,57 @@ html[data-theme=dark] #report :is(.muted,small){color:#56607C}
 [data-sonner-toaster][data-y-position=bottom]{bottom:96px!important}
 .authtop:not(:has(button)){justify-content:center}
 .askpanel header small{color:#EAF1FF!important}
+
+/* ===== the rest of the design review ===== */
+/* Save and the main button: the end of the card, always on the same side */
+.formfoot{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap;margin-top:16px}
+.inlinelink{text-decoration:underline;text-underline-offset:3px}
+.btn.ghost.dangertext{color:var(--neg)}
+.banner.demo{flex-wrap:wrap;background:var(--warn-soft);border:1px solid color-mix(in srgb,var(--warn) 30%,transparent)}
+.banner.demo:before{background:var(--warn);color:#fff}
+.banner.demo>span{flex:1 1 220px}
+.stepacts{margin:8px 0 4px}
+.demoask{display:flex;justify-content:space-between;align-items:center;gap:14px 20px;flex-wrap:wrap}.demoask>div:first-child{flex:1 1 320px}.demoask h2{margin-bottom:4px}
+.card.soon{border-style:dashed;box-shadow:none}.card.soon .head{margin:0}
+.switch span{min-width:22px}
+.nofit{display:flex;justify-content:space-between;align-items:center;gap:10px 16px;flex-wrap:wrap;padding:14px 0 4px;border-top:1px solid var(--line)}
+.morelinks{border-top:1px solid var(--line)}.morelinks summary{display:flex;align-items:center;min-height:44px;font-size:13px;font-weight:600;color:var(--accent);cursor:pointer}
+.morelinks summary::after{content:'';width:7px;height:7px;margin-inline-start:9px;border-right:2px solid;border-bottom:2px solid;transform:translateY(-2px) rotate(45deg)}.morelinks[open] summary::after{transform:translateY(2px) rotate(-135deg)}
+.formrow{display:grid;grid-template-columns:1fr 1fr 150px auto;gap:8px}.formrow.pages{grid-template-columns:1fr 1.2fr 2fr auto}
+.lenschip.field{display:inline-block;margin:0} /* .field is also the form row */
+.plancard footer{align-items:center}
+#report .post.s-positive{border-inline-start-color:#7CBFA8} /* the PDF maker cannot read color-mix() and stops */
+.bpanel .bkey{margin-top:10px}
+.bgrid .wide{grid-column:span 2}
+.bfeed.tall .bscroll{flex:1 1 440px;height:0;min-height:440px}
+.tablewrap>table:not(.heat) th:last-child{text-align:end}
+.g2.even{grid-template-columns:1fr 1fr}@media (max-width:980px){.g2.even{grid-template-columns:1fr}}
+.ranked{display:flex;align-items:flex-start;gap:10px}.ranked>.tag{margin-top:16px;white-space:nowrap}.ranked>.post{flex:1;min-width:0;margin-inline-start:0}
+@media (max-width:1200px){.bgrid .wide{grid-column:auto}}
+@media (max-width:980px){.kpis.n4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* phones: the complaint, the plan and the three lenses stay open; the charts wait behind one button */
+.chartstoggle{display:none}.chartstoggle svg{transition:transform .2s}.chartstoggle[aria-expanded=true] svg{transform:rotate(180deg)}
+@media (max-width:700px){
+  .chartstoggle{display:flex;width:100%}.bgrid.folds:not(.open){display:none}
+  .outside>div>.btn{grid-area:1/2}
+  .formrow,.formrow.pages{grid-template-columns:1fr}
+  .profile .who{flex:1 1 200px}
+  .ranked{flex-direction:column;gap:0}.ranked>.post{width:100%}
+}
+
+/* a small mark can keep its size, the area that takes the press cannot */
+.chipx,.notifpop .dot{position:relative}
+.chipx::after{content:'';position:absolute;inset:-8px}
+.notifpop .dot::after{content:'';position:absolute;inset:-16px -12px}
+@media (max-width:980px){
+  .chipx::after{inset:0}
+  .seg.boxed button,.chip.theme,.chip>button,.bcloud button,.barbtn,.quick button,.notifpop header button,.btabs button{min-height:44px}
+  .bcloud{gap:0 10px}.bcloud button{min-width:44px;padding:0 4px}
+  .burger{width:44px;height:44px}
+  .logolink{min-height:44px;align-items:center}
+  .limits input[type=range],.limitsrow input{min-height:44px}
+  .askpanel header button,.askpanel form button{min-width:44px;min-height:44px}
+  .side .nav,.cmdbtn{min-height:44px}
+  .plancard footer a,.peerlinks a,.backlink,td>a{display:inline-flex;align-items:center;min-height:44px}
+}

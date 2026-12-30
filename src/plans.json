@@ -1,0 +1,36 @@
+{
+  "note": "Prices are in US dollars and are not final. Every plan is free during the pilot.",
+  "plans": [
+    {
+      "id": "basic", "name": "Basic", "price": 49, "badge": "", "button": "Start with Basic", "peers": 3, "topics": 5,
+      "tag": "For one person or one small brand that wants to know what is said about them.",
+      "features": [
+        "Name Lens: everything said about you, good and bad",
+        "Field Lens: news and talk in up to 5 topics",
+        "Peer Lens: follow up to 3 rivals",
+        "Alerts and CSV export"
+      ]
+    },
+    {
+      "id": "pro", "name": "Pro", "price": 99, "badge": "Recommended", "button": "Start with Pro", "peers": 10, "topics": 15,
+      "tag": "For creators and teams that watch a field, not just a name.",
+      "features": [
+        "Everything in Basic",
+        "Competitor suggestions picked for your field",
+        "Follow up to 10 rivals and 15 topics",
+        "PDF reports and Ask LENS"
+      ]
+    },
+    {
+      "id": "business", "name": "Business", "price": 249, "badge": "The decision layer", "button": "Try the Decision plan", "peers": 999, "topics": 999,
+      "tag": "For teams that have limited hours and money and need to know what to do first.",
+      "features": [
+        "Everything in Pro",
+        "Growth actions: what to do next, with the data behind each one",
+        "Decision plan: operations research picks the best actions for your time and budget",
+        "Unlimited rivals and topics",
+        "Team roles for your colleagues"
+      ]
+    }
+  ]
+}

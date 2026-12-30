@@ -42,10 +42,10 @@ export function SignUp() {
     setBusy(true)
     try {
       // saved before sign-up so the signed-in listener can write it as soon as auth lands
-      localStorage.setItem('lens-pending-profile', JSON.stringify({ accountType: type, fullName: f.fullName.trim(), orgName: f.orgName.trim(), role: f.role.trim(), handles: [f.orgName.trim()], topics: [], setupDone: false, lang }))
+      localStorage.setItem('lens-pending-profile', JSON.stringify({ accountType: type, fullName: f.fullName.trim(), orgName: f.orgName.trim(), role: f.role.trim(), handles: [f.orgName.trim()], topics: [], setupDone: false, lang, email: f.email.trim() }))
       await backend.signUp(f.email.trim(), f.pw)
       nav('/setup')
-    } catch (x) { localStorage.removeItem('lens-pending-profile'); setErr({ form: msg(x, t) }) } finally { setBusy(false) }
+    } catch (x: any) { if (x?.code !== 'auth/confirm-email') localStorage.removeItem('lens-pending-profile'); setErr({ form: msg(x, t) }) } finally { setBusy(false) }
   }
   const types: [AccountType, string, string, string][] = [
     ['company', 'Company or team', 'A company', 'Brands, agencies and teams that protect a reputation and outpace a market.'],

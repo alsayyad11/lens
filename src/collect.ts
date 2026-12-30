@@ -110,6 +110,16 @@ export const enabledSources = (cfg: SourcesConfig): BrowserSource[] => BROWSER_S
 export const UNREADABLE = 'The source did not answer the browser. It may be busy or blocking. LENS will try again.'
 const GDELT_WAITS = [8000, 20000]
 
+/** Adds a new run to the saved status. A source that failed keeps the time it last worked. */
+export function mergeStatus(old: Record<string, SourceStatus> = {}, now: Record<string, SourceStatus>): Record<string, SourceStatus> {
+  const out = { ...old }
+  for (const [k, s] of Object.entries(now)) {
+    const before = old[k], lastOk = s.state === 'failed' ? before?.lastOk ?? (before?.state === 'ok' ? before.last : undefined) : s.last
+    out[k] = { ...s, ...(lastOk ? { lastOk } : {}) }
+  }
+  return out
+}
+
 export interface Run { items: Item[]; status: Record<string, SourceStatus> }
 /** Reads every enabled source. One failing source never stops the others. */
 export async function collectItems(cfg: SourcesConfig, profile: Profile | null, peers: Peer[], f: F = fetch.bind(globalThis), pause = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))): Promise<Run> {

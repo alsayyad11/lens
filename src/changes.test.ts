@@ -36,12 +36,12 @@ describe('changes', () => {
     assert.equal(sourceHealth({ state: 'ok', last: NOW - H, count: 3 }, NOW), 'ok')
     assert.equal(sourceHealth({ state: 'failed', last: NOW }, NOW), 'failed')
   })
-  it('ranks by surprise and skips demo rows', () => {
+  it('ranks by surprise and skips page changes', () => {
     const ps: Post[] = []
     let n = 0
     for (let d = 1; d <= 7; d++) for (let k = 0; k < 2; k++) ps.push(mk(n++, d * D + k * H, { sentiment: 'negative' }))
     for (let k = 0; k < 9; k++) ps.push(mk(n++, k * H + 1, { sentiment: 'negative' }))
-    for (let k = 0; k < 9; k++) ps.push(mk(n++, k * H + 2, { sentiment: 'negative', origin: 'demo' }))
+    for (let k = 0; k < 9; k++) ps.push(mk(n++, k * H + 2, { sentiment: 'negative', kind: 'page_change' }))
     const prof = { topics: [] } as unknown as Profile
     const r = computeChanges(ps, prof, [], false, NOW)
     assert.equal(r.items[0].id, 'neg'); assert.equal(r.items[0].now, 9); assert.ok(r.items[0].why.includes('usual 2'))

@@ -8,6 +8,7 @@ import { Num } from './kit'
 import { Empty, Field, Meter, Stats, PostList, PostRow, safeUrl, SentimentBars, GridPattern, Modal, TwoWeight, logoDark, sentimentStats, ConfirmDelete } from './ui'
 import { CollectButton, YourPages } from './Pages2'
 import { PeerBoard } from './PeerBoard'
+import { DEMO_EMAIL } from './sample'
 import { DayBrief, GrowthActions, PeerSuggestions } from './Pages3'
 import { can, planOf } from './plans'
 import { isAmbiguousTerm, matchRule, sourceHealth, startersFor, topicStatus, topicStatusText } from './changes'
@@ -31,17 +32,18 @@ export const Head = ({ eyebrow, title, children }: { eyebrow: ReactNode; title: 
 
 /* ---------- shared: add a post / paste posts ---------- */
 export function AddPost({ onClose, lens = 'name', lock = false }: { onClose: () => void; lens?: Lens; lock?: boolean }) {
-  const { t, wsId, peers } = useApp()
+  const { t, wsId, peers, view } = useApp()
   const [f, setF] = useState({ lens, author: '', source: 'X' as Source, text: '', peerId: peers[0]?.id || '', bulk: false, sentiment: 'auto' as Sentiment | 'auto' })
   const save = async () => {
     if (!wsId || !f.text.trim()) return
     const texts = f.bulk ? f.text.split('\n').map((s) => s.trim()).filter(Boolean) : [f.text.trim()]
-    const rows = texts.map((text) => ({ lens: f.lens, author: f.author.trim() || 'Anonymous', source: f.source, text, ...(() => { const c = classify(text); return f.sentiment === 'auto' ? c : { sentiment: f.sentiment, urgent: f.sentiment === 'negative' && c.urgent } })(), reach: 0, reactions: 0, ts: Date.now(), origin: 'manual' as const, kind: 'post' as const, recordedAt: Date.now(), ...(f.lens === 'peer' && f.peerId ? { peerId: f.peerId } : {}) }))
+    const rows = texts.map((text) => ({ lens: f.lens, author: f.author.trim() || 'Anonymous', source: f.source, text, ...(() => { const c = classify(text); return f.sentiment === 'auto' ? c : { sentiment: f.sentiment, urgent: f.sentiment === 'negative' && c.urgent } })(), reach: 0, reactions: 0, ts: Date.now(), origin: view === 'demo' ? 'demo' as const : 'manual' as const, kind: 'post' as const, recordedAt: Date.now(), ...(f.lens === 'peer' && f.peerId ? { peerId: f.peerId } : {}) }))
     await backend.addMany(wsId, 'posts', rows); toast.success(rows.length === 1 ? 'Post added' : rows.length + ' posts added'); onClose()
   }
   return (
     <Modal title={f.bulk ? t('Paste posts') : t('Add a post')} onClose={onClose}>
       <h2 style={{ marginBottom: 16 }}>{f.bulk ? t('Paste posts') : t('Add a post')}</h2>
+      {view === 'demo' && <div className="banner demo"><span>{t('You are in the demo, so this stays in the demo. Exit it first to add to your own mentions.')}</span></div>}
       <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 12 }}>
         {!lock && <Field label={t('Which lens')}><select value={f.lens} onChange={(e) => setF({ ...f, lens: e.target.value as Lens })}><option value="name">{t('Name Lens')}</option><option value="field">{t('Field Lens')}</option></select></Field>}
         <Field label={t('Source')}><select value={f.source} onChange={(e) => setF({ ...f, source: e.target.value as Source })}>{SOURCES.map((s) => <option key={s}>{s}</option>)}</select></Field>
@@ -59,8 +61,18 @@ export function AddPost({ onClose, lens = 'name', lock = false }: { onClose: () 
 }
 
 /* ---------- Overview ---------- */
+/** Three steps for a new workspace, there from the first visit until the first mention is handled. */
+function FirstSteps({ onAdd, top }: { onAdd: () => void; top?: Post }) {
+  const { t, profile, posts, canWrite } = useApp()
+  const named = !!profile?.handles?.length, has = posts.length > 0
+  return <div className="card steps"><h2>{t('First steps')}</h2><ol>
+    <li className={named ? 'done' : ''}><span>{t('Add your name or handle')}</span>{!named && <Link className="linkbtn" to="/settings">{t('Open')}</Link>}</li>
+    <li className={has ? 'done' : ''}><span>{t('Collect or add your first mentions')}</span>{!has && canWrite && <div className="row stepacts"><CollectButton primary /><button className="btn ghost" onClick={onAdd}>{t('Add a post')}</button></div>}</li>
+    <li><span>{t('Reply to a mention and mark it handled')}</span>{top && <button className="linkbtn" onClick={() => window.dispatchEvent(new CustomEvent('lens-open-post', { detail: top }))}>{t('Open')}</button>}</li>
+  </ol></div>
+}
 export function Overview() {
-  const { t, profile, posts, peers, lang, canWrite } = useApp()
+  const { t, profile, posts, peers, lang, canWrite, view } = useApp()
   const [r, setRange] = useState<BoardRange>(() => storedRange() as BoardRange); const [add, setAdd] = useState(false)
   const setR = (v: BoardRange) => { keepRange(v); setRange(v) }
   const name = useMemo(() => inRange(posts.filter((p) => p.lens === 'name'), r), [posts, r])
@@ -74,7 +86,14 @@ export function Overview() {
   const bySrc = SOURCES.map((s) => ({ s, n: allIn.filter((p) => p.source === s).length })).filter((x) => x.n).sort((a, b) => b.n - a.n)
   const hour = new Date().getHours()
   const greet = lang === 'ar' ? (hour < 12 ? 'صباح الخير' : 'مساء الخير') : hour < 12 ? 'Good morning' : 'Good afternoon'
-  if (!posts.length) return <><Head eyebrow={new Date().toDateString()} title={lang === 'ar' ? `${greet} ${profile?.fullName.split(' ')[0] || ''}` : `${greet}, ${profile?.fullName.split(' ')[0] || ''}.`} /><div className="card"><Empty /><SeedButtons /><div style={{ display: 'flex', justifyContent: 'center', marginTop: 12 }}><CollectButton /></div></div></>
+  const dateLabel = new Date().toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { weekday: 'long', month: 'long', day: 'numeric' })
+  const hello = <Head eyebrow={dateLabel} title={lang === 'ar' ? `${greet} ${profile?.fullName.split(' ')[0] || ''}` : `${greet}, ${profile?.fullName.split(' ')[0] || ''}.`}>{posts.length > 0 && <><CollectButton />{canWrite && <button className="btn" onClick={() => setAdd(true)}>{t('Add a post')}</button>}</>}</Head>
+  if (!posts.length) return <>
+    {hello}
+    <FirstSteps onAdd={() => setAdd(true)} />
+    <div className="card demoask"><div><h2>{t('Want to look around first?')}</h2><p className="muted">{t('Demo data fills every screen with made-up posts. It stays apart from your own mentions, and you can leave it at any time.')}</p></div><DemoControls /></div>
+    {add && <AddPost onClose={() => setAdd(false)} />}
+  </>
   const top = rankMentions(queue, Date.now(), 1)[0]?.post || neg.filter((p) => !p.handled).sort((a, b) => b.reach - a.reach)[0]
   const rest = queue.filter((q) => q.id !== top?.id).slice(0, 3)
   const moves: { k: string; h: string; p: string; act?: () => void; label: string }[] = [
@@ -82,14 +101,9 @@ export function Overview() {
     ...(fieldTop[0] ? [{ k: 'idea', h: `${t('Post about')} ${fieldTop[0].word}`, p: lang === 'ar' ? 'مجالك يتحدث عن هذا الموضوع الآن.' : 'Your field is talking about this right now.', label: t('Field Lens') }] : []),
     ...(peers.length && peerVoice[1] ? [{ k: 'watch', h: `${t('Track')} ${peerVoice[1].name}`, p: lang === 'ar' ? `${all.length} منشور في الفترة.` : `${all.length} posts in this period.`, label: t('Peer Lens') }] : []),
   ].slice(0, 4)
-  const dateLabel = new Date().toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { weekday: 'long', month: 'long', day: 'numeric' })
   return (<>
-    <Head eyebrow={dateLabel} title={lang === 'ar' ? `${greet} ${profile?.fullName.split(' ')[0] || ''}` : `${greet}, ${profile?.fullName.split(' ')[0] || ''}.`}><CollectButton />{canWrite && <button className="btn" onClick={() => setAdd(true)}>{t('Add a post')}</button>}</Head>
-    {!(posts.some((p) => p.handled)) && <div className="card steps"><h2>{t('First steps')}</h2><ol>
-      <li className={profile?.handles?.length ? 'done' : ''}><span>{t('Add your name or handle')}</span>{!profile?.handles?.length && <Link to="/settings">{t('Open')}</Link>}</li>
-      <li className="done"><span>{t('Collect or add your first mentions')}</span></li>
-      <li><span>{t('Reply to a mention and mark it handled')}</span>{top && <button className="linkbtn" onClick={() => window.dispatchEvent(new CustomEvent('lens-open-post', { detail: top }))}>{t('Open')}</button>}</li>
-    </ol></div>}
+    {hello}
+    {view === 'mine' && !posts.some((p) => p.handled) && <FirstSteps onAdd={() => setAdd(true)} top={top} />}
     <Board range={r} setRange={setR} engine={<Combined range={r} />} focus={
     <div className="card focus">
       <div className="focus-main">
@@ -97,7 +111,7 @@ export function Overview() {
         {top ? <>
           <h2>{lang === 'ar' ? `${top.author} على ${top.source} يحتاج ردًا الآن.` : `${top.author} on ${top.source} needs a reply.`}</h2>
           <p className="quote" dir="auto">{top.text}</p>
-          <span className="meta">{lang === 'ar' ? `وصول ${fmt(top.reach)} · ردّ قبل أن تنتشر.` : `Reach ${fmt(top.reach)}. Reply before it spreads.`}</span>
+          <span className="meta">{lang === 'ar' ? `${top.reach ? `وصول ${fmt(top.reach)} · ` : ''}ردّ قبل أن تنتشر.` : `${top.reach ? `Reach ${fmt(top.reach)}. ` : ''}Reply before it spreads.`}</span>
           <div className="actions"><button className="btn coral" onClick={() => window.dispatchEvent(new CustomEvent('lens-open-post', { detail: top }))}>{t('Draft a reply')}</button>{safeUrl(top.url) && <a className="btn ghost" href={safeUrl(top.url)} target="_blank" rel="noreferrer">{t('See the thread')}</a>}</div>
         </> : <><h2>{lang === 'ar' ? 'لا إشارات سلبية في هذه الفترة.' : 'No negative mentions in this period.'}</h2><span className="meta">{lang === 'ar' ? 'حافظ على الزخم.' : 'Keep the momentum going.'}</span></>}
       </div>
@@ -124,9 +138,9 @@ export function voice(posts: Post[], peers: { id: string; name: string }[], me: 
 
 /* ---------- Name Lens ---------- */
 export function NameLens() {
-  const { t, profile, posts, lang, canWrite, saveProfile, canAdmin } = useApp()
+  const { t, profile, posts, lang, canWrite, saveProfile, canAdmin, view } = useApp()
   const [sp] = useSearchParams(); const spSent = sp.get('sent')
-  const [q, setQ] = useState(sp.get('q') || ''); const [intent, setIntent] = useState<Intent | 'all'>('all'); const [tongue, setTongue] = useState<'all' | 'ar' | 'en'>('all'); const [starred, setStarred] = useState(false)
+  const [q, setQ] = useState(sp.get('q') || ''); const [intent, setIntent] = useState<Intent | 'all'>(() => INTENTS.find((i) => i === sp.get('type')) || 'all'); const [tongue, setTongue] = useState<'all' | 'ar' | 'en'>('all'); const [starred, setStarred] = useState(false)
   const searches = profile?.searches || []
   const [r, setR] = useRange(); const [src, setSrc] = useState<Source | 'all'>('all'); const [sent, setSent] = useState<string>(spSent === 'negative' || spSent === 'positive' || spSent === 'neutral' ? spSent : 'all'); const [add, setAdd] = useState(false)
   const base = inRange(posts.filter((p) => p.lens === 'name'), r)
@@ -141,7 +155,7 @@ export function NameLens() {
     {add && <AddPost onClose={() => setAdd(false)} lens="name" lock />}
   </>)
   return (<>
-    <Head eyebrow={about} title={t('Name Lens')}><RangePills r={r} set={setR} /><button className="btn ghost" onClick={() => exportCsv(list)}>{t('Export')}</button><CollectButton />{canWrite && <button className="btn" onClick={() => setAdd(true)}>{t('Add a post')}</button>}</Head>
+    <Head eyebrow={about} title={t('Name Lens')}><RangePills r={r} set={setR} /><button className="btn ghost" onClick={() => exportCsv(list, view === 'demo')}>{t('Export')}</button><CollectButton />{canWrite && <button className="btn" onClick={() => setAdd(true)}>{t('Add a post')}</button>}</Head>
     <div className="strip filters"><div className="row"><button className={'pill' + (src === 'all' ? ' on' : '')} onClick={() => setSrc('all')}>{t('All sources')}</button>{SOURCES.map((s) => <button key={s} className={'pill' + (src === s ? ' on' : '')} onClick={() => setSrc(s)}>{s}</button>)}</div>
       <div className="row">{['positive', 'neutral', 'negative'].map((s) => <button key={s} className={'pill' + (sent === s ? ' on' : '')} onClick={() => setSent(sent === s ? 'all' : s)}>{t(s[0].toUpperCase() + s.slice(1))}</button>)}</div></div>
     <div className="card" style={{ marginBottom: 16 }}>
@@ -154,16 +168,17 @@ export function NameLens() {
     <Stats items={[{ label: 'Mentions', icon: 'mentions', value: st.total }, { label: 'Reach', icon: 'reach', value: fmt(st.reach) }, { label: 'Positive', icon: 'positive', value: st.pos + '%' }, { label: 'Negative', icon: 'negative', value: st.neg + '%' }]} />
     <div className="grid g2"><div className="card"><div className="head" style={{ marginBottom: 4 }}><h2>{t('Mentions')}</h2><span className="eyebrow">{t('Newest first')}</span></div>{list.length ? <PostList posts={list} limit={10} /> : base.length ? <p className="muted">{t('No mention matches these filters.')}</p> : <Empty />}</div>
       <div className="grid" style={{ alignContent: 'start' }}><div className="card"><h2>{t('Sentiment by day')}</h2><SentimentBars posts={base} days={Math.min(r === 1 ? 7 : r, 14)} /></div>
-        <div className="card"><h2 style={{ marginBottom: 12 }}>{t('Top sources')}</h2>{srcShare.map((x) => <Meter key={x.s} label={x.s} value={x.pct} />)}</div></div></div>
+        <div className="card"><h2 style={{ marginBottom: 12 }}>{t('Top sources')}</h2>{srcShare.map((x) => <Meter key={x.s} label={x.s} value={x.pct} />)}</div>
+        <GrowthActions days={r} lens="name" /></div></div>
     <YourPages />
     {add && <AddPost onClose={() => setAdd(false)} lens="name" lock />}
   </>)
 }
-function exportCsv(ps: Post[]) {
+function exportCsv(ps: Post[], demo = false) {
   const esc = (s: string) => '"' + s.replace(/"/g, '""') + '"'
   const cell = (s: string) => esc(/^[=+\-@\t\r]/.test(s) ? "'" + s : s) // collected text must never run as a spreadsheet formula
   const csv = 'date,lens,source,author,sentiment,type,emotion,reach,reactions,url,note,text\n' + ps.map((p) => [new Date(p.ts).toISOString(), p.lens, p.source, cell(p.author), p.sentiment, intentOf(p), emotionOf(p.text) || '', p.reach, p.reactions, cell(p.url || ''), cell(p.note || ''), cell(p.text)].join(',')).join('\n')
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' })); a.download = 'lens-mentions.csv'; a.click()
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' })); a.download = demo ? 'lens-demo-mentions.csv' : 'lens-mentions.csv'; a.click()
 }
 
 /* ---------- Field Lens ---------- */
@@ -192,44 +207,68 @@ export function FieldLens() {
       {rows.some((x) => x.n || x.o) ? <table><tbody>{rows.filter((x) => x.n || x.o).map((x) => <tr key={x.tp}><td><b>{x.tp}</b>{tsrc[x.tp] && <span className="tag" style={{ marginInlineStart: 8 }}>{tsrc[x.tp]}</span>}{isAmbiguousTerm(x.tp) && <div className="muted" style={{ fontSize: 12 }}>{ar ? 'اختصار ملتبس، بيتطابق ككلمة كاملة بس' : 'Ambiguous abbreviation, matched as a whole word only'}</div>}<div className="muted" style={{ fontSize: 12 }}>{topicStatusText(topicStatus(x.tp, posts, r, stale), ar)}</div></td><td>{x.n} {t('Mentions')}</td><td style={{ color: x.d === null ? 'var(--muted)' : x.d >= 0 ? 'var(--ok)' : 'var(--err)' }}>{x.d === null ? (x.n && !x.o ? t('New') : '—') : `${x.d >= 0 ? '+' : ''}${x.d}%`}</td><td><button className="chip chipx" aria-label={t('Delete') + ' ' + x.tp} style={{ border: 0 }} onClick={() => saveProfile({ topics: topics.filter((z) => z !== x.tp) })}>×</button></td></tr>)}</tbody></table> : null}
       {rows.some((x) => !x.n && !x.o) && <div className="quiettopics"><p className="muted">{t('Nothing found yet for:')}</p>{rows.filter((x) => !x.n && !x.o).map((x) => <span className="chip" key={x.tp}><bdi>{x.tp}</bdi><button className="chipx" aria-label={t('Delete') + ' ' + x.tp} onClick={() => saveProfile({ topics: topics.filter((z) => z !== x.tp) })}>×</button></span>)}</div>}</div>
       <div className="card"><h2 style={{ marginBottom: 12 }}>{t('Trending in your field')}</h2>{words.length ? words.map((w) => <div className="row2" key={w.word} style={{ padding: '10px 0', borderBottom: '1px solid var(--line)' }}><span>{w.word}</span><b>{w.count}</b></div>) : <p className="muted">{t('No hashtag is repeated enough yet. Collect more posts or add topics you follow.')}</p>}</div></div>
-    <div style={{ marginTop: 18 }}><GrowthActions days={r} /></div>
+    <div style={{ marginTop: 18 }}><GrowthActions days={r} lens="field" /></div>
     <div className="card" style={{ marginTop: 18 }}><h2>{t('Field Lens')}</h2><PostList posts={fp} limit={8} /></div>
     {add && <AddPost onClose={() => setAdd(false)} lens="field" lock />}
   </>)
 }
 
 /* ---------- Peer Lens ---------- */
+/** The name is enough. Page addresses are only shown as links, so they stay folded. */
+function AddPeer({ onClose }: { onClose: () => void }) {
+  const { t, wsId, profile, peers } = useApp()
+  const [name, setName] = useState(''), [links, setLinks] = useState<Partial<Record<Source, string>>>({}), [busy, setBusy] = useState(false)
+  const full = peers.length >= planOf(profile?.plan).peers
+  const save = async () => {
+    if (!wsId || !name.trim() || full || busy) return
+    setBusy(true)
+    try { await backend.add(wsId, 'peers', { name: name.trim(), links }); toast.success(t('Competitor added')); onClose() } catch { toast.error(t('Something went wrong. Check your connection and try again.')); setBusy(false) }
+  }
+  return <Modal title={t('Add a competitor')} onClose={onClose}><form onSubmit={(e) => { e.preventDefault(); save() }}>
+    <h2 style={{ marginBottom: 16 }}>{t('Add a competitor')}</h2>
+    {full && <div className="banner">{t('Your plan is at its rival limit.')} <Link to="/plans">{t('See plans')}</Link></div>}
+    <Field label={t('Name')}><input value={name} onChange={(e) => setName(e.target.value)} /></Field>
+    <details className="morelinks"><summary>{t('Links to their pages (optional)')}</summary>
+      <div className="linkgrid">{SOURCES.filter((s) => s !== 'News').map((s) => <Field key={s} label={s}><input placeholder="https://" value={links[s] || ''} onChange={(e) => setLinks({ ...links, [s]: e.target.value })} /></Field>)}</div></details>
+    <div className="formfoot"><button type="button" className="btn ghost" onClick={onClose}>{t('Cancel')}</button><button type="submit" className="btn coral" disabled={busy || full || !name.trim()}>{busy ? '…' : t('Save')}</button></div>
+  </form></Modal>
+}
+
 export function PeerLens() {
-  const { t, wsId, profile, posts, peers, canWrite, lang } = useApp()
+  const { t, wsId, profile, posts, peers, canWrite, lang, view } = useApp()
   const [sp] = useSearchParams(); const pq = sp.get('q') || ''
-  const [r, setR] = useRange(); const [pick, setPick] = useState(''); const [drop, setDrop] = useState<{ id: string; name: string } | null>(null); const [name, setName] = useState(''); const [links, setLinks] = useState<Partial<Record<Source, string>>>({}); const [add, setAdd] = useState(false); const [limit, setLimit] = useState(false)
+  const [r, setR] = useRange(); const [pick, setPick] = useState(''); const [drop, setDrop] = useState<{ id: string; name: string } | null>(null); const [add, setAdd] = useState<'post' | 'peer' | ''>('')
   const v = voice(posts, peers, profile?.orgName || t('You'), r)
-  const addPeer = async () => { if (!wsId || !name.trim()) return; if (peers.length >= planOf(profile?.plan).peers) { setLimit(true); return }; await backend.add(wsId, 'peers', { name: name.trim(), links }); setName(''); setLinks({}) }
-  return (<>
-    <Head eyebrow={t('What competitors publish and how it lands')} title={t('Peer Lens')}><RangePills r={r} set={setR} /><CollectButton />{canWrite && (peers.length ? <button className="btn" onClick={() => setAdd(true)}>{t('Add a post')}</button> : <button className="btn" onClick={() => { const el = document.getElementById('peer-name'); el?.scrollIntoView({ block: 'center' }); el?.querySelector('input')?.focus() }}>{t('Add a competitor first')}</button>)}</Head>
-    {limit && <div className="banner">{t('Your plan is at its rival limit.')} <Link to="/plans">{t('See plans')}</Link></div>}
-    <Stats items={[{ label: 'Peers', icon: 'peers', value: peers.length }, { label: 'Mentions', icon: 'mentions', value: inRange(posts.filter((p) => p.lens === 'peer'), r).length }, { label: 'Share of voice', icon: 'reach', value: peers.length ? (v.find((x) => x.name === (profile?.orgName || t('You')))?.pct || 0) + '%' : '—' }]} />
-    <div className="grid g2"><div className="card"><h2 style={{ marginBottom: 14 }}>{t('Share of voice')}</h2>{!peers.length ? <div className="empty"><img className="empty-art" src="/illustrations/empty-peers.svg" alt="" width="160" height="110" /><span>{t('Add at least one peer to compare your share of voice.')}</span></div> : v.map((x, i) => <Meter key={x.name} label={x.name === (profile?.orgName || '') ? `${t('You')} · ${x.name}` : x.name} value={x.pct} color={['var(--accent)', 'var(--sky)', 'var(--neu)'][i % 3]} />)}</div>
-      <div className="card"><h2 style={{ marginBottom: 12 }}>{t('Add a peer')}</h2><div id="peer-name"><Field label={t('Peer name')}><input value={name} onChange={(e) => setName(e.target.value)} /></Field></div>
-        <div className="linkgrid">{SOURCES.filter((s) => s !== 'News').map((s) => <Field key={s} label={s}><input placeholder="https://" value={links[s] || ''} onChange={(e) => setLinks({ ...links, [s]: e.target.value })} /></Field>)}</div><button className="btn coral" onClick={addPeer}>{t('Save peer')}</button></div></div>
-    {pq && <div className="banner" style={{ marginTop: 18 }}>{lang === 'ar' ? `مفلتر على «${pq}»` : `Filtered by "${pq}"`} <Link to="/peer">{t('Clear')}</Link></div>}
-    {peers.length > 0 && (() => {
-      const data = peers.map((p) => { const all = posts.filter((x) => x.peerId === p.id); const ps = inRange(all.filter((x) => !pq || matchesAny(x.text, [pq])), r); return { p, all, ps, st: sentimentStats(ps) } })
-      const sel = data.find((d) => d.p.id === pick) || data[0], p = sel.p
-      return <>
-        <div className="card" style={{ marginTop: 18 }}><h2 style={{ marginBottom: 10 }}>{t('Compare competitors')}</h2>
-          <div className="tablewrap" tabIndex={0} role="region" aria-label={t('Compare competitors')}><table><thead><tr><th>{t('Name')}</th><th>{t('Mentions')}</th><th>{t('Positive')}</th><th>{t('Negative')}</th></tr></thead>
-            <tbody>{data.map((d) => <tr key={d.p.id}><td><b><bdi>{d.p.name}</bdi></b></td><td>{d.ps.length}</td><td>{d.ps.length ? d.st.pos + '%' : '—'}</td><td>{d.ps.length ? d.st.neg + '%' : '—'}</td></tr>)}</tbody></table></div></div>
-        <div className="seg tabs peertabs" role="group" aria-label={t('Peer Lens')}>{data.map((d) => <button key={d.p.id} className={d.p.id === p.id ? 'on' : ''} aria-pressed={d.p.id === p.id} onClick={() => setPick(d.p.id)}>{d.p.name}</button>)}</div>
-        <div className="card" key={p.id}><div className="head" style={{ marginBottom: 6 }}><h2><bdi>{p.name}</bdi></h2>{canWrite && <button className="btn ghost small" onClick={() => setDrop(p)}>{t('Delete')}</button>}</div>
-          <div className="peerlinks">{Object.entries(p.links).filter(([, u]) => safeUrl(u)).map(([k, u]) => <a key={k} href={safeUrl(u)} target="_blank" rel="noreferrer">{k}</a>)}</div>
-          <PostList posts={sel.ps} limit={5} />{!sel.all.length && canWrite && <div className="empty" style={{ marginTop: 8 }}><span>{lang === 'ar' ? 'لسه مفيش منشورات للمنافس ده.' : 'No posts for this peer yet.'}</span><button className="btn ghost small" onClick={() => wsId && backend.addMany(wsId, 'posts', peerSamplePosts(p))}>{lang === 'ar' ? 'أضف بيانات تجريبية' : 'Add sample posts'}</button></div>}</div>
-      </>
-    })()}
+  const newPeer = (kind: string) => canWrite && <button className={'btn ' + kind} onClick={() => setAdd('peer')}>{t('Add a competitor')}</button>
+  const data = peers.map((p) => { const all = posts.filter((x) => x.peerId === p.id); const ps = inRange(all.filter((x) => !pq || matchesAny(x.text, [pq])), r); return { p, all, ps, st: sentimentStats(ps) } })
+  const sel = data.find((d) => d.p.id === pick) || data[0], p = sel?.p
+  const windows = <>
     {drop && <ConfirmDelete name={drop.name} onClose={() => setDrop(null)} onConfirm={() => backend.remove(wsId, 'peers', drop.id)} />}
+    {add === 'post' && <AddPost onClose={() => setAdd('')} lens="peer" lock />}
+    {add === 'peer' && <AddPeer onClose={() => setAdd('')} />}
+  </>
+  if (!sel) return (<>
+    <Head eyebrow={t('What competitors publish and how it lands')} title={t('Peer Lens')} />
+    <div className="card"><div className="empty"><img className="empty-art" src="/illustrations/empty-peers.svg" alt="" width="160" height="110" /><b>{t('Who do people compare you with?')}</b><span>{t('Add at least one peer to compare your share of voice.')}</span>{newPeer('coral')}</div></div>
+    <div style={{ marginTop: 18 }}><PeerSuggestions /></div>
+    {windows}
+  </>)
+  return (<>
+    <Head eyebrow={t('What competitors publish and how it lands')} title={t('Peer Lens')}><RangePills r={r} set={setR} /><CollectButton />{canWrite && <button className="btn ghost" onClick={() => setAdd('post')}>{t('Add a post')}</button>}{newPeer('')}</Head>
+    {pq && <div className="banner">{lang === 'ar' ? `مفلتر على «${pq}»` : `Filtered by "${pq}"`} <Link to="/peer">{t('Clear')}</Link></div>}
+    <Stats items={[{ label: 'Peers', icon: 'peers', value: peers.length }, { label: 'Mentions', icon: 'mentions', value: inRange(posts.filter((x) => x.lens === 'peer'), r).length }, { label: 'Share of voice', icon: 'reach', value: (v.find((x) => x.name === (profile?.orgName || t('You')))?.pct || 0) + '%' }]} />
+    <div className="grid g2">
+      <div className="card"><h2 style={{ marginBottom: 10 }}>{t('Compare competitors')}</h2>
+        <div className="tablewrap" tabIndex={0} role="region" aria-label={t('Compare competitors')}><table><thead><tr><th>{t('Name')}</th><th>{t('Mentions')}</th><th>{t('Positive')}</th><th>{t('Negative')}</th></tr></thead>
+          <tbody>{data.map((d) => <tr key={d.p.id}><td><b><bdi>{d.p.name}</bdi></b></td><td>{d.ps.length}</td><td>{d.ps.length ? d.st.pos + '%' : '—'}</td><td>{d.ps.length ? d.st.neg + '%' : '—'}</td></tr>)}</tbody></table></div></div>
+      <div className="card"><h2 style={{ marginBottom: 14 }}>{t('Share of voice')}</h2>{v.map((x, i) => <Meter key={x.name} label={x.name === (profile?.orgName || '') ? `${t('You')} · ${x.name}` : x.name} value={x.pct} color={['var(--accent)', 'var(--sky)', 'var(--neu)'][i % 3]} />)}</div></div>
+    <div className="seg tabs peertabs" role="group" aria-label={t('Peer Lens')}>{data.map((d) => <button key={d.p.id} className={d.p.id === p.id ? 'on' : ''} aria-pressed={d.p.id === p.id} onClick={() => setPick(d.p.id)}>{d.p.name}</button>)}</div>
+    <div className="card" key={p.id}><div className="head" style={{ marginBottom: 6 }}><h2><bdi>{p.name}</bdi></h2>{canWrite && <button className="btn ghost small" onClick={() => setDrop(p)}>{t('Delete')}</button>}</div>
+      <div className="peerlinks">{Object.entries(p.links).filter(([, u]) => safeUrl(u)).map(([k, u]) => <a key={k} href={safeUrl(u)} target="_blank" rel="noreferrer">{k}</a>)}</div>
+      <PostList posts={sel.ps} limit={5} />{!sel.ps.length && <div className="empty" style={{ marginTop: 8 }}><span>{sel.all.length ? t('Nothing in this period.') : lang === 'ar' ? 'لسه مفيش منشورات للمنافس ده.' : 'No posts for this peer yet.'}</span>{!sel.all.length && canWrite && view === 'demo' && <button className="btn ghost small" onClick={() => wsId && backend.addMany(wsId, 'posts', peerSamplePosts(p))}>{lang === 'ar' ? 'أضف بيانات تجريبية' : 'Add sample posts'}</button>}</div>}</div>
     <PeerBoard />
     <div style={{ marginTop: 18 }}><PeerSuggestions /></div>
-    {add && <AddPost onClose={() => setAdd(false)} lens="peer" lock />}
+    {windows}
   </>)
 }
 
@@ -318,7 +357,7 @@ async function downloadPdf(root: HTMLElement, filename: string) {
 }
 
 export function Reports() {
-  const { t, profile, posts, peers, lang } = useApp()
+  const { t, profile, posts, peers, lang, view } = useApp()
   const [r, setR] = useRange(); const [busy, setBusy] = useState(false); const [err, setErr] = useState('')
   const name = inRange(posts.filter((p) => p.lens === 'name'), r), st = sentimentStats(name)
   const prevSt = sentimentStats(posts.filter((p) => p.lens === 'name' && p.ts < Date.now() - r * DAY && p.ts >= Date.now() - 2 * r * DAY))
@@ -331,15 +370,15 @@ export function Reports() {
     if (!can.pdf(profile?.plan)) { setErr(t('PDF reports are in Pro and Business.')); return }
     const el = document.getElementById('report'); if (!el) return
     setBusy(true); setErr('')
-    try { await downloadPdf(el, `lens-report-${new Date().toISOString().slice(0, 10)}.pdf`) } catch (e) { console.error(e); setErr(t('Could not build the PDF.')) }
+    try { await downloadPdf(el, `lens-${view === 'demo' ? 'demo-' : ''}report-${new Date().toISOString().slice(0, 10)}.pdf`) } catch (e) { console.error(e); setErr(t('Could not build the PDF.')) }
     setBusy(false)
   }
   if (!posts.length) return <><Head eyebrow="" title={t('Reports')} /><div className="card"><Empty /><div className="emptyacts"><CollectButton /></div></div></>
   return (<>
-    <Head eyebrow="" title={t('Reports')}><RangePills r={r} set={setR} /><button className="btn ghost noprint" onClick={() => exportCsv(inRange(posts, r))}>{t('Download CSV')}</button><button className="btn ghost noprint" onClick={() => window.print()}>{t('Print or save as PDF')}</button><button className="btn coral noprint" disabled={busy} onClick={pdf}>{busy ? t('Building the PDF…') : t('Download PDF')}</button></Head>
+    <Head eyebrow="" title={t('Reports')}><RangePills r={r} set={setR} /><button className="btn ghost noprint" onClick={() => exportCsv(inRange(posts, r), view === 'demo')}>{t('Download CSV')}</button><button className="btn ghost noprint" onClick={() => window.print()}>{t('Print or save as PDF')}</button><button className="btn coral noprint" disabled={busy} onClick={pdf}>{busy ? t('Building the PDF…') : t('Download PDF')}</button></Head>
     {err && <div className="err">{err}</div>}
     <div id="report" className="card" style={{ background: '#FFFFFF' }}>
-      <div className="rsec" style={{ padding: '4px 4px 14px' }}><div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><img src={lang === 'ar' ? logoDark.ar : logoDark.en} alt="LENS" height="40" /><div className="eyebrow" style={{ textAlign: 'end' }}>{profile?.orgName}<br />{period}</div></div>
+      <div className="rsec" style={{ padding: '4px 4px 14px' }}><div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><img src={lang === 'ar' ? logoDark.ar : logoDark.en} alt="LENS" height="40" /><div className="eyebrow" style={{ textAlign: 'end' }}>{profile?.orgName}<br />{period}{view === 'demo' && <><br /><span className="tag warn">{t('Demo data')}</span></>}</div></div>
         <h1 style={{ margin: '20px 0 4px' }}>{t('Overview')}</h1><div className="muted">{t('Key numbers')} · {t(r === 1 ? 'Today' : r === 7 ? '7 days' : '30 days')}</div></div>
       <div className="rsec" style={{ padding: 4 }}><div className="grid g4 stats">{[{ k: 'Mentions', v: <Num value={st.total} />, d: <Delta cur={st.total} prev={prevSt.total} prevN={prevSt.total} /> }, { k: 'Reach', v: <Num value={st.reach} compact />, d: <Delta cur={st.reach} prev={prevSt.reach} prevN={prevSt.total} /> }, { k: 'Positive', v: <Num value={st.pos} suffix="%" />, d: <Delta cur={st.pos} prev={prevSt.pos} prevN={prevSt.total} /> }, { k: 'Negative', v: <Num value={st.neg} suffix="%" />, d: <Delta cur={st.neg} prev={prevSt.neg} prevN={prevSt.total} goodWhenUp={false} /> }].map((c) => <div key={c.k}><div className="eyebrow">{t(c.k)}</div><span className="big">{c.v}</span><br />{c.d}</div>)}</div></div>
       <div className="rsec" style={{ padding: '18px 4px' }}><h2 style={{ marginBottom: 10 }}>{t('Trend')}</h2><TrendChart posts={name} days={r === 1 ? 7 : Math.min(r, 30)} /></div>
@@ -351,12 +390,19 @@ export function Reports() {
   </>)
 }
 
-/* ---------- Settings ---------- */
-export function SeedButtons() {
-  const { t, wsId, profile, peers, allPosts: posts } = useApp()
-  const [busy, setBusy] = useState(false)
-  return <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 10 }}>
-    {posts.length === 0
-      ? <button className="btn coral" disabled={busy || !profile} onClick={async () => { if (!wsId || !profile) return; setBusy(true); await backend.addMany(wsId, 'posts', demoPosts(profile, peers)); setBusy(false) }}>{t('Load demo data')}</button>
-      : <button className="btn ghost" disabled={busy} onClick={async () => { if (!wsId || !confirm(t('Delete all posts in this workspace? This cannot be undone.'))) return; setBusy(true); for (const p of posts) await backend.remove(wsId, 'posts', p.id); setBusy(false) }}>{t('Clear all posts')}</button>}</div>
+/* ---------- demo data ---------- */
+/** Load, look at, leave and remove the demo posts. They are never shown next to the person's own mentions. */
+export function DemoControls() {
+  const { t, wsId, user, profile, peers, view, setView, demoIds, canWrite } = useApp()
+  const [busy, setBusy] = useState(false), [ask, setAsk] = useState(false)
+  const run = async (job: () => Promise<void>) => { setBusy(true); try { await job() } catch { toast.error(t('Something went wrong. Check your connection and try again.')) } finally { setBusy(false) } }
+  const load = () => run(async () => { if (!wsId || !profile) return; await backend.addMany(wsId, 'posts', demoPosts(profile, peers)); setView('demo') })
+  const drop = () => run(async () => { await backend.removeMany(wsId, 'posts', demoIds); setView('mine'); toast.success(t('Demo data removed')) })
+  if (!demoIds.length) return canWrite ? <button className="btn ghost" disabled={busy || !profile} onClick={load}>{t('Load demo data')}</button> : null
+  if (user?.email === DEMO_EMAIL) return <button className="btn" onClick={() => backend.signOut()}>{t('Exit demo')}</button>
+  return <div className="row">
+    {view === 'demo' ? <button className="btn" onClick={() => setView('mine')}>{t('Exit demo')}</button> : <button className="btn ghost" onClick={() => setView('demo')}>{t('View demo data')}</button>}
+    {canWrite && <button className="btn ghost" disabled={busy} onClick={() => setAsk(true)}>{busy ? '…' : t('Remove demo data')}</button>}
+    {ask && <ConfirmDelete verb="Remove" name={t('demo data')} note="Only the made-up posts are removed. Your own mentions stay." onClose={() => setAsk(false)} onConfirm={drop} />}
+  </div>
 }

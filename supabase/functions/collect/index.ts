@@ -2239,7 +2239,16 @@ var matchesAny = (text, terms) => {
   const t = norm(text);
   return terms.some((k) => k && t.includes(norm(k.replace(/^#/, ""))));
 };
-var STOP = new Set("ago her his him their its also than then more one everyone talking week interest rising fast today tonight best tips short thread guide loved home getting expensive النهاردة عندنا صار الأول the a an and or of to in on for with is are was were be it this that at by from as i you we they my our your have has had not but so very just about when what how why who will can would not من في على الى الي عن مع هذا هذه ده دي انا انت هو هي احنا كان كانت لا ما مش لقد او ثم كل بعد قبل".split(" "));
+var STOP = new Set(`
+the and nor for with without within are was were been being its this that these those from into onto over under about above below between through during you your yours our ours they them their theirs him his she her hers who whom whose which what when where why how
+have has had having does did done doing will would shall should can could may might must not yes don doesn didn isn wasn aren weren won wouldn couldn shouldn hasn haven hadn but then than too very just also only even still yet already again ever never always often once here there now soon later ago before after since until while because though although however both each every either neither any all some few more most much many lot lots less least other others another such same own per via etc https http www com
+get gets got getting give gives gave given goes going gone went come comes coming came take takes took taken taking make makes made making keep keeps kept put puts let lets see sees saw seen seeing look looks looking looked find finds found think thinks thought know knows knew known want wants wanted need needs needed use uses used using try tries tried trying say says said saying tell tells told ask asks asked read reads reading send sends sent post posts posted posting share shares shared sharing write writes wrote written start started starting talk talks talking follow follows followed following
+thing things stuff way ways people person everyone everybody anyone anybody someone somebody nobody none something anything nothing everything one ones two three four five six ten several first second last next new old day days week weeks weekend month months year years today yesterday tomorrow tonight morning evening night time times minute minutes hour hours moment bit part parts kind sort type types case cases point points interest rising short thread tips
+really real actually basically literally honestly simply quite rather almost enough pretty little big small great good better best bad worse worst nice amazing awesome excellent perfect lovely cool fine okay happy free worth right wrong true sure love loves loved like likes liked hate thank thanks thankful recommend recommended congratulations congrats welcome please
+من في على الى إلى الي عن مع هذا هذه هذي ذلك تلك ده دا دي دول انا أنا انت انتي انتم انتو هو هي هم هما احنا إحنا نحن ان أن إن اني انك انه انها انهم اننا لان لانه لانها عشان علشان بس لكن لو اذا لما عندما حين بينما كمان ايضا برضه برضو جدا اوي قوي كتير كثير كثيرا شوية قليل حاجة حاجات شيء شي حد احد واحد واحدة ناس الناس شخص يعني زي مثل كده كدا كذا هيك هكذا
+اللي الذي التي الذين دلوقتي الان الآن الحين اليوم النهاردة امبارح بكرة يوم ايام اسبوع شهر سنة مرة مرات وقت ساعة دقيقة دايما دائما ابدا لسه بقى بقا يبقى كان كانت كانوا كنت كنا يكون تكون ليس ليست مش مو لا ما مفيش مافيش فيه فيها منه منها ليه ليها لهم له لها ليك لك عليه عليها عليهم معاه معاها معانا معايا عنه عنها بيه بيها عند عندي عندك عنده عندهم عندنا
+كيف ازاي متى امتى اين فين وين ليش لماذا ايه ايش ماذا هل نعم طيب خلاص تمام والله جديد جديدة اول الأول اخر آخر تاني ثاني غير فقط حتى لحد بين خلال كل كله كلها كلهم بعض نفس نفسه اي ولا او ثم بعد قبل لقد قال قالت قالوا يقول بيقول عمل عملت يعمل بيعمل عايز عايزة عاوز محتاج محتاجة ممكن لازم يجب شفت شوف صار صارت لقيت شكرا متشكر حلو حلوة جميل ممتاز ممتازة رائع رائعة
+`.trim().split(/\s+/).map(norm));
 
 // src/changes.ts
 var HOUR = 36e5;
@@ -2364,6 +2373,14 @@ function freshRows(items, existing, muted = [], now = Date.now()) {
 var enabledSources = (cfg) => BROWSER_SOURCES.filter((k) => k === "gdelt" ? cfg.gdelt.enabled || cfg.news.enabled : cfg[k].enabled);
 var UNREADABLE = "The source did not answer the browser. It may be busy or blocking. LENS will try again.";
 var GDELT_WAITS = [8e3, 2e4];
+function mergeStatus(old = {}, now) {
+  const out = { ...old };
+  for (const [k, s] of Object.entries(now)) {
+    const before = old[k], lastOk = s.state === "failed" ? before?.lastOk ?? (before?.state === "ok" ? before.last : void 0) : s.last;
+    out[k] = { ...s, ...lastOk ? { lastOk } : {} };
+  }
+  return out;
+}
 async function collectItems(cfg, profile, peers, f = fetch.bind(globalThis), pause = (ms) => new Promise((r) => setTimeout(r, ms))) {
   const list = targets(profile, peers);
   const status = {};
@@ -2617,7 +2634,7 @@ async function collectWorkspace(db, ws, profile, env, f, pause) {
   if (alerts.sent || alerts.failed.length) feeds.status.alerts = alerts.failed.length ? { state: "failed", last: Date.now(), message: alerts.failed.join(", ") } : { state: "ok", last: Date.now(), count: alerts.sent };
   if (old.length) await db.remove(ws, old);
   const latest = await db.sources(ws) || {};
-  await db.saveSources(ws, { ...latest, status: { ...latest.status, ...free.status, ...feeds.status }, server: Date.now() });
+  await db.saveSources(ws, { ...latest, status: mergeStatus(latest.status, { ...free.status, ...feeds.status }), server: Date.now() });
   return { added: rows.length, removed: old.length };
 }
 async function collectAll(env, f = fetch.bind(globalThis), budgetMs = 1e5, pause) {

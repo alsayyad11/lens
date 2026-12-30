@@ -35,16 +35,37 @@ export function classify(text: string): { sentiment: Sentiment; urgent: boolean 
 
 export const matchesAny = (text: string, terms: string[]) => { const t = norm(text); return terms.some((k) => k && t.includes(norm(k.replace(/^#/, '')))) }
 
-const STOP = new Set(('ago her his him their its also than then more one everyone talking week interest rising fast today tonight best tips short thread guide loved home getting expensive النهاردة عندنا صار الأول the a an and or of to in on for with is are was were be it this that at by from as i you we they my our your have has had not but so very just about when what how why who will can would not من في على الى الي عن مع هذا هذه ده دي انا انت هو هي احنا كان كانت لا ما مش لقد او ثم كل بعد قبل').split(' ').map(norm))
-export function topWords(texts: string[], n = 8): { word: string; label: string; count: number }[] {
-  const m = new Map<string, number>(), seen = new Map<string, string>()
-  texts.forEach((t) => (t.match(/#?[\p{L}\p{N}_]{3,}/gu) || []).forEach((w) => { const k = norm(w); if (!STOP.has(k)) { m.set(k, (m.get(k) || 0) + 1); if (!seen.has(k)) seen.set(k, w.toLowerCase()) } }))
-  return [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(([word, count]) => ({ word, label: seen.get(word) || word, count }))
+/** Words that carry no topic. Kept in the spelling people use, then normalised, so both أن and ان are caught. Words like "late", "expensive" and "refund" are left in: they say what a complaint is about. */
+const STOP = new Set((`
+the and nor for with without within are was were been being its this that these those from into onto over under about above below between through during you your yours our ours they them their theirs him his she her hers who whom whose which what when where why how
+have has had having does did done doing will would shall should can could may might must not yes don doesn didn isn wasn aren weren won wouldn couldn shouldn hasn haven hadn but then than too very just also only even still yet already again ever never always often once here there now soon later ago before after since until while because though although however both each every either neither any all some few more most much many lot lots less least other others another such same own per via etc https http www com
+get gets got getting give gives gave given goes going gone went come comes coming came take takes took taken taking make makes made making keep keeps kept put puts let lets see sees saw seen seeing look looks looking looked find finds found think thinks thought know knows knew known want wants wanted need needs needed use uses used using try tries tried trying say says said saying tell tells told ask asks asked read reads reading send sends sent post posts posted posting share shares shared sharing write writes wrote written start started starting talk talks talking follow follows followed following
+thing things stuff way ways people person everyone everybody anyone anybody someone somebody nobody none something anything nothing everything one ones two three four five six ten several first second last next new old day days week weeks weekend month months year years today yesterday tomorrow tonight morning evening night time times minute minutes hour hours moment bit part parts kind sort type types case cases point points interest rising short thread tips
+really real actually basically literally honestly simply quite rather almost enough pretty little big small great good better best bad worse worst nice amazing awesome excellent perfect lovely cool fine okay happy free worth right wrong true sure love loves loved like likes liked hate thank thanks thankful recommend recommended congratulations congrats welcome please
+من في على الى إلى الي عن مع هذا هذه هذي ذلك تلك ده دا دي دول انا أنا انت انتي انتم انتو هو هي هم هما احنا إحنا نحن ان أن إن اني انك انه انها انهم اننا لان لانه لانها عشان علشان بس لكن لو اذا لما عندما حين بينما كمان ايضا برضه برضو جدا اوي قوي كتير كثير كثيرا شوية قليل حاجة حاجات شيء شي حد احد واحد واحدة ناس الناس شخص يعني زي مثل كده كدا كذا هيك هكذا
+اللي الذي التي الذين دلوقتي الان الآن الحين اليوم النهاردة امبارح بكرة يوم ايام اسبوع شهر سنة مرة مرات وقت ساعة دقيقة دايما دائما ابدا لسه بقى بقا يبقى كان كانت كانوا كنت كنا يكون تكون ليس ليست مش مو لا ما مفيش مافيش فيه فيها منه منها ليه ليها لهم له لها ليك لك عليه عليها عليهم معاه معاها معانا معايا عنه عنها بيه بيها عند عندي عندك عنده عندهم عندنا
+كيف ازاي متى امتى اين فين وين ليش لماذا ايه ايش ماذا هل نعم طيب خلاص تمام والله جديد جديدة اول الأول اخر آخر تاني ثاني غير فقط حتى لحد بين خلال كل كله كلها كلهم بعض نفس نفسه اي ولا او ثم بعد قبل لقد قال قالت قالوا يقول بيقول عمل عملت يعمل بيعمل عايز عايزة عاوز محتاج محتاجة ممكن لازم يجب شفت شوف صار صارت لقيت شكرا متشكر حلو حلوة جميل ممتاز ممتازة رائع رائعة
+`).trim().split(/\s+/).map(norm))
+/** Arabic joins "and", "so", "with", "for" and "as" to the next word (والناس, بكل), so the word behind them is checked too. */
+const isStop = (k: string) => STOP.has(k) || (k.length > 3 && /^[وفبلك]/.test(k) && STOP.has(k.slice(1)))
+
+/** The words that come up most. `word` is the normalised key to match with, `label` is the spelling people used most. `ignore` holds names that are being tracked. */
+export function topWords(texts: string[], n = 8, ignore: string[] = []): { word: string; label: string; count: number }[] {
+  const skip = new Set(ignore.flatMap((s) => norm(s).split(/[^\p{L}\p{N}_]+/u)).filter(Boolean))
+  const seen = new Map<string, { count: number; forms: Map<string, number> }>()
+  for (const t of texts) for (const w of t.match(/#?[\p{L}\p{N}\p{M}_]{3,}/gu) || []) {
+    const k = norm(w)
+    if (isStop(k) || skip.has(k.replace(/^#/, ''))) continue
+    const e = seen.get(k) || { count: 0, forms: new Map<string, number>() }
+    e.count++; e.forms.set(w, (e.forms.get(w) || 0) + 1); seen.set(k, e)
+  }
+  const usual = (forms: Map<string, number>) => [...forms.entries()].sort((a, b) => b[1] - a[1])[0][0]
+  return [...seen.entries()].sort((a, b) => b[1].count - a[1].count).slice(0, n).map(([word, e]) => ({ word, label: usual(e.forms), count: e.count }))
 }
 
 /** Trending hashtags only: plain words like "everyone" or "week" are not trends. */
 export function topTags(texts: string[], n = 8, min = 2): { word: string; count: number }[] {
-  return topWords(texts, 60).filter((w) => w.word.startsWith('#') && w.count >= min).slice(0, n)
+  return topWords(texts, 60).filter((w) => w.word.startsWith('#') && w.count >= min).slice(0, n).map((w) => ({ word: w.label, count: w.count }))
 }
 
 export const fmt = (n: number) => (!n ? '—' : n >= 1e6 ? (n / 1e6).toFixed(1).replace('.0', '') + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1).replace('.0', '') + 'K' : String(n))

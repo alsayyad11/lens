@@ -22,6 +22,8 @@ export interface Profile {
   muted?: string[]
   /** Saved Name Lens searches. */
   searches?: string[]
+  /** Set when the workspace was filled with the ready-made demo. */
+  sampleVersion?: string
 }
 export interface Post {
   id: string
@@ -57,7 +59,7 @@ export type Role = 'owner' | 'admin' | 'analyst' | 'viewer'
 export const ROLES: Role[] = ['owner', 'admin', 'analyst', 'viewer']
 export interface Member { id: string; email: string; name: string; role: Role; status: 'active' | 'invited' }
 export interface OwnPage { id: string; platform: Source; name: string; url: string }
-export interface SourceStatus { state: 'ok' | 'failed' | 'idle'; last?: number; message?: string; count?: number }
+export interface SourceStatus { state: 'ok' | 'failed' | 'idle'; /** last try */ last?: number; /** last time it answered */ lastOk?: number; message?: string; count?: number }
 export interface SourcesConfig {
   news: { enabled: boolean }
   bing: { enabled: boolean }

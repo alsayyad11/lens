@@ -2,10 +2,12 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Clock, Gauge, Heart, MessageSquareText, ShoppingBag, TrendingUp, Users } from 'lucide-react'
 import { useApp } from './store'
-import { buildCandidates, planDecision, type ActionKind } from './decision'
+import { nothingFits, planDecision, type ActionKind } from './decision'
 import { can } from './plans'
-import { emotionOf, healthScore, heatmap, intentOf, EMOTIONS, EMOTION_LABEL } from './analyze'
+import { emotionOf, healthScore, heatmap, intentOf, themes, EMOTIONS, EMOTION_LABEL } from './analyze'
 import { topTags } from './nlp'
+import { trackedNames } from './sample'
+import { NoFit } from './ui'
 import { inRange, voice } from './Pages'
 
 const LENS_OF: Record<ActionKind, [string, string]> = { reply: ['Name Lens', 'name'], amplify: ['Name Lens', 'name'], boost: ['Name Lens', 'name'], content: ['Field Lens', 'field'], watch: ['Peer Lens', 'peer'] }
@@ -20,17 +22,18 @@ export default function Combined({ range }: { range: number }) {
   const me = profile?.orgName || t('You')
   const cur = inRange(posts, range)
   const name = cur.filter((p) => p.lens === 'name'), field = cur.filter((p) => p.lens === 'field')
-  const waiting = name.filter((p) => !p.handled && (p.urgent || p.sentiment === 'negative')).length
   const rising = plan.forecasts.filter((f) => f.rising).sort((a, b) => b.growth - a.growth)[0]
   const tag = topTags(field.map((p) => p.text), 1, 1)[0]?.word
   const shares = voice(posts, peers, me, range)
   const mine = shares.find((x) => x.name === me)?.pct || 0
   const rival = shares.find((x) => x.name !== me)
 
-  const negShare = name.length ? Math.round((name.filter((p) => p.sentiment === 'negative').length / name.length) * 1000) / 10 : 0
+  // the counts are on the cards above, so this one says what the talk is about
+  const theme = themes(name, trackedNames(profile), 1)[0]
+  const tone = !theme ? '' : theme.negShare > 0.5 ? (ar ? 'أغلبها انتقاد' : 'mostly criticism') : theme.negShare > 0.2 ? (ar ? 'بعضها انتقاد' : 'some criticism') : (ar ? 'انتقاد قليل' : 'little criticism')
 
   const lenses = [
-    { to: '/name', icon: <MessageSquareText size={18} />, title: 'Name Lens', ask: 'What is said about me?', value: String(waiting), unit: t('Needs a reply'), note: ar ? `من ${name.length} إشارة · ${negShare}% سلبي` : `Out of ${name.length} mentions · ${negShare}% negative` },
+    { to: '/name', icon: <MessageSquareText size={18} />, title: 'Name Lens', ask: 'What is said about me?', value: theme?.label || '—', unit: '', note: theme ? (ar ? `أكتر كلمة بتتكرر: في ${theme.count} إشارة، ${tone}` : `The word that comes up most: ${theme.count} mentions, ${tone}`) : t('No word is repeated enough yet.') },
     { to: '/field', icon: <TrendingUp size={18} />, title: 'Field Lens', ask: 'What is moving in my field?', value: rising ? rising.topic : tag || '—', unit: '', note: rising ? `${t('Rising')} +${Math.round((rising.growth - 1) * 100)}%` : `${field.length} ${t('Mentions')}` },
     { to: '/peer', icon: <Users size={18} />, title: 'Peer Lens', ask: 'What are my rivals doing?', value: peers.length ? mine + '%' : '—', unit: peers.length ? t('Share of voice') : '', note: rival && peers.length ? (ar ? `أقرب منافس: ${rival.name} (${rival.pct}%)` : `Closest rival: ${rival.name} (${rival.pct}%)`) : t('Add at least one peer to compare your share of voice.') },
   ]
@@ -43,17 +46,17 @@ export default function Combined({ range }: { range: number }) {
   const hh = (n: number) => String(n).padStart(2, '0') + ':00'
   const signals = [
     { to: '/insights', icon: <Gauge size={16} />, label: 'Reputation score', hint: 'Tone, complaints handled and urgent ones still open', value: health ? `${health.score}/100` : '—' },
-    { to: '/name', icon: <ShoppingBag size={16} />, label: 'Looking to buy', hint: 'Mentions asking for a price or a recommendation', value: String(leads) },
+    { to: '/name?type=buying', icon: <ShoppingBag size={16} />, label: 'Looking to buy', hint: 'Mentions asking for a price or a recommendation', value: String(leads) },
     { to: '/insights', icon: <Heart size={16} />, label: 'Strongest feeling', hint: 'Read from the words used about you', value: feelings?.n ? t(EMOTION_LABEL[feelings.e]) : '—' },
     { to: '/insights', icon: <Clock size={16} />, label: 'Busiest time', hint: 'When people post about you most', value: peak ? `${DAYS[lang][day]} ${hh(slot * 3)}–${hh(slot * 3 + 3)}` : '—' },
   ]
 
-  const s = plan.selection
+  const s = plan.selection, need = nothingFits(plan.candidates, { minutes, budget })
   // the list is short, so it first takes the best action of every lens in the plan, then fills up by value
   const first = s.chosen.filter((c, i) => s.chosen.findIndex((x) => LENS_OF[x.kind][1] === LENS_OF[c.kind][1]) === i)
   const top = [...first, ...s.chosen.filter((c) => !first.includes(c))].slice(0, 5)
   // a lens with nothing in the plan still shows its best idea and what it would take
-  const left = buildCandidates(profile, posts, peers, plan.forecasts, Date.now(), ar).filter((c) => !s.chosen.some((x) => x.id === c.id)).sort((a, b) => b.value - a.value)
+  const left = plan.candidates.filter((c) => !s.chosen.some((x) => x.id === c.id)).sort((a, b) => b.value - a.value)
   const waitingIdeas = (['field', 'peer'] as const).filter((l) => !s.chosen.some((c) => LENS_OF[c.kind][1] === l)).map((l) => left.find((c) => LENS_OF[c.kind][1] === l)).filter((c) => !!c)
   const openPost = (id: string) => { const p = posts.find((x) => 'reply-' + x.id === id); if (p) dispatchEvent(new CustomEvent('lens-open-post', { detail: p })) }
   return (<div className="combo">
@@ -80,7 +83,8 @@ export default function Combined({ range }: { range: number }) {
           <button className="btn ghost small" onClick={() => setMinutes(Math.min(240, Math.ceil((minutes + c!.minutes) / 5) * 5))}>{ar ? `زوّد الوقت ${c!.minutes} دقيقة` : `Add ${c!.minutes} min`}</button></div>)}</div>}
         <footer><span>{ar ? `ظاهر ${top.length} من ${s.chosen.length} إجراءات · ${s.minutes} من ${minutes} دقيقة · $${s.cost} من $${budget}` : `${top.length} of ${s.chosen.length} actions shown · ${s.minutes} of ${minutes} min · $${s.cost} of $${budget}`}</span>
           <Link to="/decision">{t('See the full decision plan')}</Link></footer>
-      </> : <p className="muted">{t('Not enough data yet. Collect posts and the next steps will show up here.')}</p>}
+      </> : need ? <NoFit need={need} minutes={minutes} budget={budget} onFit={(m, b) => { setMinutes(m); setBudget(b) }} />
+        : <p className="muted">{t('Not enough data yet. Collect posts and the next steps will show up here.')}</p>}
     </section>
 
     <div className="signals">{signals.map((x) => <Link key={x.label} to={x.to} className="card signal"><i>{x.icon}</i><div><span>{t(x.label)}</span><b dir="auto">{x.value}</b><small>{t(x.hint)}</small></div></Link>)}</div>

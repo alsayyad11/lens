@@ -30,6 +30,7 @@ npm run dev        # http://localhost:5173, demo mode, no keys needed
 | `npm test` | Decision Engine tests (brute-force verified) |
 | `npm run test:all` | Typecheck + web tests + Cloud Functions tests |
 | `npm run build` | Production build |
+| `npm run plans` | Write the plans and prices of `src/plans.json` into the landing page (the app reads the same file) |
 | `npm run build:single` | Rebuild the one-file `LENS.html` |
 | `npm run deploy` | Web app, rules and functions to Firebase |
 
@@ -95,6 +96,8 @@ Cloud collection and AI replies need the deployed functions.
 ```
 src/            web app (pages, data layer, Arabic strings in i18n.ts, lexicon fallback in nlp.ts, decision.ts = operations research)
 functions/src/  collect.ts (orchestration), sources.ts (RSS, X, Facebook, Instagram), ai.ts (Claude), index.ts (functions)
+landing/       marketing page, copied to `/` on deploy
+supabase/      schema.sql, then delete-account.sql ("Delete my account"); COLLECTOR.md for the server collector
 firestore.rules role-based access  |  firebase.json hosting + functions config
 ```
 Tests: `npm test` (Decision Engine) and `cd functions && npm install && npm test` (collectors). CI runs both on every pull request.

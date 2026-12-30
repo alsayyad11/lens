@@ -5,8 +5,8 @@ import { backend } from './backend'
 import { useApp } from './store'
 import { suggestPeersAI } from './ai'
 import { dayBrief, growthActions, suggestPeers, type Suggestion } from './insights'
-import { PLANS, PLAN_ORDER, PILOT, can, planOf } from './plans'
-import type { Plan } from './types'
+import { PLANS, PLAN_ORDER, PILOT, can, planName, planOf, yearly } from './plans'
+import type { Lens, Plan } from './types'
 
 export const Locked = ({ need, title, text }: { need: Plan; title: string; text: string }) => {
   const { t } = useApp()
@@ -15,7 +15,6 @@ export const Locked = ({ need, title, text }: { need: Plan; title: string; text:
       <p className="muted" style={{ margin: '8px 0 14px' }}>{t(text)}</p><Link className="btn coral" to="/plans">{t('See plans')}</Link></div>
   )
 }
-export const planName: Record<Plan, string> = { basic: 'Basic', pro: 'Pro', business: 'Business' }
 
 /** Rivals for companies, similar creators for individuals. Pro and above. */
 export function PeerSuggestions() {
@@ -38,15 +37,17 @@ export function PeerSuggestions() {
   )
 }
 
-/** What to do next, each with the data behind it. Business plan. */
-export function GrowthActions({ days = 30 }: { days?: number }) {
+const ABOUT: Record<Lens, [string, string]> = { name: ['What to do next about your name', 'From mentions of you'], field: ['What to do next in your field', 'From posts in your field'], peer: ['What to do next about your rivals', 'From posts of your rivals'] }
+/** What to do next about one lens, each step with the data behind it. The title and the line under it say what it covers. Business plan. */
+export function GrowthActions({ days = 30, lens }: { days?: number; lens: Lens }) {
   const { t, lang, profile, posts, peers } = useApp()
   if (!can.growth(profile?.plan)) return <Locked need="business" title="What to do next" text="Business turns what we hear into next steps, each one with the numbers that justify it." />
-  const acts = growthActions(profile, posts, peers, lang === 'ar', days)
+  const acts = growthActions(profile, posts, peers, lang === 'ar', days, lens), [title, scope] = ABOUT[lens]
   return (
-    <div className="card"><h2 style={{ marginBottom: 8 }}>{t('What to do next')}</h2>
+    <div className="card"><h2>{t(title)}</h2>
+      <p className="muted" style={{ marginBottom: 8 }}>{t(scope)} · {t(days === 1 ? 'Today' : days === 7 ? '7 days' : '30 days')}</p>
       {acts.length ? acts.map((a, i) => <div className="act" key={i}><span className="qn">{i + 1}</span><div><h3>{a.title}</h3><p>{a.why}</p></div></div>)
-        : <p className="muted">{t('Not enough data yet. Collect posts and the next steps will show up here.')}</p>}
+        : <p className="muted">{t(lens === 'field' ? 'No topic you follow stands out in this period.' : 'Nothing to act on in this period.')}</p>}
     </div>
   )
 }
@@ -59,8 +60,6 @@ export function DayBrief({ bare, days = 1 }: { bare?: boolean; days?: number } =
   return bare ? body : <div className="card" style={{ marginBottom: 18 }}><h2 style={{ marginBottom: 12 }}>{t('Your day in brief')}</h2>{body}</div>
 }
 
-const PRICE: Record<string, number> = { basic: 49, pro: 99, business: 249 }
-const TAG: Record<string, string> = { basic: 'For one person or one small brand that wants to know what is said about them.', pro: 'For creators and teams that watch a field, not just a name.', business: 'For teams that have limited hours and money and need to know what to do first.' }
 export function PlansPage() {
   const { t, profile, peers, saveProfile, canAdmin } = useApp()
   const cur = profile?.plan || 'basic'
@@ -73,9 +72,9 @@ export function PlansPage() {
     <div className="plans">
       {PLANS.map((p) => { const isCur = !PILOT && p.id === cur, up = PLAN_ORDER.indexOf(p.id) > PLAN_ORDER.indexOf(cur)
         return <div className={'card plan' + (isCur ? ' current' : '') + (p.id === 'pro' ? ' pop' : '')} key={p.id}>
-          <div className="planhead"><h2>{t(planName[p.id])}</h2>{PILOT ? <span className="tag positive">{t('Open in the pilot')}</span> : isCur ? <span className="tag positive">{t('Your plan')}</span> : p.id === 'pro' ? <span className="tag blue">{t('Recommended')}</span> : p.id === 'business' ? <span className="tag blue">{t('The decision layer')}</span> : null}</div>
-          <p className="muted plantag">{t(TAG[p.id])}</p>
-          {PILOT ? <div className="price"><b style={{ fontSize: 18 }}>{t('Free during the pilot')}</b><span>{t('Planned: $')}{PRICE[p.id]} {t('per month')}</span></div> : <div className="price"><b>${PRICE[p.id]}</b><span>{t('per month')}</span></div>}
+          <div className="planhead"><h2>{t(p.name)}</h2>{PILOT ? <span className="tag positive">{t('Open in the pilot')}</span> : isCur ? <span className="tag positive">{t('Your plan')}</span> : p.badge ? <span className="tag blue">{t(p.badge)}</span> : null}</div>
+          <p className="muted plantag">{t(p.tag)}</p>
+          {PILOT ? <div className="price"><b style={{ fontSize: 18 }}>{t('Free during the pilot')}</b><span>{t('Planned: $')}{p.price} {t('per month')}, {t('or')} ${yearly(p).toLocaleString('en-US')} {t('a year')}</span></div> : <div className="price"><b>${p.price}</b><span>{t('per month')}, {t('or')} ${yearly(p).toLocaleString('en-US')} {t('a year')}</span></div>}
           <ul className="planlist">{p.features.map((f) => <li key={f}><Check size={16} /> <span>{t(f)}</span></li>)}</ul>
           {PILOT ? null : isCur ? <button className="btn ghost" disabled>{t('Current plan')}</button> : canAdmin && <button className={'btn' + (up ? ' coral' : ' ghost')} onClick={() => saveProfile({ plan: p.id })}>{up ? t('Upgrade') : t('Switch')}</button>}
         </div> })}

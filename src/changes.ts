@@ -41,8 +41,8 @@ export function dedupe(posts: Post[]): { items: (Post & { repeats: number })[]; 
   const items = [...seen.values()]
   return { items, folded: posts.length - items.length }
 }
-/** Real signal only: collected or typed-in mentions, without automated page changes and without demo rows. */
-export const isSignal = (p: Post) => p.kind !== 'page_change' && p.origin !== 'demo'
+/** Mentions only, without automated page changes. Demo posts never get here next to real ones: see sample.ts. */
+export const isSignal = (p: Post) => p.kind !== 'page_change'
 
 /* ---------- match boundaries ---------- */
 const AMBIGUOUS = new Set(['ba', 'po', 'cx', 'pm', 'ux', 'ui', 'ai', 'hr', 'it', 'pr', 'qa', 'ar', 'vr'])

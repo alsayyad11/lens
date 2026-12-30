@@ -45,6 +45,11 @@ function firebaseBackend() {
     },
     update: (ws: string, name: CollName, id: string, data: object) => updateDoc(doc(db, 'users', ws, name, id), data),
     remove: (ws: string, name: CollName, id: string) => fbDelete(doc(db, 'users', ws, name, id)),
+    removeMany: async (ws: string, name: CollName, ids: string[]) => {
+      for (let i = 0; i < ids.length; i += 400) { const b = writeBatch(db); ids.slice(i, i + 400).forEach((id) => b.delete(doc(db, 'users', ws, name, id))); await b.commit() }
+    },
+    /** Not built for Firebase: the screen then shows the address to write to. */
+    deleteAccount: async (): Promise<void> => { throw Object.assign(new Error('not-ready'), { code: 'not-ready' }) },
     setMembership: (email: string, m: Membership) => setDoc(doc(db, 'memberships', lc(email)), m),
     removeMembership: (email: string) => fbDelete(doc(db, 'memberships', lc(email))),
     call: async <T = any>(name: string, data: object): Promise<T> => (await httpsCallable(fn, name, { timeout: 300000 })(data)).data as T,
@@ -84,10 +89,12 @@ function supabaseBackend() {
     sendVerification: async () => {},
     refreshUser: async (): Promise<AuthUser | null> => toUser((await c.auth.getUser()).data.user),
     getMembership: async (email: string): Promise<Membership | null> => {
-      const { data } = await c.from('lens_memberships').select('owner,role,name').eq('email', lc(email)).maybeSingle()
+      const { data, error } = await c.from('lens_memberships').select('owner,role,name').eq('email', lc(email)).maybeSingle()
+      if (error) throw error
       return data ? { ownerUid: data.owner, role: data.role, name: data.name || '' } : null
     },
-    getProfile: async (ws: string) => (await c.from('lens_profiles').select('data').eq('ws', ws).maybeSingle()).data?.data ?? null,
+    /** Null means there is no profile yet. A failed read throws, so it is never mistaken for a new account. */
+    getProfile: async (ws: string) => { const { data, error } = await c.from('lens_profiles').select('data').eq('ws', ws).maybeSingle(); if (error) throw error; return data?.data ?? null },
     setProfile: async (ws: string, data: object) => {
       const old = (await c.from('lens_profiles').select('data').eq('ws', ws).maybeSingle()).data?.data || {}
       const { error } = await c.from('lens_profiles').upsert({ ws, data: { ...old, ...data } }); if (error) throw error
@@ -114,6 +121,16 @@ function supabaseBackend() {
       const { error } = await c.from('lens_docs').update({ data: { ...old, ...data } }).eq('id', id).eq('ws', ws); if (error) throw error; ping()
     },
     remove: async (ws: string, name: CollName, id: string) => { const { error } = await c.from('lens_docs').delete().eq('id', id).eq('ws', ws); if (error) throw error; ping() },
+    removeMany: async (ws: string, name: CollName, ids: string[]) => {
+      for (let i = 0; i < ids.length; i += 100) { const { error } = await c.from('lens_docs').delete().eq('ws', ws).eq('coll', name).in('id', ids.slice(i, i + 100)); if (error) throw error }
+      ping()
+    },
+    /** Runs lens_delete_account() from supabase/delete-account.sql. Everything the workspace holds goes with the account. */
+    deleteAccount: async (): Promise<void> => {
+      const { error } = await c.rpc('lens_delete_account')
+      if (error) throw err(error.code === 'PGRST202' ? 'not-ready' : 'failed')
+      await c.auth.signOut({ scope: 'local' }).catch(() => {})
+    },
     setMembership: async (email: string, m: Membership) => { const { error } = await c.from('lens_memberships').upsert({ email: lc(email), owner: m.ownerUid, role: m.role, name: m.name }); if (error) throw error },
     removeMembership: async (email: string) => { await c.from('lens_memberships').delete().eq('email', lc(email)) },
     call: async <T = any>(_name: string, _data: object): Promise<T> => { throw err('local-mode') },
@@ -159,6 +176,15 @@ function localBackend() {
     addMany: async (ws: string, name: CollName, list: object[]) => { const s = load(); ensure(s, ws, name); list.forEach((r) => { s.data[ws][name][key()] = r }); save(s); emit() },
     update: async (ws: string, name: CollName, id: string, data: object) => { const s = load(); s.data[ws][name][id] = { ...s.data[ws][name][id], ...data }; save(s); emit() },
     remove: async (ws: string, name: CollName, id: string) => { const s = load(); delete s.data[ws][name][id]; save(s); emit() },
+    removeMany: async (ws: string, name: CollName, ids: string[]) => { const s = load(); ids.forEach((id) => { delete s.data[ws]?.[name]?.[id] }); save(s); emit() },
+    deleteAccount: async (): Promise<void> => {
+      const s = load(), uid = s.session; if (!uid) throw err('failed')
+      const email = lc(s.users[uid]?.email || '')
+      delete s.users[uid]; delete s.data[uid]; delete s.memberships[email]
+      for (const [k, m] of Object.entries(s.memberships)) if (m.ownerUid === uid) delete s.memberships[k]
+      for (const d of Object.values(s.data)) for (const [k, m] of Object.entries<any>(d.members || {})) if (lc(m.email || '') === email) delete d.members[k]
+      s.session = null; save(s); emit()
+    },
     setMembership: async (email: string, m: Membership) => { const s = load(); s.memberships[lc(email)] = m; save(s); emit() },
     removeMembership: async (email: string) => { const s = load(); delete s.memberships[lc(email)]; save(s); emit() },
     call: async <T = any>(_name: string, _data: object): Promise<T> => { throw err('local-mode') },
@@ -166,3 +192,10 @@ function localBackend() {
 }
 
 export const backend = supabaseConfigured ? supabaseBackend() : firebaseConfigured ? firebaseBackend() : localBackend()
+
+/** The rows of a list as they are now. The local store answers inside subscribe(), before there is anything to cancel. */
+export const readOnce = <T,>(ws: string, name: CollName) => new Promise<(T & { id: string })[]>((res) => {
+  let got = false, stop: Unsub | undefined
+  stop = backend.subscribe(ws, name, (rows) => { if (got) return; got = true; res(rows); stop?.() })
+  if (got) stop()
+})
