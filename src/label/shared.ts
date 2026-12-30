@@ -7,7 +7,7 @@ export const SE: [string, string][] = [['positive', 'إيجابي'], ['neutral',
 export const nameOf = (list: [string, string][], v: string) => list.find((x) => x[0] === v)?.[1] ?? v
 export interface Me { admin: boolean; code: string | null; slot: number | null; key: string | null; invite: string | null }
 export interface Answer { uid: string; post_id: string; mention_type: string; sentiment: string; note: string; updated_at: string }
-export type Post = [id: string, text: string]
+export type Post = [id: string, text: string, about: string]
 
 let timer = 0
 export function say(text: string, bad = false) {

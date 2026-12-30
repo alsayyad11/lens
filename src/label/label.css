@@ -12,7 +12,8 @@ header button{background:none;border:0;border-radius:10px;min-height:44px;paddin
 .track{width:100%;max-width:1000px;margin:0 auto;padding:0 20px;color:#B9C7F2;font-size:14px}.track div:first-child{display:flex;justify-content:space-between;margin-bottom:6px}
 #ticks{display:flex;gap:2px;direction:rtl}#ticks i{flex:1;height:8px;border-radius:2px;background:#22336F}#ticks .d{background:var(--sky)}#ticks .c{background:#fff}
 #stage{flex:1;min-height:0;overflow:auto;display:flex;padding:20px}
-#txt{margin:auto;width:100%;max-width:880px;color:#fff;overflow-wrap:anywhere;text-align:center;text-wrap:pretty;line-height:1.7;font-weight:500}
+#mid{margin:auto;width:100%;max-width:880px}#about{margin:0 0 10px;text-align:center;color:var(--sky);font-weight:600}#about:empty{display:none}
+#txt{width:100%;color:#fff;overflow-wrap:anywhere;text-align:center;text-wrap:pretty;line-height:1.7;font-weight:500}
 #txt[data-s=l]{font-size:clamp(26px,3.6vw,42px);line-height:1.5}#txt[data-s=m]{font-size:clamp(22px,2.6vw,31px)}#txt[data-s=s]{font-size:clamp(19px,2vw,25px)}
 .tok{display:inline-block;font-size:.58em;line-height:1.5;font-weight:400;color:#B9C7F2;background:var(--ink2);border-radius:6px;padding:0 8px;margin:0 3px;vertical-align:middle}
 .in{animation:in .22s ease-out}@keyframes in{from{opacity:0;transform:translateY(8px)}}
