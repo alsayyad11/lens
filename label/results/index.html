@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#06133D">
+<title>نتايج التصنيف | LENS</title><meta property="og:title" content="نتايج التصنيف | LENS"><meta property="og:description" content="نتايج تصنيف البوستات."><meta property="og:image" content="https://lens-listen.web.app/img/og-image.jpg">
+<link rel="icon" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+</head>
+<body class="res">
+<header><div class="b"><svg viewBox="4 4 100 90" aria-hidden="true"><defs><linearGradient id="m1" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1D4BFF"/><stop offset="1" stop-color="#38C6FF"/></linearGradient></defs><path d="M4 4H24V42A32 32 0 0 0 56 74A67.6 67.6 0 0 1 104 94H56A52 52 0 0 1 4 42Z" fill="url(#m1)"/><circle cx="64" cy="40" r="9" fill="#38C6FF"/></svg><h1>نتايج التصنيف</h1></div><span id="who" dir="ltr"></span><button id="csv" type="button" hidden>نزّل الكل CSV</button><button id="out" type="button" hidden>خروج</button></header>
+<div id="msg" role="status" aria-live="polite"></div>
+<main id="gate"><svg viewBox="4 4 100 90" aria-hidden="true"><defs><linearGradient id="m2" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1D4BFF"/><stop offset="1" stop-color="#38C6FF"/></linearGradient></defs><path d="M4 4H24V42A32 32 0 0 0 56 74A67.6 67.6 0 0 1 104 94H56A52 52 0 0 1 4 42Z" fill="url(#m2)"/><circle cx="64" cy="40" r="9" fill="#38C6FF"/></svg><div id="card" class="card"><p>ثانية واحدة...</p></div></main>
+<main id="res" hidden>
+<section class="top"><h2 id="sum"></h2><p id="agree"></p><div class="scroll"><table id="people"><thead><tr><th>الكود</th><th>الإيميل</th><th>خلص</th><th>آخر إجابة</th><th></th></tr></thead><tbody></tbody></table></div></section>
+<section class="list"><div class="bar"><div class="seg" role="group" aria-label="طريقة العرض"><button id="v1" type="button" aria-pressed="true">آخر الإجابات</button><button id="v2" type="button" aria-pressed="false">كل بوست ورأيهم فيه</button></div><label id="fw">الشخص <select id="fp"><option value="">الكل</option></select></label><label class="ck" id="dw" hidden><input id="fd" type="checkbox"> المختلفين فيه بس</label></div>
+<div id="rows"></div><button id="more" type="button" class="alt" hidden>هات كمان</button></section></main>
+<dialog id="rm" aria-labelledby="rt"><div class="gd"><h2 id="rt">تشيل الشخص ده؟</h2><p id="rp"></p></div><div class="act"><button id="ry" type="button" class="go bad">شيله وامسح إجاباته</button><button id="rn" type="button" class="alt">سيبه</button></div></dialog>
+<script type="module" src="/src/label/results.ts"></script>
+</body>
+</html>
