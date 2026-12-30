@@ -18,7 +18,7 @@ function drawPeople() {
   $('sum').textContent = !joined.length ? 'لسه محدش دخل' : `${n.toLocaleString('en')} إجابة من ${joined.length === 1 ? 'شخص واحد' : joined.length === 2 ? 'شخصين' : joined.length + ' أشخاص'}`
   let pairs = 0, mt = 0, se = 0, both = 0
   for (const l of byPost().values()) { if (l.length > 1) both++; for (let a = 0; a < l.length; a++) for (let b = a + 1; b < l.length; b++) { pairs++; mt += +(l[a].mention_type === l[b].mention_type); se += +(l[a].sentiment === l[b].sentiment) } }
-  $('agree').textContent = !joined.length ? 'ابعت لينك التجربة لأي عدد. كل واحد يدخل بحسابه بياخد كود لوحده، وإجاباته بتظهر هنا.' : pairs ? `في ${both} بوست صنّفهم أكتر من واحد: متفقين على «كاتبه ليه» ${Math.round(100 * mt / pairs)}%، وعلى «رأيه إيه» ${Math.round(100 * se / pairs)}%.` : 'نسبة الاتفاق هتظهر لما اتنين يصنّفوا نفس البوست.'
+  $('agree').textContent = !joined.length ? 'ابعت لينك التجربة لأي عدد. كل واحد يدخل بحسابه بياخد كود وبوستات مختلفة، وإجاباته بتظهر هنا.' : pairs ? `في ${both} بوست صنّفهم أكتر من واحد: متفقين على «كاتبه ليه» ${Math.round(100 * mt / pairs)}%، وعلى «رأيه إيه» ${Math.round(100 * se / pairs)}%.` : 'كل واحد بيبدأ ببوستات مختلفة. نسبة الاتفاق هتظهر لما حد يكمّل على دفعة اللي بعده.'
   $('people').querySelector('tbody')!.replaceChildren(...people.map((p) => {
     const mine = all.filter((a) => a.uid === p.uid), last = mine.reduce((m, a) => (a.updated_at > m ? a.updated_at : m), '')
     const prog = el('div', { className: 'prog' }, el('b', {}, String(mine.length)), el('i')); (prog.lastChild as HTMLElement).style.setProperty('--w', (100 * mine.length) / order.length + '%')

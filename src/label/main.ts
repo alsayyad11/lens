@@ -58,7 +58,7 @@ function pick(field: 'mention_type' | 'sentiment', v: string) {
 function finish() {
   const n = b0(i) / B + 1, d = rows.filter(full).length, more = rows.findIndex((r) => !full(r)), all = more < 0
   $('bt').textContent = all ? 'خلصت البوستات كلها' : `خلصت الدفعة ${n}`
-  $('bp').textContent = all ? 'كله اتبعت، وشكرًا على وقتك.' : `كده معاك ${d} بوست من ${rows.length}، وكله اتبعت. تقدر تقف هنا وتكمّل في أي وقت.`
+  $('bp').textContent = all ? 'كله اتبعت، وشكرًا على وقتك.' : `كده معاك ${d} بوست، وكله اتبعت. تقدر تقف هنا وتكمّل في أي وقت.`
   $('bgo').hidden = all; $('bgo').textContent = `كمّل الدفعة ${Math.floor(more / B) + 1}`; $('bgo').onclick = () => go(more)
   $('batch').hidden = false; $('stage').hidden = true; $('panel').inert = true; if (!all) $('bgo').focus()
 }
@@ -79,13 +79,15 @@ function draw() {
 }
 
 // ---------- start ----------
-// Everyone gets the same posts in the same batches, in a different order inside each batch.
+// Each person starts at a batch of their own and carries on from there, so people see different posts.
+// Once someone finishes a batch they reach the next person's, which is how a post gets a second opinion.
 function mixed<T>(list: T[], slot: number) {
   let a = 0x9e3779b9 * slot >>> 0
   const rnd = () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
   const out = [...list]
   for (let s = 0; s < out.length; s += B) for (let k = Math.min(s + B, out.length) - 1; k > s; k--) { const j = s + Math.floor(rnd() * (k - s + 1)); [out[k], out[j]] = [out[j], out[k]] }
-  return out
+  const first = ((slot - 1) * B) % (Math.ceil(out.length / B) * B)
+  return [...out.slice(first), ...out.slice(0, first)]
 }
 async function open(m: Me) {
   $('card').replaceChildren(el('p', {}, 'بفتح البوستات...'))
