@@ -101,3 +101,4 @@ html:not([data-theme=dark]) .side .burger i{background:#fff}
 .main .tablewrap{max-width:100%;overflow-x:auto;position:relative}
 html[data-theme=dark] #report :is(.muted,small){color:#56607C}
 [data-sonner-toaster][data-y-position=bottom]{bottom:96px!important}
+.authtop:not(:has(button)){justify-content:center}
