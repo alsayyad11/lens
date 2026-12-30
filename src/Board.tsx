@@ -68,7 +68,7 @@ export function Board({ range, setRange, focus, todo, engine }: { range: BoardRa
   const [off, setOff] = useState<Source[]>([])
   const [view, setView] = useState<Tab>('overview')
   const [list, setList] = useState<'mentions' | 'voices'>('mentions')
-  const [word, setWord] = useState('')
+  const [word, setWord] = useState(''), [filters, setFilters] = useState(false)
 
   const me = profile?.orgName || t('You')
   const nameOf = (id: string) => (id === 'name' ? me : id === 'field' ? t('Field Lens') : peers.find((p) => p.id === id)?.name || '—')
@@ -121,7 +121,7 @@ export function Board({ range, setRange, focus, todo, engine }: { range: BoardRa
     <span className="pav" style={avStyle(v.author)}>{v.author.slice(0, 2).toUpperCase()}</span>
     <span className="bbody"><b>{v.author}</b><small>{v.source} · {t('Reach')} {fmt(v.reach)} · {t('Posts')} {v.count}</small></span></div>) : none
   const intentRows = cur.length ? intents.map((p) => <div className="bbar-row" key={p.key}><span>{p.label}</span><div><i style={{ width: share(p.value) + '%', background: p.color }} /></div><b>{p.value}</b></div>) : none
-  const cloudBody = cloud.length ? <div className="bcloud">{cloud.map((w) => <button key={w.word} dir="auto" aria-pressed={word === w.word} style={{ fontSize: 12 + Math.round((w.count / top) * 22), opacity: 0.55 + (w.count / top) * 0.45 }} onClick={() => setWord(word === w.word ? '' : w.word)}>{originals.get(w.word) || w.word}</button>)}</div> : none
+  const cloudBody = cloud.length ? <div className="bcloud">{cloud.map((w) => <button key={w.word} dir="auto" aria-pressed={word === w.word} style={{ fontSize: 12 + Math.round((w.count / top) * 22) }} onClick={() => setWord(word === w.word ? '' : w.word)}>{originals.get(w.word) || w.word}</button>)}</div> : none
   const langBody = cur.length ? <div className="bsplit"><Ring parts={langs} label={t('Language')} />{legend(langs)}</div> : none
   const srcBody = cur.length ? <div className="bsplit"><Ring parts={srcs} label={t('Sources')} />{legend(srcs)}</div> : none
   const vsKey = other && <div className="bkey"><span><i style={{ background: 'var(--accent)' }} />{nameOf(who)}</span><span><i style={{ background: '#F2A33A' }} />{nameOf(versus)}</span></div>
@@ -132,6 +132,9 @@ export function Board({ range, setRange, focus, todo, engine }: { range: BoardRa
   )
 
   return (<div className="board">
+    {view === 'overview' && focus}
+    <button type="button" className="btn ghost small filtertoggle" aria-expanded={filters} onClick={() => setFilters(!filters)}>{t('Filters')}</button>
+    <div className={'bfilters' + (filters ? ' open' : '')}>
     <div className="strip">
       <div className="seg" role="group" aria-label={t('Period')}>{RANGES.map(([v, label]) => <button key={v} className={range === v ? 'on' : ''} aria-pressed={range === v} onClick={() => setRange(v)}>{t(label)}</button>)}</div>
       <div className="stripend">
@@ -139,9 +142,10 @@ export function Board({ range, setRange, focus, todo, engine }: { range: BoardRa
         <select aria-label={t('Compare with')} value={versus} onChange={(e) => setVersus(e.target.value)}><option value="">+ {t('Compare with')}</option>{['name', 'field', ...peers.map((p) => p.id)].filter((id) => id !== who).map((id) => <option key={id} value={id}>{nameOf(id)}</option>)}</select>
       </div>
     </div>
+    </div>
     <div className="strip">
       <div className="seg tabs" role="tablist">{TABS.map(([id, label]) => <button key={id} role="tab" aria-selected={view === id} className={view === id ? 'on' : ''} onClick={() => setView(id)}>{t(label)}</button>)}</div>
-      <div className="bsources" role="group" aria-label={t('Sources')}>{present.map((s) => <button key={s} className={'pill' + (off.includes(s) ? '' : ' on')} aria-pressed={!off.includes(s)} onClick={() => setOff(off.includes(s) ? off.filter((x) => x !== s) : [...off, s])}>{s}</button>)}</div>
+      <div className={'bsources' + (filters ? ' open' : '')} role="group" aria-label={t('Sources')}>{present.map((s) => <button key={s} className={'pill' + (off.includes(s) ? '' : ' on')} aria-pressed={!off.includes(s)} onClick={() => setOff(off.includes(s) ? off.filter((x) => x !== s) : [...off, s])}>{s}</button>)}</div>
     </div>
 
     {view === 'overview' && <>
@@ -172,7 +176,6 @@ export function Board({ range, setRange, focus, todo, engine }: { range: BoardRa
         <Panel title={t('Language')}>{langBody}</Panel>
         <Panel title={t('Sources')}>{srcBody}</Panel>
       </div>
-      {focus}
     </>}
 
     {view === 'mentions' && <div className="bgrid two">

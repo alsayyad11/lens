@@ -68,8 +68,10 @@ const fakeFetch: any = async (url: string) => {
   await assert.rejects(llm({ provider: 'openrouter', key: 'k' }, 's', 'u', 10, spy), /429/)
   await assert.rejects(llm({ provider: 'gemini' }, 's', 'u', 10, spy), /No API key/)
   await assert.rejects(llmWithFallback(undefined, 's', 'u', 10, spy), /AI is off/)
-  const fb = await llmWithFallback({ provider: 'openrouter', key: 'k' }, 's', 'u', 10, spy)
-  assert.equal(fb.text, 'free says hi'); assert.equal(fb.provider, 'keyless')
+  // when the chosen provider fails, the text is not passed on to another service
+  const before = seen.filter((x) => x.includes('pollinations')).length
+  await assert.rejects(llmWithFallback({ provider: 'openrouter', key: 'k' }, 's', 'u', 10, spy), /429/)
+  assert.equal(seen.filter((x) => x.includes('pollinations')).length, before)
   const ai = await classifyBatch({ provider: 'gemini', key: 'gem' }, 'Nile Roast', ['Order late', 'Best coffee'], spy)
   assert.equal(ai.usedAI, true); assert.equal(ai.out[0].urgent, true); assert.deepEqual(ai.out[0].topics, ['delivery']); assert.equal(ai.out[1].summary, 'nice')
   assert.ok(seen.some((x) => x.includes('generativelanguage') && x.endsWith('|gem')))

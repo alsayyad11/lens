@@ -10,14 +10,20 @@ const Shell = ({ title, children }: { title: string; children: React.ReactNode }
 }
 const P = ({ children }: { children: string }) => { const { t } = useApp(); return <p>{t(children)}</p> }
 
+/** The one address people can write to, also used by the contact form on the landing page. */
+export const CONTACT = 'lens.listen4u@gmail.com'
+export const ContactLink = () => <a href={'mailto:' + CONTACT} dir="ltr">{CONTACT}</a>
+const PrivacyContact = () => { const { t } = useApp(); return <p>{t('You can delete all your data from Settings, Account, Your data at any time. To delete your account too, or to ask us anything, write from the email you signed up with to')} <ContactLink />.</p> }
+
 export function Privacy() {
   return <Shell title="Privacy">
     <P>LENS reads only public information: news, public posts and the posts you paste in yourself. It does not read private messages or private accounts.</P>
     <P>To collect mentions, your browser sends the names, topics and peers you follow to public sources: GDELT, Hacker News, Mastodon and Reddit. Where server collection is on, our server also sends them to Google News, Bing News, YouTube and the App Store. If you set up Telegram, Slack, a webhook or an API key, the mentions are sent to the place you chose or can be read with that key. Nothing else about you is sent with them.</P>
     <P>Collected mentions are kept for 90 days, then removed.</P>
     <P>Your workspace is private to you and the teammates you invite. We do not sell data and we do not show your data to other users.</P>
-    <P>If you turn on an AI provider, the text of the mentions being analysed is sent to that provider with your own key. If you leave AI off, nothing is sent.</P>
-    <P>You can delete all your data from Settings, Account, Your data at any time. To delete the sign-in itself, ask the person who invited you to the pilot.</P>
+    <P>If you turn on an AI provider, the text of the mentions being analysed is sent to that provider with your own key. If you leave AI off, nothing is sent to one.</P>
+    <P>Ask LENS answers on your device by default. Only if you allow the free online model, your question and a summary of your workspace, including recent posts, are sent to llm7.io or pollinations.ai. You can turn this off in the chat settings.</P>
+    <PrivacyContact />
   </Shell>
 }
 export function Terms() {

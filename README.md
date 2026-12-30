@@ -2,7 +2,7 @@
 
 # LENS
 
-**Arabic-first social listening with an operations research decision layer.**
+**Brand listening across news, blogs and public posts, with an operations research decision layer.**
 
 [Live demo](https://alsayyad11.github.io/lens/) · [Decision Engine](docs/decision-engine.md) · [Architecture](docs/architecture.md) · [Contributing](CONTRIBUTING.md)
 

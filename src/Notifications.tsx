@@ -3,9 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { AlertTriangle, Bell, CheckCheck, MessageSquareText } from 'lucide-react'
 import { useApp } from './store'
 import { ago } from './nlp'
-import { evalAlert } from './Pages'
-
-const DAY = 86400000
+import { evalAlert, needsReply } from './Pages'
 
 /** The bell: a drop-down of triggered alerts and recent mentions that need a reply. What was read is remembered in this browser. */
 export default function Notifications() {
@@ -30,8 +28,7 @@ export default function Notifications() {
   // the id of an alert includes its detail, so it becomes unread again when the numbers change
   const fired = alerts.filter((a) => a.active && a.shown !== false).map((a) => ({ a, ...evalAlert(a, posts, ar) })).filter((x) => x.fired)
     .map((x) => ({ id: `a:${x.a.id}:${x.detail}`, title: x.a.name, text: x.detail, when: '', urgent: x.a.type === 'negative_spike', post: null }))
-  const mentions = posts.filter((p) => p.lens === 'name' && p.ts >= Date.now() - 7 * DAY && (p.urgent || p.sentiment === 'negative'))
-    .sort((a, b) => b.ts - a.ts).slice(0, 20)
+  const mentions = needsReply(posts).slice(0, 20)
     .map((p) => ({ id: 'p:' + p.id, title: `${p.author} · ${p.source}`, text: p.text, when: ago(p.ts, lang), urgent: !!p.urgent, post: p }))
   const items = [...fired, ...mentions]
   const unread = items.filter((x) => !read.includes(x.id)).length
@@ -42,7 +39,7 @@ export default function Notifications() {
   })
   return (
     <div className="notif" ref={box}>
-      <button className="btn ghost small bell" aria-label={t('Notifications')} aria-expanded={open} onClick={() => setOpen(!open)}><Bell size={18} />{unread > 0 && <em>{unread > 9 ? '9+' : unread}</em>}</button>
+      <button className="btn ghost small bell" aria-label={(unread ? (unread > 9 ? '9+ ' : unread + ' ') : '') + t('Notifications')} aria-expanded={open} onClick={() => setOpen(!open)}><Bell size={18} />{unread > 0 && <em>{unread > 9 ? '9+' : unread}</em>}</button>
       {open && <section className="notifpop" aria-label={t('Notifications')}>
         <header><b>{t('Notifications')}</b>{unread > 0 && <button onClick={() => mark(items.map((x) => x.id))}><CheckCheck size={15} />{t('Mark all as read')}</button>}</header>
         <ul>

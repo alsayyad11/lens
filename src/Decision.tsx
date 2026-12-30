@@ -18,8 +18,8 @@ function Spark({ f }: { f: TopicForecast }) {
 }
 
 const Slider = ({ label, value, min, max, step, unit, set }: { label: string; value: number; min: number; max: number; step: number; unit: string; set: (n: number) => void }) => (
-  <label className="field" style={{ marginBottom: 0 }}><span className="row2"><span>{label}</span><b>{value} {unit}</b></span>
-    <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => set(Number(e.target.value))} style={{ padding: 0, border: 0 }} /></label>
+  <label className="field" style={{ marginBottom: 0 }}><span className="row2"><span>{label}</span><b>{unit === '$' ? <bdi>${value}</bdi> : <>{value} {unit}</>}</b></span>
+    <input type="range" aria-label={label} min={min} max={max} step={step} value={value} onChange={(e) => set(Number(e.target.value))} style={{ padding: 0, border: 0 }} /></label>
 )
 
 export default function Decision() {
@@ -30,6 +30,7 @@ export default function Decision() {
   const head = <div className="head"><div><div className="eyebrow">{t('Operations research')}</div><h1><TwoWeight text={t('Decision plan')} /></h1></div></div>
   if (!can.decision(profile?.plan)) return <>{head}<Locked need="business" title="Decision plan" text="Business uses operations research to rank what matters, forecast what is rising, and pick the actions that fit your time and budget." /></>
   const s = plan.selection, lift = s.greedyValue > 0 ? Math.round(((s.value - s.greedyValue) / s.greedyValue) * 100) : 0
+  const level = (v: number, list: number[]) => { const top = Math.max(1, ...list); return v >= top * 0.66 ? 'High' : v >= top * 0.33 ? 'Medium' : 'Low' }
   const pct = (v: number, m: number) => (m ? Math.min(100, (v / m) * 100) : 0)
   return (<>
     {head}
@@ -39,7 +40,7 @@ export default function Decision() {
         <div className="stack" style={{ gap: 18 }}>
           <Slider label={t('Time you have today')} value={minutes} min={10} max={240} step={5} unit={t('min')} set={setMinutes} />
           <Slider label={t('Budget you can spend')} value={budget} min={0} max={500} step={10} unit="$" set={setBudget} />
-          <Slider label={t('Collection calls per run')} value={calls} min={10} max={100} step={5} unit={t('calls')} set={setCalls} />
+          <Slider label={t('Searches per run')} value={calls} min={10} max={100} step={5} unit={t('searches')} set={setCalls} />
         </div>
         {s.chosen.length > 0 && <div style={{ marginTop: 22, paddingTop: 16, borderTop: '1px solid var(--line)' }}>
           <div className="row2"><span>{t('Time used')}</span><b dir="ltr">{s.minutes} / {minutes} {t('min')}</b></div><div className="meter"><i style={{ width: `${pct(s.minutes, minutes)}%` }} /></div>
@@ -50,17 +51,17 @@ export default function Decision() {
         {s.chosen.length ? s.chosen.map((c, i) => <div className="act" key={c.id}>
           <span className="qn">{i + 1}</span>
           <div style={{ minWidth: 0 }}><span className={'tag kindtag ' + (c.kind === 'reply' ? 'negative' : c.kind === 'watch' ? '' : 'blue')}>{t(KIND[c.kind])}</span><h3>{c.title}</h3><p>{c.why}</p></div>
-          <div className="nums"><span><b dir="ltr">{c.minutes}</b> {t('min')}</span><span>{c.cost ? <b dir="ltr">${c.cost}</b> : (ar ? 'مجاني' : 'Free')}</span><span>{t('Value')} <b>{Math.round(c.value)}</b></span></div></div>)
+          <div className="nums"><span><b dir="ltr">{c.minutes}</b> {t('min')}</span><span>{c.cost ? <b dir="ltr">${c.cost}</b> : (ar ? 'مجاني' : 'Free')}</span><span>{t('Value')} <b>{t(level(c.value, s.chosen.map((x) => x.value)))}</b></span></div></div>)
           : <div className="empty"><b>{ar ? 'لا توجد بيانات كافية بعد.' : 'Not enough data yet.'}</b><span>{t('Not enough data yet. Collect posts and the next steps will show up here.')}</span></div>}
       </div>
     </div>
     <div className="card" style={{ marginBottom: 20 }}><h2 style={{ marginBottom: 10 }}>{t('Where to collect')}</h2>
-      {plan.allocation.length ? <div className="grid g2" style={{ gridTemplateColumns: '1fr 1fr', gap: '0 32px' }}>{plan.allocation.slice(0, 8).map((a) => <div key={a.id}><div className="row2"><span>{a.label}</span><b>{a.calls} {t('calls')}</b></div><div className="meter"><i style={{ width: `${Math.min(100, a.share * 2.5)}%` }} /></div></div>)}</div> : <p className="muted">—</p>}
-      <p className="muted" style={{ marginTop: 4 }}>{t('More calls go where the value is higher, with diminishing returns.')}</p>
+      {plan.allocation.length ? <div className="grid g2 alloc" style={{ gap: '0 32px' }}>{plan.allocation.slice(0, 8).map((a) => <div key={a.id}><div className="row2"><span>{a.label}</span><b>{a.calls} {t('searches')}</b></div><div className="meter"><i style={{ width: `${Math.min(100, a.share * 2.5)}%` }} /></div></div>)}</div> : <p className="muted">—</p>}
+      <p className="muted" style={{ marginTop: 4 }}>{t('More searches go where they are likely to find more.')}</p>
     </div>
     <div className="grid g2">
-      <div className="card"><h2 style={{ marginBottom: 6 }}>{t('Needs attention first')}</h2>
-        {plan.ranked.length ? plan.ranked.slice(0, 5).map((r) => <div key={r.post.id} style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}><span className="tag" style={{ marginTop: 16, whiteSpace: 'nowrap' }}>{t('Priority')} {r.score}</span><div style={{ flex: 1, minWidth: 0 }}><PostRow p={r.post} /></div></div>) : <p className="muted">{t('Nothing urgent.')}</p>}</div>
+      <div className="card"><h2 style={{ marginBottom: 6 }}>{t('Needs attention first')}</h2><p className="muted" style={{ fontSize: 12 }}>{t('Ranked by reach, tone, urgency and how recent it is.')}</p>
+        {plan.ranked.length ? plan.ranked.slice(0, 5).map((r) => <div key={r.post.id} style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}><span className="tag" style={{ marginTop: 16, whiteSpace: 'nowrap' }}>{t('Priority')}: {t(level(r.score, plan.ranked.map((x) => x.score)))}</span><div style={{ flex: 1, minWidth: 0 }}><PostRow p={r.post} /></div></div>) : <p className="muted">{t('Nothing urgent.')}</p>}</div>
       <div className="card"><h2 style={{ marginBottom: 6 }}>{t('Topic forecast, next 7 days')}</h2>
         {plan.forecasts.length ? plan.forecasts.map((f) => <div className="row2" key={f.topic} style={{ padding: '10px 0', borderBottom: '1px solid var(--line)', alignItems: 'center', gap: 12 }}>
           <div><b>{f.topic}</b><div className="muted" style={{ fontSize: 12 }}>{f.rising ? <span className="tag positive">{t('Rising')} +{Math.round((f.growth - 1) * 100)}%</span> : t('Stable')} · {fmt(f.history.reduce((a, b) => a + b, 0))} {t('mentions')}</div></div><Spark f={f} /></div>) : <p className="muted">{t('Add topics and collect posts first, or turn on AI in Settings, and suggestions will appear here.')}</p>}</div>

@@ -1,8 +1,10 @@
 import { toneAI } from './ai'
 import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { emotionOf, healthScore, intentOf, isMuted, langOf, searchMatch, influencers, heatmap } from './analyze'
 import { classify } from './nlp'
+import { PLANS } from './plans'
 import { collectItems, freshRows, gdelt, relevant, targets, UNREADABLE } from './collect'
 import { EMPTY_SOURCES, type Post, type Profile } from './types'
 
@@ -121,4 +123,11 @@ test('a busy GDELT is retried twice, then reported in plain words', async () => 
   assert.equal(calls, 3)
   assert.deepEqual(waits, [8000, 20000])
   assert.equal(run.status.gdelt.message, UNREADABLE)
+})
+
+test('the landing page lists the same plans as the app', () => {
+  const html = readFileSync('landing/index.html', 'utf8'), at = html.indexOf('<section id="plans">')
+  const text = html.slice(at, html.indexOf('<section id="faq"', at)).split(/<[^>]+>/).map((x) => x.trim()).filter(Boolean)
+  const listed = text.filter((x, i) => text[i - 1] === '✓')
+  assert.deepEqual(listed, PLANS.flatMap((p) => p.features))
 })

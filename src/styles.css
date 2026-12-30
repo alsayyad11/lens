@@ -179,7 +179,7 @@ em,i{font-style:normal}
 .post{flex-direction:row;align-items:flex-start;padding:14px 0}
 .post .meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;justify-content:flex-start}
 .post .tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
-.post .tags .tag{padding:2px 9px;font-size:11px}
+.post .tags .tag{padding:2px 9px;font-size:12px}
 .post p{margin:6px 0 4px;line-height:1.55}
 .brief{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}@media (max-width:700px){.brief{grid-template-columns:1fr}}
 .brief p{margin:0;padding:10px 14px;background:var(--cream);border-inline-start:3px solid var(--coral);border-radius:8px;line-height:1.5}

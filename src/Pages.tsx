@@ -5,7 +5,7 @@ import { useApp } from './store'
 import { classify, demoPosts, fmt, matchesAny, peerSamplePosts, topTags } from './nlp'
 import { toast } from 'sonner'
 import { Num } from './kit'
-import { Empty, Field, Meter, Stats, PostList, PostRow, safeUrl, SentimentBars, GridPattern, Modal, TwoWeight, logoDark, sentimentStats } from './ui'
+import { Empty, Field, Meter, Stats, PostList, PostRow, safeUrl, SentimentBars, GridPattern, Modal, TwoWeight, logoDark, sentimentStats, ConfirmDelete } from './ui'
 import { CollectButton, YourPages } from './Pages2'
 import { PeerBoard } from './PeerBoard'
 import { DayBrief, GrowthActions, PeerSuggestions } from './Pages3'
@@ -20,10 +20,14 @@ import { SOURCES, type Sentiment, type AlertRule, type Lens, type Post, type Sou
 
 const DAY = 86400000
 type Range = 1 | 7 | 30
-const useRange = () => { const [r, setR] = useState<Range>(7); return [r, setR] as const }
+const storedRange = () => { try { return Number(localStorage.getItem('lens-range')) || 30 } catch { return 30 } }
+const keepRange = (r: number) => { try { localStorage.setItem('lens-range', String(r)) } catch { /* private mode */ } }
+const useRange = () => { const [r, setR] = useState<Range>(() => { const v = storedRange(); return v === 1 || v === 7 ? v : 30 }); return [r, (v: Range) => { keepRange(v); setR(v) }] as const }
+/** Unhandled urgent or negative mentions of the past week: the same list the bell and the Alerts page show. */
+export const needsReply = (posts: Post[]) => posts.filter((p) => p.lens === 'name' && !p.handled && (p.urgent || p.sentiment === 'negative') && p.ts >= Date.now() - 7 * DAY).sort((a, b) => b.ts - a.ts)
 export const inRange = (ps: Post[], r: number) => ps.filter((p) => p.ts >= Date.now() - r * DAY)
 const RangePills = ({ r, set }: { r: Range; set: (r: Range) => void }) => { const { t } = useApp(); return <div className="seg boxed" role="group" aria-label={t('Period')}>{([1, 7, 30] as Range[]).map((x) => <button key={x} className={r === x ? 'on' : ''} aria-pressed={r === x} onClick={() => set(x)}>{t(x === 1 ? 'Today' : x === 7 ? '7 days' : '30 days')}</button>)}</div> }
-export const Head = ({ eyebrow, title, children }: { eyebrow: string; title: string; children?: ReactNode }) => <div className="head"><div><div className="eyebrow">{eyebrow}</div><h1><TwoWeight text={title} /></h1></div><div className="row">{children}</div></div>
+export const Head = ({ eyebrow, title, children }: { eyebrow: ReactNode; title: string; children?: ReactNode }) => <div className="head"><div><div className="eyebrow">{eyebrow}</div><h1><TwoWeight text={title} /></h1></div><div className="row">{children}</div></div>
 
 /* ---------- shared: add a post / paste posts ---------- */
 export function AddPost({ onClose, lens = 'name', lock = false }: { onClose: () => void; lens?: Lens; lock?: boolean }) {
@@ -32,7 +36,7 @@ export function AddPost({ onClose, lens = 'name', lock = false }: { onClose: () 
   const save = async () => {
     if (!wsId || !f.text.trim()) return
     const texts = f.bulk ? f.text.split('\n').map((s) => s.trim()).filter(Boolean) : [f.text.trim()]
-    const rows = texts.map((text) => ({ lens: f.lens, author: f.author.trim() || 'Anonymous', source: f.source, text, ...(() => { const c = classify(text); return f.sentiment === 'auto' ? c : { sentiment: f.sentiment, urgent: f.sentiment === 'negative' && c.urgent } })(), reach: Math.round(200 + Math.random() * 5000), reactions: Math.round(Math.random() * 300), ts: Date.now() - Math.round(Math.random() * 3600000), origin: 'manual' as const, kind: 'post' as const, recordedAt: Date.now(), ...(f.lens === 'peer' && f.peerId ? { peerId: f.peerId } : {}) }))
+    const rows = texts.map((text) => ({ lens: f.lens, author: f.author.trim() || 'Anonymous', source: f.source, text, ...(() => { const c = classify(text); return f.sentiment === 'auto' ? c : { sentiment: f.sentiment, urgent: f.sentiment === 'negative' && c.urgent } })(), reach: 0, reactions: 0, ts: Date.now(), origin: 'manual' as const, kind: 'post' as const, recordedAt: Date.now(), ...(f.lens === 'peer' && f.peerId ? { peerId: f.peerId } : {}) }))
     await backend.addMany(wsId, 'posts', rows); toast.success(rows.length === 1 ? 'Post added' : rows.length + ' posts added'); onClose()
   }
   return (
@@ -57,7 +61,8 @@ export function AddPost({ onClose, lens = 'name', lock = false }: { onClose: () 
 /* ---------- Overview ---------- */
 export function Overview() {
   const { t, profile, posts, peers, lang, canWrite } = useApp()
-  const [r, setR] = useState<BoardRange>(30); const [add, setAdd] = useState(false)
+  const [r, setRange] = useState<BoardRange>(() => storedRange() as BoardRange); const [add, setAdd] = useState(false)
+  const setR = (v: BoardRange) => { keepRange(v); setRange(v) }
   const name = useMemo(() => inRange(posts.filter((p) => p.lens === 'name'), r), [posts, r])
   const all = inRange(posts, r)
   const st = sentimentStats(name)
@@ -80,6 +85,11 @@ export function Overview() {
   const dateLabel = new Date().toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { weekday: 'long', month: 'long', day: 'numeric' })
   return (<>
     <Head eyebrow={dateLabel} title={lang === 'ar' ? `${greet} ${profile?.fullName.split(' ')[0] || ''}` : `${greet}, ${profile?.fullName.split(' ')[0] || ''}.`}><CollectButton />{canWrite && <button className="btn" onClick={() => setAdd(true)}>{t('Add a post')}</button>}</Head>
+    {!(posts.some((p) => p.handled)) && <div className="card steps"><h2>{t('First steps')}</h2><ol>
+      <li className={profile?.handles?.length ? 'done' : ''}><span>{t('Add your name or handle')}</span>{!profile?.handles?.length && <Link to="/settings">{t('Open')}</Link>}</li>
+      <li className="done"><span>{t('Collect or add your first mentions')}</span></li>
+      <li><span>{t('Reply to a mention and mark it handled')}</span>{top && <button className="linkbtn" onClick={() => window.dispatchEvent(new CustomEvent('lens-open-post', { detail: top }))}>{t('Open')}</button>}</li>
+    </ol></div>}
     <Board range={r} setRange={setR} engine={<Combined range={r} />} focus={
     <div className="card focus">
       <div className="focus-main">
@@ -94,7 +104,6 @@ export function Overview() {
       <div className="focus-side">
         <div className={urgent.length ? 'hot' : ''} title={t('Mentions flagged as urgent that you have not handled yet')}><b>{urgent.length}</b><span>{t('Urgent')}</span></div>
         <div title={t('Negative or urgent mentions you have not handled yet')}><b>{queue.length}</b><span>{t('Needs a reply')}</span></div>
-        <div><b>{name.length ? Math.round((neg.length / name.length) * 1000) / 10 : 0}%</b><span>{t('Negative')}</span></div>
       </div>
     </div>
     } todo={<>
@@ -124,8 +133,15 @@ export function NameLens() {
   const list = base.filter((p) => (src === 'all' || p.source === src) && (sent === 'all' || p.sentiment === sent) && (intent === 'all' || intentOf(p) === intent) && (tongue === 'all' || langOf(p.text) === tongue) && (!starred || p.starred) && searchMatch(`${p.text} ${p.author}`, q))
   const st = sentimentStats(base)
   const srcShare = SOURCES.map((s) => ({ s, pct: Math.round((base.filter((p) => p.source === s).length / (base.length || 1)) * 100) })).filter((x) => x.pct > 0).sort((a, b) => b.pct - a.pct)
+  const about = <>{lang === 'ar' ? 'ما يُقال عن' : 'What is said about'} <bdi><b>{profile?.orgName}</b></bdi></>
+  if (!posts.some((p) => p.lens === 'name')) return (<>
+    <Head eyebrow={about} title={t('Name Lens')} />
+    <div className="card"><Empty /><div className="emptyacts"><CollectButton />{canWrite && <button className="btn" onClick={() => setAdd(true)}>{t('Add a post')}</button>}</div></div>
+    <YourPages />
+    {add && <AddPost onClose={() => setAdd(false)} lens="name" lock />}
+  </>)
   return (<>
-    <Head eyebrow={`${lang === 'ar' ? 'ما يُقال عن' : 'WHAT IS SAID ABOUT'} ${profile?.orgName}`} title={t('Name Lens')}><RangePills r={r} set={setR} /><button className="btn ghost" onClick={() => exportCsv(list)}>{t('Export')}</button><CollectButton />{canWrite && <button className="btn" onClick={() => setAdd(true)}>{t('Add a post')}</button>}</Head>
+    <Head eyebrow={about} title={t('Name Lens')}><RangePills r={r} set={setR} /><button className="btn ghost" onClick={() => exportCsv(list)}>{t('Export')}</button><CollectButton />{canWrite && <button className="btn" onClick={() => setAdd(true)}>{t('Add a post')}</button>}</Head>
     <div className="strip filters"><div className="row"><button className={'pill' + (src === 'all' ? ' on' : '')} onClick={() => setSrc('all')}>{t('All sources')}</button>{SOURCES.map((s) => <button key={s} className={'pill' + (src === s ? ' on' : '')} onClick={() => setSrc(s)}>{s}</button>)}</div>
       <div className="row">{['positive', 'neutral', 'negative'].map((s) => <button key={s} className={'pill' + (sent === s ? ' on' : '')} onClick={() => setSent(sent === s ? 'all' : s)}>{t(s[0].toUpperCase() + s.slice(1))}</button>)}</div></div>
     <div className="card" style={{ marginBottom: 16 }}>
@@ -165,17 +181,18 @@ export function FieldLens() {
 
   return (<>
     <Head eyebrow={t('What is moving in the field you choose')} title={t('Field Lens')}><RangePills r={r} set={setR} /><CollectButton />{canWrite && <button className="btn" onClick={() => setAdd(true)}>{t('Add a post')}</button>}</Head>
-    <div className="strip filters"><div className="row"><button className={'pill' + (fsrc === 'all' ? ' on' : '')} onClick={() => setFsrc('all')}>{t('All sources')}</button>{SOURCES.map((s) => <button key={s} className={'pill' + (fsrc === s ? ' on' : '')} onClick={() => setFsrc(s)}>{s}</button>)}</div></div>
+    {posts.some((p) => p.lens === 'field') && <div className="strip filters"><div className="row"><button className={'pill' + (fsrc === 'all' ? ' on' : '')} onClick={() => setFsrc('all')}>{t('All sources')}</button>{SOURCES.map((s) => <button key={s} className={'pill' + (fsrc === s ? ' on' : '')} onClick={() => setFsrc(s)}>{s}</button>)}</div></div>}
     {fq && <div className="banner">{lang === 'ar' ? `مفلتر على «${fq}»` : `Filtered by "${fq}"`} <Link to="/field">{t('Clear')}</Link></div>}
     {limit && <div className="banner">{t('Your plan is at its topic limit.')} <Link to="/plans">{t('See plans')}</Link></div>}
-    <Stats items={[{ label: 'Mentions', icon: 'mentions', value: fp.length }, { label: 'Reach', icon: 'reach', value: fmt(sentimentStats(fp).reach) }, { label: 'Topics you follow', icon: 'topics', value: topics.length }, { label: 'Negative', icon: 'negative', value: sentimentStats(fp).neg + '%' }]} />
+    {posts.some((p) => p.lens === 'field') && <Stats items={[{ label: 'Mentions', icon: 'mentions', value: fp.length }, { label: 'Reach', icon: 'reach', value: fmt(sentimentStats(fp).reach) }, { label: 'Topics you follow', icon: 'topics', value: topics.length }, { label: 'Negative', icon: 'negative', value: sentimentStats(fp).neg + '%' }]} />}
     <div className="grid g2"><div className="card"><h2 style={{ marginBottom: 12 }}>{t('Topics you follow')}</h2>
-      <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}><input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addTopic()} placeholder="#hashtag or keyword, or: growth -hacking" /><select style={{ width: 'auto' }} aria-label={t('Source')} value={draftSrc} onChange={(e) => setDraftSrc(e.target.value as Source | '')}><option value="">{t('All sources')}</option>{SOURCES.map((s) => <option key={s} value={s}>{s}</option>)}</select><button className="btn" onClick={addTopic}>{t('Add')}</button></div>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 14 }}><input aria-label={t('Topics you follow')} value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addTopic()} placeholder="#hashtag or keyword, or: growth -hacking" /><select style={{ width: 'auto' }} aria-label={t('Source')} value={draftSrc} onChange={(e) => setDraftSrc(e.target.value as Source | '')}><option value="">{t('All sources')}</option>{SOURCES.map((s) => <option key={s} value={s}>{s}</option>)}</select><button className="btn" onClick={addTopic}>{t('Add')}</button></div>
       {isAmbiguousTerm(draft) && <p className="muted" style={{ fontSize: 12, marginTop: -8, marginBottom: 10 }}>{ar ? `«${draft}» ممكن تتلخبط مع كلمات تانية. هنطابقها ككلمة كاملة بس، وتقدر تضيف استبعاد زي: ${draft} -policy` : `"${draft}" can clash with other words. It will match as a whole word only. You can add an exclusion, e.g. ${draft} -policy`}</p>}
       {!rows.length && <div style={{ marginBottom: 12 }}><p className="muted" style={{ marginBottom: 8 }}>{ar ? 'ابدأ بواحد من دول، تقدر تعدّله بعدين. دي اقتراحات مش بيانات.' : 'Start with one of these and change it later. They are suggestions, not data.'}</p>{(ar ? startersFor(profile?.industry).ar : startersFor(profile?.industry).en).map((s) => <button key={s} className="chip" style={{ border: 0, cursor: 'pointer' }} onClick={() => canWrite && saveProfile({ topics: [...topics, s] })}>+ {s}</button>)}</div>}
-      {rows.length ? <table><tbody>{rows.map((x) => <tr key={x.tp}><td><b>{x.tp}</b>{tsrc[x.tp] && <span className="tag" style={{ marginInlineStart: 8 }}>{tsrc[x.tp]}</span>}{isAmbiguousTerm(x.tp) && <div className="muted" style={{ fontSize: 11 }}>{ar ? 'اختصار ملتبس، بيتطابق ككلمة كاملة بس' : 'Ambiguous abbreviation, matched as a whole word only'}</div>}<div className="muted" style={{ fontSize: 11 }}>{topicStatusText(topicStatus(x.tp, posts, r, stale), ar)}</div></td><td>{x.n} {t('Mentions')}</td><td style={{ color: x.d === null ? 'var(--muted)' : x.d >= 0 ? 'var(--ok)' : 'var(--err)' }}>{x.d === null ? (x.n && !x.o ? t('New') : '—') : `${x.d >= 0 ? '+' : ''}${x.d}%`}</td><td><button className="chip" style={{ border: 0 }} onClick={() => saveProfile({ topics: topics.filter((z) => z !== x.tp) })}>×</button></td></tr>)}</tbody></table> : <p className="muted">—</p>}</div>
+      {rows.some((x) => x.n || x.o) ? <table><tbody>{rows.filter((x) => x.n || x.o).map((x) => <tr key={x.tp}><td><b>{x.tp}</b>{tsrc[x.tp] && <span className="tag" style={{ marginInlineStart: 8 }}>{tsrc[x.tp]}</span>}{isAmbiguousTerm(x.tp) && <div className="muted" style={{ fontSize: 12 }}>{ar ? 'اختصار ملتبس، بيتطابق ككلمة كاملة بس' : 'Ambiguous abbreviation, matched as a whole word only'}</div>}<div className="muted" style={{ fontSize: 12 }}>{topicStatusText(topicStatus(x.tp, posts, r, stale), ar)}</div></td><td>{x.n} {t('Mentions')}</td><td style={{ color: x.d === null ? 'var(--muted)' : x.d >= 0 ? 'var(--ok)' : 'var(--err)' }}>{x.d === null ? (x.n && !x.o ? t('New') : '—') : `${x.d >= 0 ? '+' : ''}${x.d}%`}</td><td><button className="chip chipx" aria-label={t('Delete') + ' ' + x.tp} style={{ border: 0 }} onClick={() => saveProfile({ topics: topics.filter((z) => z !== x.tp) })}>×</button></td></tr>)}</tbody></table> : null}
+      {rows.some((x) => !x.n && !x.o) && <div className="quiettopics"><p className="muted">{t('Nothing found yet for:')}</p>{rows.filter((x) => !x.n && !x.o).map((x) => <span className="chip" key={x.tp}><bdi>{x.tp}</bdi><button className="chipx" aria-label={t('Delete') + ' ' + x.tp} onClick={() => saveProfile({ topics: topics.filter((z) => z !== x.tp) })}>×</button></span>)}</div>}</div>
       <div className="card"><h2 style={{ marginBottom: 12 }}>{t('Trending in your field')}</h2>{words.length ? words.map((w) => <div className="row2" key={w.word} style={{ padding: '10px 0', borderBottom: '1px solid var(--line)' }}><span>{w.word}</span><b>{w.count}</b></div>) : <p className="muted">{t('No hashtag is repeated enough yet. Collect more posts or add topics you follow.')}</p>}</div></div>
-    <div style={{ marginTop: 18 }}><GrowthActions /></div>
+    <div style={{ marginTop: 18 }}><GrowthActions days={r} /></div>
     <div className="card" style={{ marginTop: 18 }}><h2>{t('Field Lens')}</h2><PostList posts={fp} limit={8} /></div>
     {add && <AddPost onClose={() => setAdd(false)} lens="field" lock />}
   </>)
@@ -185,23 +202,33 @@ export function FieldLens() {
 export function PeerLens() {
   const { t, wsId, profile, posts, peers, canWrite, lang } = useApp()
   const [sp] = useSearchParams(); const pq = sp.get('q') || ''
-  const [r, setR] = useRange(); const [name, setName] = useState(''); const [links, setLinks] = useState<Partial<Record<Source, string>>>({}); const [add, setAdd] = useState(false); const [limit, setLimit] = useState(false)
+  const [r, setR] = useRange(); const [pick, setPick] = useState(''); const [drop, setDrop] = useState<{ id: string; name: string } | null>(null); const [name, setName] = useState(''); const [links, setLinks] = useState<Partial<Record<Source, string>>>({}); const [add, setAdd] = useState(false); const [limit, setLimit] = useState(false)
   const v = voice(posts, peers, profile?.orgName || t('You'), r)
   const addPeer = async () => { if (!wsId || !name.trim()) return; if (peers.length >= planOf(profile?.plan).peers) { setLimit(true); return }; await backend.add(wsId, 'peers', { name: name.trim(), links }); setName(''); setLinks({}) }
   return (<>
-    <Head eyebrow={t('What competitors publish and how it lands')} title={t('Peer Lens')}><RangePills r={r} set={setR} /><CollectButton />{canWrite && <button className="btn" onClick={() => setAdd(true)} disabled={!peers.length}>{t('Add a post')}</button>}</Head>
+    <Head eyebrow={t('What competitors publish and how it lands')} title={t('Peer Lens')}><RangePills r={r} set={setR} /><CollectButton />{canWrite && (peers.length ? <button className="btn" onClick={() => setAdd(true)}>{t('Add a post')}</button> : <button className="btn" onClick={() => { const el = document.getElementById('peer-name'); el?.scrollIntoView({ block: 'center' }); el?.querySelector('input')?.focus() }}>{t('Add a competitor first')}</button>)}</Head>
     {limit && <div className="banner">{t('Your plan is at its rival limit.')} <Link to="/plans">{t('See plans')}</Link></div>}
     <Stats items={[{ label: 'Peers', icon: 'peers', value: peers.length }, { label: 'Mentions', icon: 'mentions', value: inRange(posts.filter((p) => p.lens === 'peer'), r).length }, { label: 'Share of voice', icon: 'reach', value: peers.length ? (v.find((x) => x.name === (profile?.orgName || t('You')))?.pct || 0) + '%' : '—' }]} />
     <div className="grid g2"><div className="card"><h2 style={{ marginBottom: 14 }}>{t('Share of voice')}</h2>{!peers.length ? <div className="empty"><img className="empty-art" src="/illustrations/empty-peers.svg" alt="" width="160" height="110" /><span>{t('Add at least one peer to compare your share of voice.')}</span></div> : v.map((x, i) => <Meter key={x.name} label={x.name === (profile?.orgName || '') ? `${t('You')} · ${x.name}` : x.name} value={x.pct} color={['var(--accent)', 'var(--sky)', 'var(--neu)'][i % 3]} />)}</div>
-      <div className="card"><h2 style={{ marginBottom: 12 }}>{t('Add a peer')}</h2><Field label={t('Peer name')}><input value={name} onChange={(e) => setName(e.target.value)} /></Field>
+      <div className="card"><h2 style={{ marginBottom: 12 }}>{t('Add a peer')}</h2><div id="peer-name"><Field label={t('Peer name')}><input value={name} onChange={(e) => setName(e.target.value)} /></Field></div>
         <div className="linkgrid">{SOURCES.filter((s) => s !== 'News').map((s) => <Field key={s} label={s}><input placeholder="https://" value={links[s] || ''} onChange={(e) => setLinks({ ...links, [s]: e.target.value })} /></Field>)}</div><button className="btn coral" onClick={addPeer}>{t('Save peer')}</button></div></div>
+    {pq && <div className="banner" style={{ marginTop: 18 }}>{lang === 'ar' ? `مفلتر على «${pq}»` : `Filtered by "${pq}"`} <Link to="/peer">{t('Clear')}</Link></div>}
+    {peers.length > 0 && (() => {
+      const data = peers.map((p) => { const all = posts.filter((x) => x.peerId === p.id); const ps = inRange(all.filter((x) => !pq || matchesAny(x.text, [pq])), r); return { p, all, ps, st: sentimentStats(ps) } })
+      const sel = data.find((d) => d.p.id === pick) || data[0], p = sel.p
+      return <>
+        <div className="card" style={{ marginTop: 18 }}><h2 style={{ marginBottom: 10 }}>{t('Compare competitors')}</h2>
+          <div className="tablewrap" tabIndex={0} role="region" aria-label={t('Compare competitors')}><table><thead><tr><th>{t('Name')}</th><th>{t('Mentions')}</th><th>{t('Positive')}</th><th>{t('Negative')}</th></tr></thead>
+            <tbody>{data.map((d) => <tr key={d.p.id}><td><b><bdi>{d.p.name}</bdi></b></td><td>{d.ps.length}</td><td>{d.ps.length ? d.st.pos + '%' : '—'}</td><td>{d.ps.length ? d.st.neg + '%' : '—'}</td></tr>)}</tbody></table></div></div>
+        <div className="seg tabs peertabs" role="group" aria-label={t('Peer Lens')}>{data.map((d) => <button key={d.p.id} className={d.p.id === p.id ? 'on' : ''} aria-pressed={d.p.id === p.id} onClick={() => setPick(d.p.id)}>{d.p.name}</button>)}</div>
+        <div className="card" key={p.id}><div className="head" style={{ marginBottom: 6 }}><h2><bdi>{p.name}</bdi></h2>{canWrite && <button className="btn ghost small" onClick={() => setDrop(p)}>{t('Delete')}</button>}</div>
+          <div className="peerlinks">{Object.entries(p.links).filter(([, u]) => safeUrl(u)).map(([k, u]) => <a key={k} href={safeUrl(u)} target="_blank" rel="noreferrer">{k}</a>)}</div>
+          <PostList posts={sel.ps} limit={5} />{!sel.all.length && canWrite && <div className="empty" style={{ marginTop: 8 }}><span>{lang === 'ar' ? 'لسه مفيش منشورات للمنافس ده.' : 'No posts for this peer yet.'}</span><button className="btn ghost small" onClick={() => wsId && backend.addMany(wsId, 'posts', peerSamplePosts(p))}>{lang === 'ar' ? 'أضف بيانات تجريبية' : 'Add sample posts'}</button></div>}</div>
+      </>
+    })()}
+    {drop && <ConfirmDelete name={drop.name} onClose={() => setDrop(null)} onConfirm={() => backend.remove(wsId, 'peers', drop.id)} />}
     <PeerBoard />
     <div style={{ marginTop: 18 }}><PeerSuggestions /></div>
-    {pq && <div className="banner" style={{ marginTop: 18 }}>{lang === 'ar' ? `مفلتر على «${pq}»` : `Filtered by "${pq}"`} <Link to="/peer">{t('Clear')}</Link></div>}
-    {peers.map((p) => { const all = posts.filter((x) => x.peerId === p.id); const ps = inRange(all.filter((x) => !pq || matchesAny(x.text, [pq])), r); const st = sentimentStats(ps); return (
-      <div className="card" key={p.id} style={{ marginTop: 18 }}><div className="head" style={{ marginBottom: 6 }}><h2>{p.name}</h2><div className="row"><span className="tag">{ps.length} {t('Mentions')}</span><span className="tag positive">{st.pos}%</span><span className="tag negative">{st.neg}%</span><button className="btn ghost small" onClick={() => backend.remove(wsId, 'peers', p.id)}>{t('Delete')}</button></div></div>
-        <div className="muted" style={{ fontSize: 12, marginBottom: 6 }}>{Object.entries(p.links).filter(([, u]) => safeUrl(u)).map(([k, u]) => <a key={k} href={safeUrl(u)} target="_blank" rel="noreferrer" style={{ marginInlineEnd: 12 }}>{k}</a>)}</div>
-        {ps.slice(0, 4).map((x) => <PostRow key={x.id} p={x} />)}{!all.length && canWrite && <div className="empty" style={{ marginTop: 8 }}><span>{lang === 'ar' ? 'لسه مفيش منشورات للمنافس ده.' : 'No posts for this peer yet.'}</span><button className="btn ghost small" onClick={() => wsId && backend.addMany(wsId, 'posts', peerSamplePosts(p))}>{lang === 'ar' ? 'أضف بيانات تجريبية' : 'Add sample posts'}</button></div>}</div>) })}
     {add && <AddPost onClose={() => setAdd(false)} lens="peer" lock />}
   </>)
 }
@@ -226,6 +253,7 @@ export function Alerts() {
   const fired = rows.filter((x) => x.a.active && x.fired && visible(x.a))
   const review = rows.filter((x) => x.a.active && x.fired && !visible(x.a))
   const quiet = rows.filter((x) => !(x.a.active && x.fired))
+  const waiting = needsReply(posts)
   const save = async () => { if (!wsId || !f.name.trim()) return; await backend.add(wsId, 'alerts', { ...f, active: true }); toast.success('Alert rule created'); setOpen(false); setF({ name: '', type: 'negative_spike', threshold: 5, keyword: '' }) }
   const reveal = (a: AlertRule) => { if (!wsId) return; backend.update(wsId, 'alerts', a.id, { shown: a.shown === false }); toast(a.shown === false ? (ar ? 'القاعدة رجعت لقائمة التنبيهات' : 'Rule is back on your alerts list') : (ar ? 'القاعدة اتأجلت وبعيدة عن التنبيهات' : 'Rule set aside, it will not show as an alert')) }
   const toggle = (a: AlertRule) => { if (!wsId) return; backend.update(wsId, 'alerts', a.id, { active: !a.active }); toast(a.active ? 'Rule paused' : 'Rule resumed') }
@@ -238,6 +266,7 @@ export function Alerts() {
     <div className="grid g21">
       <div className="stack">
         <h2 className="sectionh">{t('Triggered now')} <span className={'tag ' + (fired.length ? 'negative' : '')}>{fired.length}</span></h2>
+        {waiting.length > 0 && <div className="card alertcard"><h3>{ar ? `${waiting.length} إشارة محتاجة رد` : `${waiting.length} ${waiting.length === 1 ? 'mention needs' : 'mentions need'} a reply`}</h3><p className="alertwhat">{t('Urgent or negative mentions of you from the last 7 days that are not handled yet.')}</p><div className="row"><Link className="btn coral small" to="/name?sent=negative">{t('Name Lens')}</Link></div></div>}
         {fired.length ? fired.map((x) => <div className={'card alertcard' + (x.a.type === 'negative_spike' ? '' : ' soft')} key={x.a.id}>
           <div className="row2" style={{ alignItems: 'center' }}><span className={'tag ' + (x.a.type === 'negative_spike' ? 'negative' : 'warn')}>{x.a.type === 'negative_spike' ? (ar ? 'عاجل' : 'Urgent') : (ar ? 'للعلم' : 'Heads up')}</span><span className="muted">{kindLabel(x.a)}</span></div>
           <h3>{x.a.name}</h3>
@@ -245,7 +274,7 @@ export function Alerts() {
           <dl className="alertdl"><dt>{ar ? 'لماذا يهم' : 'Why it matters'}</dt><dd>{why(x.a)}</dd><dt>{ar ? 'ماذا تفعل' : 'What to do'}</dt><dd>{todo(x.a)}</dd></dl>
           {x.parts && x.parts.length > 0 && <p className="muted" style={{ fontSize: 13, margin: '0 0 10px' }}>{x.parts.map((q) => `${t(LENS_NAME[q.lens])} ${q.n}`).join(' · ')}</p>}
           <div className="row">{x.a.type === 'keyword' && x.parts?.length ? x.parts.map((q, i) => <Link key={q.lens} className={'btn small ' + (i === 0 ? 'coral' : 'ghost')} to={`${LENS_PATH[q.lens]}?q=${encodeURIComponent(x.a.keyword)}`}>{t(LENS_NAME[q.lens])} ({q.n})</Link>) : <Link className="btn coral small" to={x.a.type === 'negative_spike' ? '/name?sent=negative' : '/name'}>{t('Name Lens')}</Link>}</div>
-        </div>) : <div className="empty"><img className="empty-art" src="/illustrations/empty-alerts-clear.svg" alt="" width="160" height="110" /><b>{ar ? 'لا شيء يحتاج انتباهك الآن.' : 'Nothing needs your attention right now.'}</b><span>{ar ? 'سنظهر هنا أي قاعدة تتجاوز حدّها.' : 'Any rule that passes its limit will appear here.'}</span></div>}
+        </div>) : waiting.length ? null : <div className="empty"><img className="empty-art" src="/illustrations/empty-alerts-clear.svg" alt="" width="160" height="110" /><b>{ar ? 'لا شيء يحتاج انتباهك الآن.' : 'Nothing needs your attention right now.'}</b><span>{ar ? 'سنظهر هنا أي قاعدة تتجاوز حدّها.' : 'Any rule that passes its limit will appear here.'}</span></div>}
       {review.length > 0 && <div className="card" style={{ marginTop: 14 }}><h2 style={{ marginBottom: 6 }}>{ar ? 'مؤجّلة' : 'Set aside'} <span className="tag">{review.length}</span></h2><p className="muted" style={{ marginBottom: 8 }}>{ar ? 'اتجمّعت واتقيّمت، بس مش بتظهر في قايمة التنبيهات.' : 'Checked as usual, but not shown in your alerts list.'}</p>{review.map((x) => <div className="row2" key={x.a.id} style={{ padding: '8px 0', borderBottom: '1px solid var(--line)' }}><div><b>{x.a.name}</b><div className="muted" style={{ fontSize: 12 }}>{x.detail}</div></div>{canWrite && <button className="btn ghost small" onClick={() => reveal(x.a)}>{ar ? 'اظهرها للفريق' : 'Show to team'}</button>}</div>)}</div>}
       </div>
       <div className="card"><h2 style={{ marginBottom: 6 }}>{t('Your rules')}</h2>
@@ -305,8 +334,9 @@ export function Reports() {
     try { await downloadPdf(el, `lens-report-${new Date().toISOString().slice(0, 10)}.pdf`) } catch (e) { console.error(e); setErr(t('Could not build the PDF.')) }
     setBusy(false)
   }
+  if (!posts.length) return <><Head eyebrow="" title={t('Reports')} /><div className="card"><Empty /><div className="emptyacts"><CollectButton /></div></div></>
   return (<>
-    <Head eyebrow="" title={t('Reports')}><RangePills r={r} set={setR} /><button className="btn ghost noprint" onClick={() => exportCsv(inRange(posts, r))}>{t('Download CSV')}</button><button className="btn ghost noprint" onClick={() => window.print()}>{t('Print or save as PDF')}</button><button className="btn coral noprint" disabled={busy || !posts.length} onClick={pdf}>{busy ? t('Building the PDF…') : t('Download PDF')}</button></Head>
+    <Head eyebrow="" title={t('Reports')}><RangePills r={r} set={setR} /><button className="btn ghost noprint" onClick={() => exportCsv(inRange(posts, r))}>{t('Download CSV')}</button><button className="btn ghost noprint" onClick={() => window.print()}>{t('Print or save as PDF')}</button><button className="btn coral noprint" disabled={busy} onClick={pdf}>{busy ? t('Building the PDF…') : t('Download PDF')}</button></Head>
     {err && <div className="err">{err}</div>}
     <div id="report" className="card" style={{ background: '#FFFFFF' }}>
       <div className="rsec" style={{ padding: '4px 4px 14px' }}><div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><img src={lang === 'ar' ? logoDark.ar : logoDark.en} alt="LENS" height="40" /><div className="eyebrow" style={{ textAlign: 'end' }}>{profile?.orgName}<br />{period}</div></div>
@@ -316,7 +346,7 @@ export function Reports() {
       <div className="rsec" style={{ padding: '18px 4px' }}><div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 28 }}><div><h2 style={{ marginBottom: 12 }}>{t('Sentiment mix')}</h2><Donut posts={name} /></div><div><h2 style={{ marginBottom: 12 }}>{t('Share of voice')}</h2>{!peers.length ? <p className="muted">{t('Add at least one peer to compare your share of voice.')}</p> : v.map((x, i) => <Meter key={x.name} label={x.name} value={x.pct} color={['var(--accent)', 'var(--sky)', 'var(--neu)'][i % 3]} />)}</div></div></div>
       <div className="rsec" style={{ padding: '18px 4px' }}><h2 style={{ marginBottom: 10 }}>{t('Trending in your field')}</h2>{words.length ? words.map((w) => <span className="chip" key={w.word} style={{ padding: '5px 12px' }}>{w.word} · {w.count}</span>) : <p className="muted">—</p>}</div>
       <div className="rsec" style={{ padding: '18px 4px' }}><h2 style={{ marginBottom: 4 }}>{t('Needs a reply')}</h2>{urgent.length ? urgent.map((p) => <PostRow key={p.id} p={p} />) : <p className="muted">{t('Nothing urgent.')}</p>}</div>
-      <div className="rsec" style={{ padding: '18px 4px' }}><h2 style={{ marginBottom: 4 }}>{t('Top mentions')}</h2>{top.length ? top.map((p) => <PostRow key={p.id} p={p} />) : <p className="muted">—</p>}<div className="muted" style={{ fontSize: 11, marginTop: 14 }}>{t('Generated by LENS')} · {new Date().toLocaleString(lang === 'ar' ? 'ar-EG' : 'en')}</div></div>
+      <div className="rsec" style={{ padding: '18px 4px' }}><h2 style={{ marginBottom: 4 }}>{t('Top mentions')}</h2>{top.length ? top.map((p) => <PostRow key={p.id} p={p} />) : <p className="muted">—</p>}<div className="muted" style={{ fontSize: 12, marginTop: 14 }}>{t('Generated by LENS')} · {new Date().toLocaleString(lang === 'ar' ? 'ar-EG' : 'en')}</div></div>
     </div>
   </>)
 }

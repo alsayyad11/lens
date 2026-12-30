@@ -52,7 +52,7 @@ const LLM7 = 'https://api.llm7.io/v1/chat/completions'
 export type ChatOpts = { model?: string; key?: string }
 
 export async function openChat(history: ChatTurn[], context: string, lang: 'en' | 'ar', opts: ChatOpts = {}): Promise<{ text: string; model: string }> {
-  const system = `You are a friendly, capable assistant inside LENS, a social listening product. You can talk about anything, like a normal chat assistant. Answer in the language the person writes in${lang === 'ar' ? ' (default to Egyptian Arabic)' : ''}. Keep answers short and clear. When the person asks about their LENS data, use only the workspace data below and say so if it is not enough. Never invent posts, numbers or names.\n\nWORKSPACE DATA\n${context}`
+  const system = `You are a friendly, capable assistant inside LENS, a brand listening product. You can talk about anything, like a normal chat assistant. Answer in the language the person writes in${lang === 'ar' ? ' (default to Egyptian Arabic)' : ''}. Keep answers short and clear. When the person asks about their LENS data, use only the workspace data below and say so if it is not enough. Never invent posts, numbers or names.\n\nWORKSPACE DATA\n${context}`
   const messages = [{ role: 'system', content: system }, ...history.slice(-10)]
   const key = (opts.key || '').trim()
   const chosen = opts.model && opts.model !== 'auto' && key ? [{ url: LLM7, model: opts.model, key }] : []

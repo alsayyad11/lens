@@ -39,10 +39,10 @@ export function PeerSuggestions() {
 }
 
 /** What to do next, each with the data behind it. Business plan. */
-export function GrowthActions() {
+export function GrowthActions({ days = 30 }: { days?: number }) {
   const { t, lang, profile, posts, peers } = useApp()
   if (!can.growth(profile?.plan)) return <Locked need="business" title="What to do next" text="Business turns what we hear into next steps, each one with the numbers that justify it." />
-  const acts = growthActions(profile, posts, peers, lang === 'ar')
+  const acts = growthActions(profile, posts, peers, lang === 'ar', days)
   return (
     <div className="card"><h2 style={{ marginBottom: 8 }}>{t('What to do next')}</h2>
       {acts.length ? acts.map((a, i) => <div className="act" key={i}><span className="qn">{i + 1}</span><div><h3>{a.title}</h3><p>{a.why}</p></div></div>)
@@ -66,14 +66,14 @@ export function PlansPage() {
   const cur = profile?.plan || 'basic'
   const company = profile?.accountType === 'company'
   const lim = planOf(cur), used = { peers: peers.length, topics: (profile?.topics || []).length }
-  const row = (label: string, n: number, max: number) => <div key={label}><div className="row2"><span>{t(label)}</span><b>{n} / {max >= 999 ? t('Unlimited') : max}</b></div><div className="meter"><i style={{ width: Math.min(100, max >= 999 ? 8 : (n / max) * 100) + '%' }} /></div></div>
+  const row = (label: string, n: number, max: number) => <div key={label}><div className="row2"><span>{t(label)}</span><b>{n} / {max >= 999 ? t('Unlimited') : max}</b></div>{max < 999 && <div className="meter"><i style={{ width: Math.min(100, (n / max) * 100) + '%' }} /></div>}</div>
   return (<>
     <div className="head"><div><div className="eyebrow">{t(company ? 'For companies watching a market' : 'For creators and public figures')}</div><h1>{t('Plans')}</h1></div></div>
     {PILOT && <div className="banner">{t('Free pilot: every feature is open to everyone and nothing is billed. The plans below show what we plan to offer after the pilot. Prices are not final.')}</div>}
     <div className="plans">
       {PLANS.map((p) => { const isCur = !PILOT && p.id === cur, up = PLAN_ORDER.indexOf(p.id) > PLAN_ORDER.indexOf(cur)
         return <div className={'card plan' + (isCur ? ' current' : '') + (p.id === 'pro' ? ' pop' : '')} key={p.id}>
-          <div className="planhead"><h2>{t(planName[p.id])}</h2>{PILOT ? <span className="tag positive">{t('Open in the pilot')}</span> : isCur ? <span className="tag positive">{t('Your plan')}</span> : p.id === 'pro' ? <span className="tag blue">{t('Most popular')}</span> : p.id === 'business' ? <span className="tag blue">{t('The decision layer')}</span> : null}</div>
+          <div className="planhead"><h2>{t(planName[p.id])}</h2>{PILOT ? <span className="tag positive">{t('Open in the pilot')}</span> : isCur ? <span className="tag positive">{t('Your plan')}</span> : p.id === 'pro' ? <span className="tag blue">{t('Recommended')}</span> : p.id === 'business' ? <span className="tag blue">{t('The decision layer')}</span> : null}</div>
           <p className="muted plantag">{t(TAG[p.id])}</p>
           {PILOT ? <div className="price"><b style={{ fontSize: 18 }}>{t('Free during the pilot')}</b><span>{t('Planned: $')}{PRICE[p.id]} {t('per month')}</span></div> : <div className="price"><b>${PRICE[p.id]}</b><span>{t('per month')}</span></div>}
           <ul className="planlist">{p.features.map((f) => <li key={f}><Check size={16} /> <span>{t(f)}</span></li>)}</ul>

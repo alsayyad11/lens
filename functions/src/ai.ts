@@ -3,7 +3,7 @@ import { llm, type AiCfg } from './llm'
 
 export interface Classified { sentiment: Sentiment; urgent: boolean; topics: string[]; summary: string }
 
-const SYS = `You classify social posts and news items for a social listening product. Posts may be Arabic (Egyptian, Gulf, Levantine, Maghrebi, Franco-Arabic) or English, and may use sarcasm.
+const SYS = `You classify social posts and news items for a brand listening product. Posts may be Arabic (Egyptian, Gulf, Levantine, Maghrebi, Franco-Arabic) or English, and may use sarcasm.
 For each item return the sentiment toward the monitored subject ("positive", "neutral" or "negative"), "urgent" (true only for negative items that need a reply fast: legal threats, fraud claims, safety, viral complaints, unanswered support), up to 3 short "topics", and a one-sentence "summary" in the same language as the item.
 Reply with JSON only: an array of {"i": number, "sentiment": string, "urgent": boolean, "topics": string[], "summary": string}.`
 

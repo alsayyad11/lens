@@ -137,7 +137,7 @@ export function buildCandidates(profile: Profile | null, posts: Post[], peers: P
   const ranked = rankMentions(posts.filter((p) => p.lens === 'name' && !p.handled), now, 6)
   for (const { post, score } of ranked.filter((r) => r.post.sentiment === 'negative' || r.post.urgent)) {
     out.push({ id: `reply-${post.id}`, kind: 'reply', value: score, minutes: 5, cost: 0, title: L(`Reply to ${post.author} on ${post.source}`, `رد على ${post.author} على ${post.source}`),
-      why: L(`Priority ${score}: ${post.urgent ? 'urgent, ' : ''}negative, reach ${Math.round(post.reach / 1000)}K.`, `الأولوية ${score}: ${post.urgent ? 'عاجلة، ' : ''}سلبية، وصول ${Math.round(post.reach / 1000)}K.`) })
+      why: L(`${post.urgent ? 'High priority' : 'Needs a reply'}: ${post.urgent ? 'urgent, ' : ''}negative, reach ${Math.round(post.reach / 1000)}K.`, `${post.urgent ? 'أولوية عالية' : 'محتاج رد'}: ${post.urgent ? 'عاجلة، ' : ''}سلبية، وصول ${Math.round(post.reach / 1000)}K.`) })
   }
   for (const f of forecasts.filter((x) => x.rising).slice(0, 3)) {
     const v = Math.round(30 + 40 * Math.min(1, f.growth - 1) * (0.5 + f.confidence / 2))

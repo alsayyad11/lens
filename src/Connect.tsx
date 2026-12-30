@@ -23,8 +23,9 @@ export default function Connect() {
     await backend.setPrivate(wsId, 'api', { key: k }); setKey(k)
   }
   const input = (k: keyof typeof EMPTY, label: string, secret = false) => <Field label={t(label)}><input dir="ltr" aria-label={t(label)} type={secret ? 'password' : 'text'} autoComplete="off" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value.trim() })} /></Field>
+  // nothing to fill in until something can actually send these
+  if (!serverOn) return <div className="grid g2">{[['Alerts', 'A message when a new urgent or negative mention of you is found.'], ['App Store reviews', 'Reviews of your apps, read by the server collector.'], ['API', 'Read your mentions from other tools. Anyone with the key can read them.']].map(([title, text]) => <div className="card" key={title}><div className="head" style={{ marginBottom: 6 }}><h2>{t(title)}</h2><span className="tag warn">{t('Soon')}</span></div><p className="muted">{t(text)}</p></div>)}</div>
   return (<>
-    {!serverOn && <div className="banner">{t('These work once the server collector is deployed. You can fill them in now.')}</div>}
     <div className="grid g2">
       <div className="card"><h2 style={{ marginBottom: 8 }}>{t('Alerts')}</h2>
         <p className="muted" style={{ marginBottom: 12 }}>{t('A message when a new urgent or negative mention of you is found.')}</p>
