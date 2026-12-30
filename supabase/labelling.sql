@@ -1,17 +1,20 @@
--- T2.7 labelling: four people label the same posts, the project owner sees every answer live.
+-- T2.7 labelling: everyone joins from one shared link and gets a code of their own. They label the same posts,
+-- and the project owner sees every answer live.
 -- Run after schema.sql, in the Supabase SQL editor. Safe to run again.
--- The access codes and the text key are NOT in this file: this repository is public.
+-- The shared link code and the text key are NOT in this file: this repository is public.
 
 create table if not exists public.lens_label_admins (
   uid uuid primary key references auth.users(id) on delete cascade
 );
 create table if not exists public.lens_label_people (
   code text primary key,
-  slot int not null unique check (slot between 1 and 20),
+  slot int not null unique check (slot > 0),
   uid uuid unique references auth.users(id) on delete set null,
   email text,
   joined_at timestamptz
 );
+alter table public.lens_label_people drop constraint if exists lens_label_people_slot_check;
+alter table public.lens_label_people add constraint lens_label_people_slot_check check (slot > 0);
 create table if not exists public.lens_label_config (k text primary key, v text not null);
 create table if not exists public.lens_label_answers (
   uid uuid not null references auth.users(id) on delete cascade,
@@ -33,7 +36,8 @@ language sql stable security definer set search_path = public as $$
   select exists (select 1 from public.lens_label_people p where p.uid = auth.uid())
 $$;
 
--- who am I here: admin or not, my code, my order, and the key that opens the posts (only for people who joined and the admin)
+-- who am I here: admin or not, my code, my order, the key that opens the posts (only for people who joined and the admin),
+-- and the shared link code (admin only)
 create or replace function public.lens_label_me() returns jsonb
 language sql stable security definer set search_path = public as $$
   select jsonb_build_object(
@@ -41,28 +45,31 @@ language sql stable security definer set search_path = public as $$
     'code', (select p.code from public.lens_label_people p where p.uid = auth.uid()),
     'slot', (select p.slot from public.lens_label_people p where p.uid = auth.uid()),
     'key', case when public.lens_label_is_admin() or public.lens_label_joined()
-      then (select c.v from public.lens_label_config c where c.k = 'posts_key') end)
+      then (select c.v from public.lens_label_config c where c.k = 'posts_key') end,
+    'invite', case when public.lens_label_is_admin() then (select c.v from public.lens_label_config c where c.k = 'invite') end)
 $$;
 
--- a code belongs to the first signed-in account that uses it
+-- joining with the shared link: each account gets one new code, however many times it opens the link
 create or replace function public.lens_label_claim(p_code text) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare c text := lower(trim(coalesce(p_code, '')));
+declare mine text;
 begin
   if auth.uid() is null then raise exception 'not_signed_in'; end if;
+  if not exists (select 1 from public.lens_label_config c where c.k = 'invite' and c.v = lower(trim(coalesce(p_code, ''))))
+    and not public.lens_label_joined() then raise exception 'bad_code'; end if;
+  perform pg_advisory_xact_lock(270027);
   if not public.lens_label_joined() then
-    update public.lens_label_people p
-      set uid = auth.uid(), email = (select u.email from auth.users u where u.id = auth.uid()), joined_at = now()
-      where p.code = c and p.uid is null;
-    if not found then
-      if exists (select 1 from public.lens_label_people p where p.code = c) then raise exception 'code_used'; end if;
-      raise exception 'bad_code';
-    end if;
+    loop
+      mine := substr(md5(gen_random_uuid()::text), 1, 6);
+      exit when not exists (select 1 from public.lens_label_people p where p.code = mine);
+    end loop;
+    insert into public.lens_label_people(code, slot, uid, email, joined_at)
+      select mine, coalesce((select max(p.slot) from public.lens_label_people p), 0) + 1, u.id, u.email, now() from auth.users u where u.id = auth.uid();
   end if;
   return public.lens_label_me();
 end $$;
 
--- the admin frees a code: the person and their answers are removed
+-- the admin removes a person and their answers
 create or replace function public.lens_label_release(p_code text) returns void
 language plpgsql security definer set search_path = public as $$
 declare who uuid;
@@ -70,7 +77,7 @@ begin
   if not public.lens_label_is_admin() then raise exception 'not_allowed'; end if;
   select p.uid into who from public.lens_label_people p where p.code = p_code;
   if who is not null then delete from public.lens_label_answers a where a.uid = who; end if;
-  update public.lens_label_people set uid = null, email = null, joined_at = null where code = p_code;
+  delete from public.lens_label_people where code = p_code;
 end $$;
 
 create or replace function public.lens_label_touch() returns trigger language plpgsql as $$
