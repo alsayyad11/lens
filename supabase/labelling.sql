@@ -1,0 +1,103 @@
+-- T2.7 labelling: four people label the same posts, the project owner sees every answer live.
+-- Run after schema.sql, in the Supabase SQL editor. Safe to run again.
+-- The access codes and the text key are NOT in this file: this repository is public.
+
+create table if not exists public.lens_label_admins (
+  uid uuid primary key references auth.users(id) on delete cascade
+);
+create table if not exists public.lens_label_people (
+  code text primary key,
+  slot int not null unique check (slot between 1 and 20),
+  uid uuid unique references auth.users(id) on delete set null,
+  email text,
+  joined_at timestamptz
+);
+create table if not exists public.lens_label_config (k text primary key, v text not null);
+create table if not exists public.lens_label_answers (
+  uid uuid not null references auth.users(id) on delete cascade,
+  post_id text not null check (post_id ~ '^(L[0-9]{4}|N[0-9a-f]{10})$'),
+  mention_type text not null check (mention_type in ('praise','complaint','inquiry','report','neutral')),
+  sentiment text not null check (sentiment in ('positive','neutral','negative')),
+  note text not null default '' check (length(note) <= 500),
+  updated_at timestamptz not null default now(),
+  primary key (uid, post_id)
+);
+create index if not exists lens_label_answers_time on public.lens_label_answers (updated_at);
+
+create or replace function public.lens_label_is_admin() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.lens_label_admins a where a.uid = auth.uid())
+$$;
+create or replace function public.lens_label_joined() returns boolean
+language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.lens_label_people p where p.uid = auth.uid())
+$$;
+
+-- who am I here: admin or not, my code, my order, and the key that opens the posts (only for people who joined and the admin)
+create or replace function public.lens_label_me() returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'admin', public.lens_label_is_admin(),
+    'code', (select p.code from public.lens_label_people p where p.uid = auth.uid()),
+    'slot', (select p.slot from public.lens_label_people p where p.uid = auth.uid()),
+    'key', case when public.lens_label_is_admin() or public.lens_label_joined()
+      then (select c.v from public.lens_label_config c where c.k = 'posts_key') end)
+$$;
+
+-- a code belongs to the first signed-in account that uses it
+create or replace function public.lens_label_claim(p_code text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare c text := lower(trim(coalesce(p_code, '')));
+begin
+  if auth.uid() is null then raise exception 'not_signed_in'; end if;
+  if not public.lens_label_joined() then
+    update public.lens_label_people p
+      set uid = auth.uid(), email = (select u.email from auth.users u where u.id = auth.uid()), joined_at = now()
+      where p.code = c and p.uid is null;
+    if not found then
+      if exists (select 1 from public.lens_label_people p where p.code = c) then raise exception 'code_used'; end if;
+      raise exception 'bad_code';
+    end if;
+  end if;
+  return public.lens_label_me();
+end $$;
+
+-- the admin frees a code: the person and their answers are removed
+create or replace function public.lens_label_release(p_code text) returns void
+language plpgsql security definer set search_path = public as $$
+declare who uuid;
+begin
+  if not public.lens_label_is_admin() then raise exception 'not_allowed'; end if;
+  select p.uid into who from public.lens_label_people p where p.code = p_code;
+  if who is not null then delete from public.lens_label_answers a where a.uid = who; end if;
+  update public.lens_label_people set uid = null, email = null, joined_at = null where code = p_code;
+end $$;
+
+create or replace function public.lens_label_touch() returns trigger language plpgsql as $$
+begin new.updated_at := now(); return new; end $$;
+drop trigger if exists lens_label_touch on public.lens_label_answers;
+create trigger lens_label_touch before insert or update on public.lens_label_answers for each row execute function public.lens_label_touch();
+
+alter table public.lens_label_admins enable row level security;
+alter table public.lens_label_people enable row level security;
+alter table public.lens_label_config enable row level security;
+alter table public.lens_label_answers enable row level security;
+
+drop policy if exists label_people_read on public.lens_label_people;
+create policy label_people_read on public.lens_label_people for select to authenticated using (public.lens_label_is_admin());
+drop policy if exists label_answers_read on public.lens_label_answers;
+create policy label_answers_read on public.lens_label_answers for select to authenticated using (uid = auth.uid() or public.lens_label_is_admin());
+drop policy if exists label_answers_add on public.lens_label_answers;
+create policy label_answers_add on public.lens_label_answers for insert to authenticated with check (uid = auth.uid() and public.lens_label_joined());
+drop policy if exists label_answers_edit on public.lens_label_answers;
+create policy label_answers_edit on public.lens_label_answers for update to authenticated
+  using (uid = auth.uid() and public.lens_label_joined()) with check (uid = auth.uid() and public.lens_label_joined());
+
+revoke all on public.lens_label_admins, public.lens_label_people, public.lens_label_config, public.lens_label_answers from anon, authenticated;
+grant select on public.lens_label_people to authenticated;
+grant select, insert, update on public.lens_label_answers to authenticated;
+revoke execute on function public.lens_label_is_admin(), public.lens_label_joined(), public.lens_label_me(), public.lens_label_claim(text), public.lens_label_release(text) from public, anon;
+grant execute on function public.lens_label_is_admin(), public.lens_label_joined(), public.lens_label_me(), public.lens_label_claim(text), public.lens_label_release(text) to authenticated;
+
+do $$ begin alter publication supabase_realtime add table public.lens_label_answers; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.lens_label_people; exception when duplicate_object then null; end $$;
