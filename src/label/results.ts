@@ -4,7 +4,7 @@ import { sb } from '../supabase'
 import { $, MT, SE, el, errText, isArabic, loadAnswers, loadPosts, me, nameOf, postNodes, say, signedIn, type Answer } from './shared'
 
 interface Person { code: string; slot: number; uid: string | null; email: string | null; joined_at: string | null }
-let people: Person[] = [], text = new Map<string, string>(), order: string[] = [], view = 1, shown = 50, fresh = ''
+let people: Person[] = [], text = new Map<string, string>(), order: string[] = [], view = 1, shown = 50, fresh = '', invite = ''
 const answers = new Map<string, Answer>(), id = (a: Answer) => a.uid + a.post_id
 const who = (uid: string) => people.find((p) => p.uid === uid)
 const ago = (t: string) => { const m = Math.floor((Date.now() - +new Date(t)) / 60000); return m < 1 ? 'دلوقتي' : m < 60 ? `من ${m} دقيقة` : m < 1440 ? `من ${Math.floor(m / 60)} ساعة` : new Date(t).toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' }) }
@@ -18,13 +18,14 @@ function drawPeople() {
   $('sum').textContent = !joined.length ? 'لسه محدش دخل' : `${n.toLocaleString('en')} إجابة من ${joined.length === 1 ? 'شخص واحد' : joined.length === 2 ? 'شخصين' : joined.length + ' أشخاص'}`
   let pairs = 0, mt = 0, se = 0, both = 0
   for (const l of byPost().values()) { if (l.length > 1) both++; for (let a = 0; a < l.length; a++) for (let b = a + 1; b < l.length; b++) { pairs++; mt += +(l[a].mention_type === l[b].mention_type); se += +(l[a].sentiment === l[b].sentiment) } }
-  $('agree').textContent = !joined.length ? 'ابعت لكل شخص اللينك بتاعه، وأول ما يختار هتلاقي إجابته هنا.' : pairs ? `في ${both} بوست صنّفهم أكتر من واحد: متفقين على «كاتبه ليه» ${Math.round(100 * mt / pairs)}%، وعلى «رأيه إيه» ${Math.round(100 * se / pairs)}%.` : 'نسبة الاتفاق هتظهر لما اتنين يصنّفوا نفس البوست.'
+  $('agree').textContent = !joined.length ? 'ابعت لينك التجربة لأي عدد. كل واحد يدخل بحسابه بياخد كود لوحده، وإجاباته بتظهر هنا.' : pairs ? `في ${both} بوست صنّفهم أكتر من واحد: متفقين على «كاتبه ليه» ${Math.round(100 * mt / pairs)}%، وعلى «رأيه إيه» ${Math.round(100 * se / pairs)}%.` : 'نسبة الاتفاق هتظهر لما اتنين يصنّفوا نفس البوست.'
   $('people').querySelector('tbody')!.replaceChildren(...people.map((p) => {
     const mine = all.filter((a) => a.uid === p.uid), last = mine.reduce((m, a) => (a.updated_at > m ? a.updated_at : m), '')
     const prog = el('div', { className: 'prog' }, el('b', {}, String(mine.length)), el('i')); (prog.lastChild as HTMLElement).style.setProperty('--w', (100 * mine.length) / order.length + '%')
-    const act = p.uid ? el('button', { type: 'button', className: 'rmv', onclick: () => askRemove(p, mine.length) }, 'شيله') : el('button', { type: 'button', onclick: () => copy(p) }, 'انسخ اللينك بتاعه')
+    const act = el('button', { type: 'button', className: 'rmv', onclick: () => askRemove(p, mine.length) }, 'شيله')
     return el('tr', {}, el('td', {}, el('span', { className: 'code', dir: 'ltr' }, p.code)), el('td', { className: p.email ? 'mail' : 'muted' }, p.email || 'لسه ما دخلش'), el('td', {}, prog), el('td', { className: 'muted' }, last ? ago(last) : p.uid ? 'لسه ما بدأش' : ''), el('td', {}, act))
   }))
+  $('people').hidden = !people.length
   const f = $<HTMLSelectElement>('fp'), v = f.value
   f.replaceChildren(el('option', { value: '' }, 'الكل'), ...joined.map((p) => el('option', { value: p.uid! }, `${p.email} (${p.code})`))); f.value = v; if (f.selectedIndex < 0) f.value = ''
 }
@@ -41,9 +42,9 @@ function drawRows() {
 }
 let raf = 0; const draw = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(() => { drawPeople(); drawRows(); fresh = '' }) }
 
-async function copy(p: Person) { const l = `${location.origin}/label/#${p.code}`; try { await navigator.clipboard.writeText(l); say('اللينك اتنسخ، ابعته لشخص واحد بس.') } catch { say(l) } }
+async function copy() { const l = `${location.origin}/label/#${invite}`; try { await navigator.clipboard.writeText(l); say('لينك التجربة اتنسخ، ابعته لأي حد.') } catch { say(l) } }
 function askRemove(p: Person, n: number) {
-  const d = $<HTMLDialogElement>('rm'); $('rp').textContent = `${p.email} هيتشال، وإجاباته (${n}) هتتمسح ومش هترجع. الكود ${p.code} هيفضى لشخص تاني.`
+  const d = $<HTMLDialogElement>('rm'); $('rp').textContent = `${p.email} هيتشال، وإجاباته (${n}) هتتمسح ومش هترجع. لو فتح لينك التجربة تاني هيدخل بكود جديد.`
   $('rn').onclick = () => d.close()
   $('ry').onclick = async () => { d.close(); const { error } = await sb!.rpc('lens_label_release', { p_code: p.code }); if (error) { say(errText(error), true); return } for (const [k, a] of answers) if (a.uid === p.uid) answers.delete(k); await loadPeople(); draw(); say('اتشال.') }
   d.showModal()
@@ -71,7 +72,7 @@ async function boot() {
   await signedIn('ادخل بحسابك', 'النتايج بتظهر لصاحب المشروع بس.')
   const m = await me()
   if (!m.admin) { $('card').replaceWith(el('div', { className: 'card', id: 'card' }, el('h2', {}, 'الصفحة دي مش ليك'), el('p', {}, 'النتايج بتظهر لصاحب المشروع بس. لو إنت هو، اعمل خروج وادخل بحسابك.'), el('a', { href: '/label/' }, 'روح لصفحة التصنيف'))); return }
-  const [posts] = await Promise.all([loadPosts(m.key!), loadPeople()]); order = posts.map((p) => p[0]); text = new Map(posts)
+  const [posts] = await Promise.all([loadPosts(m.key!), loadPeople()]); invite = m.invite || ''; $('copy').onclick = copy; order = posts.map((p) => p[0]); text = new Map(posts)
   await check(); $('gate').hidden = true; $('res').hidden = false; $('csv').hidden = false; draw()
   sb!.channel('label-results').on('postgres_changes', { event: '*', schema: 'public', table: 'lens_label_answers' }, (e) => { if (e.eventType !== 'DELETE') add([e.new as Answer]) }).on('postgres_changes', { event: '*', schema: 'public', table: 'lens_label_people' }, () => check()).subscribe()
   setInterval(check, 5000); document.addEventListener('visibilitychange', check)

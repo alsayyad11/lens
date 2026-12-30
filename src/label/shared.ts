@@ -5,7 +5,7 @@ export const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.g
 export const MT: [string, string][] = [['praise', 'مدح'], ['complaint', 'شكوى'], ['inquiry', 'سؤال'], ['report', 'خبر'], ['neutral', 'كلام عام']]
 export const SE: [string, string][] = [['positive', 'إيجابي'], ['neutral', 'محايد'], ['negative', 'سلبي']]
 export const nameOf = (list: [string, string][], v: string) => list.find((x) => x[0] === v)?.[1] ?? v
-export interface Me { admin: boolean; code: string | null; slot: number | null; key: string | null }
+export interface Me { admin: boolean; code: string | null; slot: number | null; key: string | null; invite: string | null }
 export interface Answer { uid: string; post_id: string; mention_type: string; sentiment: string; note: string; updated_at: string }
 export type Post = [id: string, text: string]
 
@@ -48,7 +48,7 @@ export async function loadAnswers(opts: { uid?: string; since?: string } = {}): 
 const MSG: [RegExp, string][] = [
   [/already.*(registered|exists)|user_already_exists/i, 'الإيميل ده ليه حساب، ادخل بيه.'], [/weak|at least|password should/i, 'الباسورد لازم يكون 6 حروف أو أكتر.'],
   [/invalid.*email|email.*invalid/i, 'الإيميل مكتوب غلط.'], [/invalid.*(credentials|login)/i, 'الإيميل أو الباسورد غلط.'], [/rate|too many/i, 'محاولات كتير، استنى دقيقة وجرّب تاني.'],
-  [/bad_code/, 'الكود ده مش صح.'], [/code_used/, 'الكود ده حد تاني استخدمه. اطلب كود غيره.'], [/fetch|network/i, 'مفيش نت، جرّب تاني.'],
+  [/bad_code/, 'لينك التجربة مش كامل. افتحه تاني زي ما اتبعتلك.'], [/fetch|network/i, 'مفيش نت، جرّب تاني.'],
   [/lens_label|schema cache|PGRST202/i, 'قاعدة البيانات لسه ما اتجهزتش للصفحة دي.'],
 ]
 export const errText = (e: any) => { const t = `${e?.code || ''} ${e?.message || e}`; return MSG.find(([r]) => r.test(t))?.[1] ?? 'حصلت مشكلة، جرّب تاني.' }

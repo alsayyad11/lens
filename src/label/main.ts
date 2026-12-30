@@ -98,19 +98,20 @@ async function open(m: Me) {
   if (first < 0) finish()
   if (!have.size) $<HTMLDialogElement>('guide').showModal()
 }
-function askCode(m: Me, code: string) {
+// One shared link: whoever opens it signs in, joins, and gets a code of their own.
+function join(m: Me, invite: string) {
   return new Promise<Me>((ok) => {
-    const inp = el('input', { id: 'code', dir: 'ltr', autocomplete: 'off', autocapitalize: 'off', spellcheck: false, required: true, value: code }) as HTMLInputElement
-    const err = el('p', { className: 'err', role: 'alert', hidden: true }), b = el('button', { className: 'go', type: 'submit' }, 'ابدأ') as HTMLButtonElement
-    const form = el('form', { className: 'card', id: 'card' }, el('h2', {}, m.admin ? 'إنت صاحب النتايج' : 'اكتب الكود بتاعك'),
-      ...(m.admin ? [el('a', { href: '/label/results/' }, 'افتح صفحة النتايج'), el('p', {}, 'ولو هتصنّف بنفسك كمان، اكتب كود.')] : []),
-      el('label', {}, 'الكود', inp), el('p', {}, 'الكود بيتربط بحسابك إنت بس. إيميلك واختياراتك بتظهر لأحمد السيد، صاحب المشروع.'), err, b) as HTMLFormElement
-    form.onsubmit = async (e) => {
-      e.preventDefault(); b.disabled = true; const { data, error } = await sb!.rpc('lens_label_claim', { p_code: inp.value }); b.disabled = false
+    const err = el('p', { className: 'err', role: 'alert', hidden: true }), b = el('button', { className: 'go', type: 'button' }, 'ابدأ') as HTMLButtonElement
+    const code = invite || m.invite || ''
+    b.hidden = !code
+    b.onclick = async () => {
+      b.disabled = true; const { data, error } = await sb!.rpc('lens_label_claim', { p_code: code }); b.disabled = false
       if (error) { err.textContent = errText(error); err.hidden = false; return }
-      ok(data as Me)
+      say(`الكود بتاعك: ${(data as Me).code}`); ok(data as Me)
     }
-    $('card').replaceWith(form); if (!code) inp.focus()
+    $('card').replaceWith(el('div', { className: 'card', id: 'card' }, el('h2', {}, m.admin ? 'إنت صاحب النتايج' : code ? 'جاهز تبدأ؟' : 'محتاج لينك التجربة'),
+      ...(m.admin ? [el('a', { href: '/label/results/' }, 'افتح صفحة النتايج'), el('p', {}, 'ولو هتصنّف بنفسك كمان، دوس ابدأ.')] : []),
+      el('p', {}, code ? 'هتاخد كود خاص بيك لوحدك. إيميلك واختياراتك بتظهر لأحمد السيد، صاحب المشروع.' : 'افتح اللينك كامل زي ما اتبعتلك.'), err, b))
   })
 }
 function wire() {
@@ -136,10 +137,10 @@ function wire() {
 }
 async function boot() {
   let code = decodeURIComponent(location.hash.slice(1)); if (code) history.replaceState(null, '', location.pathname)
-  try { if (code) sessionStorage.setItem('lens-label-code', code); else code = sessionStorage.getItem('lens-label-code') || '' } catch { /* the code can be typed */ }
+  try { if (code) sessionStorage.setItem('lens-label-code', code); else code = sessionStorage.getItem('lens-label-code') || '' } catch { /* the link can be opened again */ }
   wire()
   const u = await signedIn('ادخل بحسابك', 'لازم تكون داخل بحساب عشان اختياراتك تتحفظ باسمك.'); uid = u.id
-  let m = await me(); if (!m.code) m = await askCode(m, code)
+  let m = await me(); if (!m.code) m = await join(m, code)
   $('who').textContent = `${u.email} · ${m.code}`
   await open(m)
 }
