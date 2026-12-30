@@ -1,7 +1,7 @@
 # LENS: Design brief (self-contained)
 
 ## Product and problem
-LENS is an Arabic-first AI social listening product for individuals. It follows what is said about a person's name, their field and their peers, and turns it into one ranked plan that fits the time and budget they have today. Problem: a creator or executive needs to know what is said and what to do first, because dashboards say what happened but not what to do, and time is limited. Stage: prototype to MVP; free pilot.
+LENS is an AI brand listening product for individuals. It follows what is said about a person's name, their field and their peers, and turns it into one ranked plan that fits the time and budget they have today. Problem: a creator or executive needs to know what is said and what to do first, because dashboards say what happened but not what to do, and time is limited. Stage: prototype to MVP; free pilot.
 
 ## Primary user and context
 Individual creator or executive (B2C). Short daily sessions, mornings, desktop and phone, Arabic and English (right to left and left to right).

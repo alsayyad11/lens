@@ -8,6 +8,7 @@ import { Link } from 'react-router-dom'
 import { LogOut } from 'lucide-react'
 import { backend } from './backend'
 import { ARABIC_UI, DARK_MODE } from './flags'
+import { ContactLink } from './Legal'
 import { draftLocalAI } from './ai'
 import Connect from './Connect'
 import { useApp } from './store'
@@ -224,7 +225,7 @@ function DangerZone() {
     setBusy(false); setOk(true)
   }
   return <div className="card"><h2 style={{ marginBottom: 6 }}>{t('Your data')}</h2>
-    <p className="muted" style={{ marginBottom: 12 }}>{t('LENS keeps only public mentions, for 90 days. You can delete everything here at any time. To delete the account itself, write to the address on the Privacy page.')}</p>
+    <p className="muted" style={{ marginBottom: 12 }}>{t('LENS keeps only public mentions, for 90 days. You can delete everything here at any time. To delete the account itself, write to')} <ContactLink />.</p>
     <div className="row"><button className="btn ghost" disabled={busy} onClick={wipe}>{busy ? '…' : t('Delete all my data')}</button><Link to="/privacy" className="muted">{t('Privacy')}</Link><Link to="/terms" className="muted">{t('Terms')}</Link>{ok && <span className="ok" style={{ margin: 0 }}>✓</span>}</div></div>
 }
 

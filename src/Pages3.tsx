@@ -73,7 +73,7 @@ export function PlansPage() {
     <div className="plans">
       {PLANS.map((p) => { const isCur = !PILOT && p.id === cur, up = PLAN_ORDER.indexOf(p.id) > PLAN_ORDER.indexOf(cur)
         return <div className={'card plan' + (isCur ? ' current' : '') + (p.id === 'pro' ? ' pop' : '')} key={p.id}>
-          <div className="planhead"><h2>{t(planName[p.id])}</h2>{PILOT ? <span className="tag positive">{t('Open in the pilot')}</span> : isCur ? <span className="tag positive">{t('Your plan')}</span> : p.id === 'pro' ? <span className="tag blue">{t('Most popular')}</span> : p.id === 'business' ? <span className="tag blue">{t('The decision layer')}</span> : null}</div>
+          <div className="planhead"><h2>{t(planName[p.id])}</h2>{PILOT ? <span className="tag positive">{t('Open in the pilot')}</span> : isCur ? <span className="tag positive">{t('Your plan')}</span> : p.id === 'pro' ? <span className="tag blue">{t('Recommended')}</span> : p.id === 'business' ? <span className="tag blue">{t('The decision layer')}</span> : null}</div>
           <p className="muted plantag">{t(TAG[p.id])}</p>
           {PILOT ? <div className="price"><b style={{ fontSize: 18 }}>{t('Free during the pilot')}</b><span>{t('Planned: $')}{PRICE[p.id]} {t('per month')}</span></div> : <div className="price"><b>${PRICE[p.id]}</b><span>{t('per month')}</span></div>}
           <ul className="planlist">{p.features.map((f) => <li key={f}><Check size={16} /> <span>{t(f)}</span></li>)}</ul>

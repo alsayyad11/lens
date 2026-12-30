@@ -42,7 +42,7 @@ const NAME: Row[] = [
   [0.6, 'LinkedIn', 'Omar Fathy', 'Ahmed El Sayyad is speaking at the product meetup next month. Worth the trip to Mansoura.', 'neutral', 7600, 190],
   [0.8, 'Facebook', 'Sara Nabil', 'بعتّ لأحمد الصياد رسالة عن قالب خارطة الطريق ومحدش رد عليا من يومين، وعايزة أعرف هيرد امتى', 'negative', 2400, 31, 'u'],
   [1.1, 'LinkedIn', 'Karim Adel', 'Great breakdown by Ahmed El Sayyad of how to prioritize with limited time. Practical and short.', 'positive', 12100, 455],
-  [1.4, 'News', 'Mansoura Tech Weekly', 'Mansoura University graduates build an AI social listening project with a decision layer for small teams.', 'neutral', 26000, 140],
+  [1.4, 'News', 'Mansoura Tech Weekly', 'Mansoura University graduates build an AI brand listening project with a decision layer for small teams.', 'neutral', 26000, 140],
   [1.7, 'X', 'Hana Samir', 'Ahmed’s case study template helped me prepare for my interviews. Recommend it.', 'positive', 5400, 210],
   [2.0, 'LinkedIn', 'Tarek Mounir', 'Not sure the metrics example in Ahmed’s guide fits B2B tools. Can he clarify?', 'negative', 1900, 27, 'u'],
   [2.3, 'Blogs', 'Product Notes Egypt', 'Roundup: five Arabic voices on product management worth following, including Ahmed El Sayyad.', 'positive', 14300, 96],

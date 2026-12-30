@@ -41,7 +41,7 @@
     "vite": "^5.4.0",
     "vite-plugin-singlefile": "^2.3.4"
   },
-  "description": "LENS: Arabic-first social listening with an operations research decision layer",
+  "description": "LENS: brand listening with an operations research decision layer",
   "engines": {
     "node": ">=20"
   },

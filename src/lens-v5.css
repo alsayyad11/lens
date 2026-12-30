@@ -102,3 +102,4 @@ html:not([data-theme=dark]) .side .burger i{background:#fff}
 html[data-theme=dark] #report :is(.muted,small){color:#56607C}
 [data-sonner-toaster][data-y-position=bottom]{bottom:96px!important}
 .authtop:not(:has(button)){justify-content:center}
+.askpanel header small{color:#EAF1FF!important}

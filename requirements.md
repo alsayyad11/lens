@@ -1,7 +1,7 @@
 # LENS: Requirements (MVP)
 
 ## Summary
-LENS is an Arabic-first AI social listening product. It follows what is said about a person's name, their field and their peers, then turns it into one plan of actions that fits the time and budget they have today. This document defines the move from prototype to MVP, for individual creators and executives.
+LENS is an AI brand listening product. It follows what is said about a person's name, their field and their peers, then turns it into one plan of actions that fits the time and budget they have today. This document defines the move from prototype to MVP, for individual creators and executives.
 
 ## Problem framing
 ### Problem statement
