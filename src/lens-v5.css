@@ -170,3 +170,15 @@ html[data-theme=dark] #report :is(.muted,small){color:#56607C}
 .reading{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin-bottom:12px}
 .reading small{flex:1 1 200px}
 @media (max-width:700px){.plannotes li{flex-direction:column;align-items:flex-start}}
+
+/* the plan a person started, and the question about it the next day */
+.followup{margin-bottom:20px}
+.followup h2{font-size:17px}
+.followup ul,.started ul{list-style:none;margin:0;padding:0}
+.followup li,.started li{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px 16px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.followup .row{flex-wrap:wrap;gap:6px}
+.notime{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:6px 0 10px;font-size:14px}
+.started{width:100%;margin-top:6px}
+.started summary{cursor:pointer;font-weight:600;font-size:14px;margin-bottom:6px}
+.started li.ok span{color:var(--muted)}
+.lessof{font-size:13px;color:var(--muted);margin:0}

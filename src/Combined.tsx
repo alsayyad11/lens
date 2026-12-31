@@ -9,6 +9,7 @@ import { can } from './plans'
 import { emotionOf, healthScore, heatmap, intentOf, themes, EMOTIONS, EMOTION_LABEL } from './analyze'
 import { topTags } from './nlp'
 import { trackedNames } from './sample'
+import { FollowUp } from './FollowUp'
 import { NoFit } from './ui'
 import { inRange, voice } from './Pages'
 
@@ -69,6 +70,8 @@ export default function Combined({ range }: { range: number }) {
       <div className="lenstop"><i>{l.icon}</i><div><b>{t(l.title)}</b><small>{t(l.ask)}</small></div></div>
       <div className="lensval"><strong dir="auto">{l.value}</strong>{l.unit && <span>{l.unit}</span>}</div>
       <p dir="auto">{l.note}</p></Link>)}</div>
+
+    {can.decision(profile?.plan) && <FollowUp minutes={minutes} setMinutes={(m) => setToday({ minutes: m })} />}
 
     <section className="card plancard">
       <header><div><h2>{t('Best plan for your limits')}</h2><p>{t('Operations research combines the three lenses and picks the actions worth the most inside your time and budget.')}</p></div>

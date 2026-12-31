@@ -4,6 +4,7 @@ import { useApp } from './store'
 import { nothingFits, planDecision, type ActionKind, type TopicForecast } from './decision'
 import { useToday } from './limits'
 import { GoalPick, PlanNotes } from './PlanNotes'
+import { FollowUp, TodayPlan } from './FollowUp'
 import { Locked } from './Pages3'
 import { can } from './plans'
 import { fmt } from './nlp'
@@ -38,6 +39,7 @@ export default function Decision() {
   return (<>
     {head}
     <p className="muted" style={{ maxWidth: 720, marginBottom: 20 }}>{ar ? 'أخبرنا كم وقتًا وميزانية لديك اليوم، وسنختار الإجراءات الأعلى قيمة التي تناسب حدودك.' : 'Tell LENS how much time and budget you have today. It picks the actions with the highest value that fit inside those limits.'}</p>
+    <FollowUp minutes={minutes} setMinutes={(m) => setToday({ minutes: m })} />
     <div className="grid" style={{ gridTemplateColumns: '300px 1fr', marginBottom: 20 }}>
       <div className="card limits"><h2 style={{ marginBottom: 14 }}>{ar ? 'حدودك اليوم' : 'Your limits today'}</h2>
         <div className="stack" style={{ gap: 18 }}>
@@ -50,7 +52,7 @@ export default function Decision() {
           <div className="row2"><span>{t('Time used')}</span><b dir="ltr">{s.minutes} / {minutes} {t('min')}</b></div><div className="meter"><i style={{ width: `${pct(s.minutes, minutes)}%` }} /></div>
           <div className="row2"><span>{t('Budget used')}</span><b dir="ltr">${s.cost} / ${budget}</b></div><div className="meter"><i style={{ width: `${pct(s.cost, budget)}%` }} /></div></div>}
       </div>
-      <div className="card"><div className="head" style={{ marginBottom: 4 }}><h2>{t('Best plan for your limits')}</h2></div>
+      <div className="card"><div className="head" style={{ marginBottom: 4 }}><h2>{t('Best plan for your limits')}</h2><TodayPlan chosen={s.chosen} /></div>
         {s.chosen.length > 0 && <div className="plan-sum"><div><b><Num value={s.chosen.length} /></b> <span>{ar ? 'إجراءات' : 'actions'}</span></div><div><b dir="ltr"><Num value={s.minutes} /></b> <span>{t('min')}</span></div><div><b dir="ltr"><Num value={s.cost} prefix="$" /></b> <span>{ar ? 'تكلفة' : 'cost'}</span></div></div>}
         {s.chosen.length > 0 && lift > 0 && <p className="muted" style={{ marginBottom: 6 }}>{ar ? `الخطة دي قيمتها أعلى ${lift}% من إنك تبدأ بأكبر حاجة وخلاص.` : `Worth ${lift}% more than simply starting with the biggest actions.`}</p>}
         {s.chosen.length ? s.chosen.map((c, i) => <div className="act" key={c.id}>

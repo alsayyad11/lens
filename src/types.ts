@@ -10,6 +10,8 @@ export type Goal = 'balanced' | 'reputation' | 'growth' | 'rivals'
 export interface Profile {
   plan?: Plan
   goal?: Goal
+  /** Kinds of action someone answered "not relevant" to. The plan values them less. */
+  lessOf?: ('reply' | 'content' | 'amplify' | 'boost' | 'watch')[]
   industry?: string // B2B: the market the company is in. B2C: the creator's niche
   accountType: AccountType
   fullName: string
