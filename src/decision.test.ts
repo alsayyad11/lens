@@ -172,9 +172,18 @@ describe('the plan of a workspace', () => {
   const me: Profile = { accountType: 'company', fullName: 'a', orgName: 'Nile Roast', role: '', handles: ['Nile Roast'], topics: [], setupDone: true, lang: 'en' }
   const bad = (o: Partial<Post> = {}) => post({ sentiment: 'negative', ...o })
   const posts = [...Array.from({ length: 12 }, (_, i) => bad({ reach: 1000 * i, ts: NOW - i * 36e5 })), bad({ urgent: true, reach: 5000, ts: NOW - 30 * 36e5 }), bad({ handled: true }), post({ sentiment: 'positive', reach: 9e4 }), bad({ lens: 'field' })]
-  it('offers nine replies, the urgent one among them, and counts what waits', () => {
+  it('uses the extra time for the calmer complaints when many are urgent', () => {
+    const many = [...Array.from({ length: 10 }, () => bad({ urgent: true, reach: 5000 })), ...Array.from({ length: 5 }, () => bad({ reach: 100 }))]
+    const at = (minutes: number) => planDecision(me, many, [], { minutes, budget: 0 }, 40, NOW).waiting
+    expect(at(60)).toEqual({ all: 15, planned: 12, offered: 15, urgent: 10, urgentPlanned: 10 }); expect(at(75).planned).toBe(15)
+  })
+  it('looks at twenty replies at most, the urgent one among them, and counts what waits', () => {
+    const p = planDecision(me, [...posts, ...Array.from({ length: 12 }, () => bad())], [], { minutes: 25, budget: 100 }, 40, NOW)
+    expect(p.waiting).toEqual({ all: 25, planned: 5, offered: 20, urgent: 1, urgentPlanned: 1 })
+  })
+  it('keeps the urgent rules when few complaints wait', () => {
     const p = planDecision(me, posts, [], { minutes: 25, budget: 100 }, 40, NOW)
-    expect(p.waiting).toEqual({ all: 13, planned: 5, offered: 9, urgent: 1, urgentPlanned: 1 })
+    expect(p.waiting).toEqual({ all: 13, planned: 5, offered: 13, urgent: 1, urgentPlanned: 1 })
     expect(p.candidates.filter((c) => c.must).length).toBe(1); expect(p.selection.boostHeld).toBe(true)
   })
   it('says when the time does not cover every urgent mention', () => {

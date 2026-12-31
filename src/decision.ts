@@ -105,7 +105,7 @@ export interface Limits { minutes: number; budget: number }
 export interface Selection { chosen: Candidate[]; value: number; minutes: number; cost: number; greedyValue: number; considered: number; /** a paid boost was left out because something urgent is still open */ boostHeld: boolean }
 export const MAX_MINUTES = 240, MAX_BUDGET = 500
 
-const MAX_EXACT = 24 // candidates beyond this are cut by value density; the bound below keeps the search short
+const MAX_EXACT = 32 // candidates beyond this are cut by value density; the bound below keeps the search short
 const byDensity = (a: Candidate, b: Candidate) => b.value / (b.minutes + 1) - a.value / (a.minutes + 1)
 
 /**
@@ -200,14 +200,15 @@ export function overdue(posts: Post[], now = Date.now(), hours = 24): { n: numbe
   return { n: late.length, reach: late.reduce((a, p) => a + Math.max(0, p.reach), 0) }
 }
 
-export const REPLY_MINUTES = 5, MAX_REPLIES = 9, MAX_URGENT = 14
+/** Replies the plan looks at, urgent ones first. The cap keeps the solve quick; the plan says when more are waiting. */
+export const REPLY_MINUTES = 5, MAX_REPLIES = 20
 
 /** Candidate actions with a value, a time cost in minutes and a money cost. Text is built by the caller's language function. */
 export function buildCandidates(profile: Profile | null, posts: Post[], peers: Peer[], forecasts: TopicForecast[], now = Date.now(), ar = false): Candidate[] {
   const L = (en: string, a: string) => (ar ? a : en)
   const out: Candidate[] = []
   const ranked = rankMentions(posts.filter(isWaiting), now, Infinity)
-  const hot = ranked.filter((r) => r.post.urgent).slice(0, MAX_URGENT), calm = ranked.filter((r) => !r.post.urgent).slice(0, Math.max(0, MAX_REPLIES - hot.length))
+  const hot = ranked.filter((r) => r.post.urgent).slice(0, MAX_REPLIES), calm = ranked.filter((r) => !r.post.urgent).slice(0, MAX_REPLIES - hot.length)
   for (const { post, score } of [...hot, ...calm]) {
     out.push({ id: `reply-${post.id}`, kind: 'reply', value: score, minutes: REPLY_MINUTES, cost: 0, group: post.id, ...(post.urgent ? { must: true } : {}), title: L(`Reply to ${post.author} on ${post.source}`, `رد على ${post.author} على ${post.source}`),
       why: L(`${post.urgent ? 'High priority' : 'Needs a reply'}: ${[post.urgent && 'urgent', post.sentiment === 'negative' && 'negative', post.reach > 0 && `reach ${fmt(post.reach)}`].filter(Boolean).join(', ')}.`, `${post.urgent ? 'أولوية عالية' : 'محتاج رد'}: ${[post.urgent && 'عاجلة', post.sentiment === 'negative' && 'سلبية', post.reach > 0 && `وصول ${fmt(post.reach)}`].filter(Boolean).join('، ')}.`) })
