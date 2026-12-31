@@ -106,6 +106,34 @@ header nav a.login{color:#fff!important}
 .skip{position:absolute;left:12px;top:-60px;z-index:30;padding:12px 18px;border-radius:10px;background:#fff;color:#06133D;font:600 16px 'Inter',Arial,sans-serif}.skip:focus{top:12px}
 main:focus{outline:none}
 </style>
+<style>
+/* first screen: one picture, the name, one line, one button */
+#top.hx{position:relative;overflow:hidden;container-type:size;height:calc(100vh - 71px);height:calc(100svh - 71px);min-height:520px;max-height:1100px;background:#B9D6FB!important}
+.hxstage{position:absolute;left:50%;bottom:0;height:max(109cqh,38.1cqw);aspect-ratio:21/8;transform:translateX(-50%);pointer-events:none}
+.hxbg,.hxlight{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hxword{position:absolute;left:50%;top:clamp(16px,3.5cqh,48px);transform:translateX(-50%);width:min(90cqw,134cqh);aspect-ratio:2.97}
+.hxlens{position:absolute;border-radius:50%;overflow:hidden}
+.hxlens img{display:block;width:100%;height:100%}
+.hxlens i{position:absolute;inset:8.5%;border-radius:50%;overflow:hidden}
+.hxlens i::before{content:"";position:absolute;top:-30%;bottom:-30%;left:0;width:34%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.7),transparent);transform:translateX(-160%) rotate(20deg);animation:hxGlint 5.5s 1s ease-in-out infinite}
+.hxlight{pointer-events:none;background:radial-gradient(20% 9% at 50% 87%,rgba(56,198,255,.55),transparent 70%);mix-blend-mode:soft-light;animation:hxSway 5.5s ease-in-out infinite alternate}
+.hxcopy{position:absolute;left:0;right:0;bottom:clamp(20px,4cqh,48px);display:flex;flex-direction:column;align-items:center;gap:14px;padding:0 20px;text-align:center}
+.hxcopy h1{margin:0;font-family:'Inter',sans-serif;font-weight:500;font-size:clamp(17px,1.45vw,21px);line-height:1.4;color:#06133D;text-wrap:balance}
+.hxmore{padding:clamp(48px,5vw,72px) 24px clamp(56px,6vw,84px);display:flex;flex-direction:column;align-items:center;gap:32px;background:linear-gradient(180deg,#E9EFFF,#fff)}
+.hxmore p{margin:0;max-width:680px;text-align:center;font-size:clamp(16px,1.4vw,19px);line-height:1.6;color:#4A5575}
+.hxmore p a{color:#1D4BFF;font-weight:600}
+@keyframes hxGlint{0%{transform:translateX(-160%) rotate(20deg)}45%,100%{transform:translateX(420%) rotate(20deg)}}
+@keyframes hxSway{from{transform:translateX(-2.5%) scale(.96);opacity:.55}to{transform:translateX(2.5%) scale(1.05);opacity:1}}
+@media (max-width:700px),(max-aspect-ratio:3/4){
+#top.hx{background:linear-gradient(180deg,#C4DBF9 0%,#BCD6F8 70%,#D3E4FB 100%)!important}
+.hxstage{height:153.3cqw;bottom:90px}
+.hxback{-webkit-mask-image:linear-gradient(180deg,transparent,#000 30%,#000 84%,transparent);mask-image:linear-gradient(180deg,transparent,#000 30%,#000 84%,transparent)}
+.hxword{top:auto;bottom:calc(84cqw + 90px);width:94cqw}
+.hxcopy{bottom:22px}.hxcopy h1{max-width:320px}
+}
+@media (max-height:720px) and (min-aspect-ratio:4/3){.hxcopy{flex-direction:row;justify-content:center;gap:22px;bottom:14px}}
+@media (prefers-reduced-motion:reduce){.hxlens i::before,.hxlight{animation:none}}
+</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -122,20 +150,19 @@ main:focus{outline:none}
 <a href="#faq" style="color:#06133D;text-decoration:none;font-weight:500;padding:10px 0">Questions</a>
 <a class="login" href="/login" style="color:#06133D;text-decoration:none;font-weight:600;padding:10px 0">Log in</a>
 <a class="btn" href="/signup" style="display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:0 28px;box-sizing:border-box;border-radius:999px;background:#06133D;color:#FFFFFF;border:1px solid #06133D;text-decoration:none;font-weight:600;font-size:17px">Start free</a>
-</nav></header></div><main id="main" tabindex="-1"><section id="top" style="position:relative;overflow:hidden;background:#FFFFFF">
-<div class="blob" aria-hidden="true" style="position:absolute;left:-8%;top:-10%;width:640px;height:640px;border-radius:50%;background:radial-gradient(circle,rgba(29,75,255,.20),transparent 68%)"></div>
-<div class="blob2" aria-hidden="true" style="position:absolute;right:-8%;top:2%;width:620px;height:620px;border-radius:50%;background:radial-gradient(circle,rgba(56,198,255,.28),transparent 68%)"></div>
-<div class="blob" aria-hidden="true" style="position:absolute;left:35%;bottom:-18%;width:700px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(130,105,255,.16),transparent 68%)"></div>
-<div style="position:relative;max-width:1200px;margin:0 auto;padding:clamp(28px,3.4vw,48px) 24px clamp(56px,6vw,84px);box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:32px">
-<div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:24px;max-width:860px">
-<span class="rise" style="font-size:14px;font-weight:600;padding:7px 18px;border-radius:999px;background:rgba(255,255,255,.8);border:1px solid #D6DDF7;color:#1D4BFF">Brand listening with a decision plan</span>
-<h1 class="rise d1" style="text-wrap:balance;margin:0;font-family:'Inter',sans-serif;font-weight:600;letter-spacing:-.015em;font-size:clamp(32px,3.9vw,54px);line-height:1.06;color:#06133D">Hear what people say. <span style="color:#1D4BFF">Know what to do next.</span></h1>
-<p class="rise d2" style="margin:0;font-size:clamp(16px,1.3vw,18px);line-height:1.6;color:#4A5575;max-width:680px">LENS follows what is said about your name, your field and your competitors, then turns it into one plan that fits the time and budget you actually have.</p>
-<div class="rise d3" style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px"><a class="btn" href="/signup" style="display:inline-flex;align-items:center;gap:10px;min-height:54px;padding:0 28px;box-sizing:border-box;border-radius:999px;background:#06133D;color:#FFFFFF;border:1px solid #06133D;text-decoration:none;font-weight:600;font-size:17px">Start free</a><a class="btn" href="#how" style="display:inline-flex;align-items:center;gap:10px;min-height:54px;padding:0 28px;box-sizing:border-box;border-radius:999px;background:#FFFFFF;color:#06133D;border:1px solid #C9D0E8;text-decoration:none;font-weight:600;font-size:17px">See how it works</a></div>
-<p class="rise d4" style="margin:0;font-size:14px;color:#4A5575">Free to try. Create an account in a minute.</p>
+</nav></header></div><main id="main" tabindex="-1"><section id="top" class="hx">
+<div class="hxstage hxback" aria-hidden="true">
+<img class="hxbg" src="img/hero-bg.jpg" alt="" width="2688" height="1024" fetchpriority="high">
+<div class="hxlight"></div>
 </div>
+<svg class="hxword" viewBox="0 0 297 100" preserveAspectRatio="xMidYMid meet"><path d="M0 0 H20 V80 A54.10 54.10 0 0 1 62 100 H0 Z M75 0 H129 A41.11 41.11 0 0 1 95 18 V41 A48.06 48.06 0 0 1 123 50 A48.06 48.06 0 0 1 95 59 V82 A41.11 41.11 0 0 1 129 100 H75 Z M142 0 H162 L204 66 V0 H224 V100 H204 L162 34 V100 H142 Z M285.47 6.36 A30 30 0 1 0 267 60 A10 10 0 1 1 260.84 77.88 L248.53 93.64 A30 30 0 1 0 267 40 A10 10 0 1 1 273.16 22.12 Z" fill="#06133D"></path></svg>
+<div class="hxstage hxfront" aria-hidden="true">
+<div class="hxlens" style="left:40.885%;top:37.207%;width:18.304%;height:48.047%"><img src="img/hero-lens.webp" alt="" width="492" height="492"><i></i></div>
+</div>
+<div class="hxcopy"><h1 class="rise">Hear what people say. Know what to do next.</h1><a class="btn rise d1" href="/signup" style="display:inline-flex;align-items:center;gap:10px;min-height:54px;padding:0 30px;box-sizing:border-box;border-radius:999px;background:#06133D;color:#FFFFFF;border:1px solid #06133D;text-decoration:none;font-weight:600;font-size:17px">Start free</a></div>
+</section><section class="hxmore" aria-label="What LENS does"><p>LENS follows what is said about your name, your field and your competitors, then turns it into one plan that fits the time and budget you actually have. <a href="#how">See how it works</a></p>
 <div class="rise d5 hv"><div class="hvframe"><div class="hvbar"><i></i><i></i><i></i><span>lens-listen.web.app</span></div><img src="img/app-overview.jpg" alt="The LENS dashboard: the mention that needs a reply today, period and source filters, and mentions, reach and sentiment numbers, shown with sample data" width="2040" height="1290" fetchpriority="high"></div>
-<div class="hvfloat" role="img" aria-label="Decision plan card: 5 actions, 55 of 60 minutes, 50 of 100 dollars"><div class="hvft">Today's plan <em>Sample</em></div><div class="hvrow"><b>1</b>Reply to the urgent complaint<span>5 min</span></div><div class="hvrow"><b>2</b>Thank and share the praise<span>10 min</span></div><div class="hvrow"><b>3</b>Boost the best positive post<span>10 min</span></div><div class="hvmeter"><span style="width:92%"></span></div><div class="hvfoot"><span>55 / 60 min</span><span>$50 / $100</span></div></div></div></div><style>
+<div class="hvfloat" role="img" aria-label="Decision plan card: 5 actions, 55 of 60 minutes, 50 of 100 dollars"><div class="hvft">Today's plan <em>Sample</em></div><div class="hvrow"><b>1</b>Reply to the urgent complaint<span>5 min</span></div><div class="hvrow"><b>2</b>Thank and share the praise<span>10 min</span></div><div class="hvrow"><b>3</b>Boost the best positive post<span>10 min</span></div><div class="hvmeter"><span style="width:92%"></span></div><div class="hvfoot"><span>55 / 60 min</span><span>$50 / $100</span></div></div></section><style>
 .hv{position:relative;width:100%;max-width:1080px;margin:8px auto 0}
 .hvframe{border-radius:20px;background:#fff;border:1px solid #D6DDF7;box-shadow:0 50px 100px -40px rgba(6,19,61,.45),0 10px 30px -18px rgba(6,19,61,.25);overflow:hidden}
 .hvbar{display:flex;align-items:center;gap:7px;padding:11px 16px;background:#F5F6FB;border-bottom:1px solid #E3E7F5}
