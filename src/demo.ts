@@ -224,6 +224,19 @@ const toPost = (lens: Post['lens'], r: Row | FRow, now: number, peerId?: string)
   }
 }
 
+/** Old complaints in the demo are dealt with, the way they would be in a team that uses LENS: half this week, half the week before, each with the time it took. */
+function settle(posts: Omit<Post, 'id'>[], now: number): Omit<Post, 'id'>[] {
+  const HOUR = 36e5
+  let k = 0
+  return posts.map((p) => {
+    if (p.lens !== 'name' || !(p.handled || (p.sentiment === 'negative' && now - p.ts > 10 * DAY))) return p
+    const recent = k % 2 === 0, took = (recent ? 1 + (k % 5) : 4 + (k % 7)) * HOUR, back = (recent ? 0.5 + (k % 6) : 7.5 + (k % 6)) * DAY
+    k++
+    const openedAt = Math.max(p.ts + HOUR / 2, now - back - took), handledAt = openedAt + took
+    return handledAt < now ? { ...p, handled: true, openedAt, handledAt } : p
+  })
+}
+
 /** Fill a workspace with the demo account, peers, alerts, pages and posts. Safe to call once per fresh workspace. */
 export async function seedDemo(ws: string) {
   const now = Date.now()
@@ -242,7 +255,7 @@ export async function seedDemo(ws: string) {
     ...peers.flatMap((pe) => (PEER_ROWS[pe.name] || []).map((r) => toPost('peer', r, now, pe.id))),
     ...bulk(now, peers),
   ]
-  await backend.addMany(ws, 'posts', posts)
+  await backend.addMany(ws, 'posts', settle(posts, now))
 }
 
 const DEMO_VERSION = 'sample-v6'

@@ -1,8 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { Clock, Gauge, Heart, MessageSquareText, ShoppingBag, TrendingUp, Users } from 'lucide-react'
 import { useApp } from './store'
-import { nothingFits, planDecision, type ActionKind } from './decision'
+import { minutesFor, moreTime, nothingFits, planDecision, type ActionKind } from './decision'
+import { useToday } from './limits'
+import { GoalPick, PlanNotes } from './PlanNotes'
 import { can } from './plans'
 import { emotionOf, healthScore, heatmap, intentOf, themes, EMOTIONS, EMOTION_LABEL } from './analyze'
 import { topTags } from './nlp'
@@ -15,9 +17,9 @@ const DAYS = { en: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Fri
 
 /** The heart of LENS on the overview: the three lenses, the one plan operations research makes of them, then the signals around it. */
 export default function Combined({ range }: { range: number }) {
-  const { t, lang, profile, posts, peers } = useApp()
+  const { t, lang, profile, posts, peers, user } = useApp()
   const ar = lang === 'ar'
-  const [minutes, setMinutes] = useState(60), [budget, setBudget] = useState(100)
+  const [{ minutes, budget }, setToday] = useToday(user?.uid || '')
   const plan = useMemo(() => planDecision(profile, posts, peers, { minutes, budget }, 40, Date.now(), ar), [profile, posts, peers, minutes, budget, ar])
   const me = profile?.orgName || t('You')
   const cur = inRange(posts, range)
@@ -57,7 +59,10 @@ export default function Combined({ range }: { range: number }) {
   const top = [...first, ...s.chosen.filter((c) => !first.includes(c))].slice(0, 5)
   // a lens with nothing in the plan still shows its best idea and what it would take
   const left = plan.candidates.filter((c) => !s.chosen.some((x) => x.id === c.id)).sort((a, b) => b.value - a.value)
-  const waitingIdeas = (['field', 'peer'] as const).filter((l) => !s.chosen.some((c) => LENS_OF[c.kind][1] === l)).map((l) => left.find((c) => LENS_OF[c.kind][1] === l)).filter((c) => !!c)
+  const soon = s.chosen.length ? (moreTime(plan.candidates, { minutes, budget }, s)?.added || []).map((c) => c.id) : []
+  const waitingIdeas = (['field', 'peer'] as const).filter((l) => !s.chosen.some((c) => LENS_OF[c.kind][1] === l)).flatMap((l) => left.find((c) => LENS_OF[c.kind][1] === l) || []).map((c) => ({ c, from: minutesFor(plan.candidates, { minutes, budget }, [c.id]) }))
+    // the line under the plan already says what a little more time adds
+    .filter(({ c }) => !soon.includes(c.id))
   const openPost = (id: string) => { const p = posts.find((x) => 'reply-' + x.id === id); if (p) dispatchEvent(new CustomEvent('lens-open-post', { detail: p })) }
   return (<div className="combo">
     <div className="lensrow">{lenses.map((l) => <Link key={l.to} to={l.to} className="card lenscard">
@@ -68,8 +73,9 @@ export default function Combined({ range }: { range: number }) {
     <section className="card plancard">
       <header><div><h2>{t('Best plan for your limits')}</h2><p>{t('Operations research combines the three lenses and picks the actions worth the most inside your time and budget.')}</p></div>
         {can.decision(profile?.plan) && <div className="limitsrow">
-          <label><span>{t('Time you have today')} <b>{minutes} {t('min')}</b></span><input type="range" min={10} max={240} step={5} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} /></label>
-          <label><span>{t('Budget you can spend')} <b dir="ltr">${budget}</b></span><input type="range" min={0} max={500} step={10} value={budget} onChange={(e) => setBudget(Number(e.target.value))} /></label>
+          <label><span>{t('Time you have today')} <b>{minutes} {t('min')}</b></span><input type="range" min={10} max={240} step={5} value={minutes} onChange={(e) => setToday({ minutes: Number(e.target.value) })} /></label>
+          <label><span>{t('Budget you can spend')} <b dir="ltr">${budget}</b></span><input type="range" min={0} max={500} step={10} value={budget} onChange={(e) => setToday({ budget: Number(e.target.value) })} /></label>
+          <GoalPick />
         </div>}</header>
       {!can.decision(profile?.plan) ? <p className="muted"><Link to="/plans">{t('See plans')}</Link></p> : s.chosen.length ? <>
         <ol>{top.map((c) => <li key={c.id}>
@@ -78,12 +84,13 @@ export default function Combined({ range }: { range: number }) {
           <span className="cost">{c.minutes} {t('min')}{c.cost ? <> · <bdi>${c.cost}</bdi></> : null}</span>
           {c.kind === 'reply' ? <button className="btn ghost small" onClick={() => openPost(c.id)}>{t('Draft a reply')}</button> : <Link className="btn ghost small" to={'/' + LENS_OF[c.kind][1]}>{t('Open')}</Link>}
         </li>)}</ol>
-        {waitingIdeas.length > 0 && <div className="outside"><h3>{t('Did not fit today')}</h3>{waitingIdeas.map((c) => <div key={c!.id}>
-          <span className={'lenschip ' + LENS_OF[c!.kind][1]}>{t(LENS_OF[c!.kind][0])}</span><b dir="auto">{c!.title}</b>
-          <button className="btn ghost small" onClick={() => setMinutes(Math.min(240, Math.ceil((minutes + c!.minutes) / 5) * 5))}>{ar ? `زوّد الوقت ${c!.minutes} دقيقة` : `Add ${c!.minutes} min`}</button></div>)}</div>}
+        {waitingIdeas.length > 0 && <div className="outside"><h3>{t('Did not fit today')}</h3>{waitingIdeas.map(({ c, from }) => <div key={c.id}>
+          <span className={'lenschip ' + LENS_OF[c.kind][1]}>{t(LENS_OF[c.kind][0])}</span><b dir="auto">{c.title}</b>
+          {from && <button className="btn ghost small" onClick={() => setToday({ minutes: from })}>{ar ? `زوّد الوقت ${from - minutes} دقيقة` : `Add ${from - minutes} min`}</button>}</div>)}</div>}
+        <PlanNotes plan={plan} limits={{ minutes, budget }} setMinutes={(m) => setToday({ minutes: m })} />
         <footer><span>{ar ? `ظاهر ${top.length} من ${s.chosen.length} إجراءات · ${s.minutes} من ${minutes} دقيقة · $${s.cost} من $${budget}` : `${top.length} of ${s.chosen.length} actions shown · ${s.minutes} of ${minutes} min · $${s.cost} of $${budget}`}</span>
           <Link to="/decision">{t('See the full decision plan')}</Link></footer>
-      </> : need ? <NoFit need={need} minutes={minutes} budget={budget} onFit={(m, b) => { setMinutes(m); setBudget(b) }} />
+      </> : need ? <NoFit need={need} minutes={minutes} budget={budget} onFit={(m, b) => setToday({ minutes: m, budget: b })} />
         : <p className="muted">{t('Not enough data yet. Collect posts and the next steps will show up here.')}</p>}
     </section>
 

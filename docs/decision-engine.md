@@ -38,9 +38,21 @@ maximise   Σ vᵢ xᵢ
 subject to Σ mᵢ xᵢ ≤ time,  Σ cᵢ xᵢ ≤ budget,  xᵢ ∈ {0,1}
 ```
 
-This is solved **exactly** by branch and bound (upper bound = value of all remaining items), over at most 16 candidates
-ordered by value density. The UI also shows the value of the naive "highest value first" plan, so the lift from optimising is
-visible. Tests compare the result with brute force on 200 random instances.
+Three rules come before the value, and no goal or limit changes them:
+
+1. Urgent mentions that are still open go in first. When the time does not cover all of them, the plan says so.
+2. No paid boost while an urgent mention is open.
+3. One post, one action: "thank and share" and "boost" of the same post are never both in the plan.
+
+This is solved **exactly** by branch and bound. The UI also shows the value of the naive "highest value first" plan, so the
+lift from optimising is visible. Tests compare the result with a check of every combination on 200 random instances, with and
+without the rules.
+
+**Goal.** The owner or an admin can say what the workspace wants most: balanced, protect reputation, grow reach or watch
+rivals. The goal scales the value of each kind of action. "Balanced" changes nothing.
+
+**More time.** The lines under the plan (what more minutes add, how many waiting complaints the time covers) come from solving
+the plan again with the longer time, so they match what the person gets after moving the slider.
 
 ### 4. Collection allocation
 Collection calls are limited per run. Each target (your names, each topic, each rival) has a weight, and returns diminish:

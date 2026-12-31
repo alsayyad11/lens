@@ -7,14 +7,14 @@
  *   1. forecastTopics      Which tracked topics are about to rise (least-squares trend + R² confidence).
  *   2. rankMentions        Which mentions need attention first (weighted additive score).
  *   3. selectActions       Which actions to take under a time and budget limit (exact 0/1 knapsack,
- *                          two constraints, branch and bound).
+ *                          two constraints, branch and bound), with rules the plan cannot break.
  *   4. allocateCollection  Where to spend limited collection calls (concave separable allocation,
  *                          greedy marginal gain, optimal for this structure).
  *
  * All weights, limits and cost figures are design values, calibrated during the pilot (see docs/decision-engine.md).
  */
-import { matchesAny } from './nlp'
-import type { Peer, Post, Profile } from './types'
+import { fmt, matchesAny } from './nlp'
+import type { Goal, Peer, Post, Profile } from './types'
 
 const DAY = 864e5
 
@@ -94,43 +94,85 @@ export function rankMentions(posts: Post[], now = Date.now(), limit = 10): Ranke
 /* ------------------------------------------------------------------ 3. Action selection */
 
 export type ActionKind = 'reply' | 'content' | 'amplify' | 'boost' | 'watch'
-export interface Candidate { id: string; kind: ActionKind; title: string; why: string; value: number; minutes: number; cost: number }
+export interface Candidate {
+  id: string; kind: ActionKind; title: string; why: string; value: number; minutes: number; cost: number
+  /** An urgent mention that is still open. It goes in before anything else. */
+  must?: boolean
+  /** Actions about the same post share a group, and the plan takes one of them at most. */
+  group?: string
+}
 export interface Limits { minutes: number; budget: number }
-export interface Selection { chosen: Candidate[]; value: number; minutes: number; cost: number; greedyValue: number; considered: number }
+export interface Selection { chosen: Candidate[]; value: number; minutes: number; cost: number; greedyValue: number; considered: number; /** a paid boost was left out because something urgent is still open */ boostHeld: boolean }
+export const MAX_MINUTES = 240, MAX_BUDGET = 500
 
-const MAX_EXACT = 16 // 2^16 subsets at most; candidates beyond this are cut by value density
+const MAX_EXACT = 24 // candidates beyond this are cut by value density; the bound below keeps the search short
+const byDensity = (a: Candidate, b: Candidate) => b.value / (b.minutes + 1) - a.value / (a.minutes + 1)
 
 /**
  * Pick the subset of candidates with the highest total value whose total time and cost stay within the limits.
+ * Three rules come before the value:
+ *   - urgent mentions go in first: the plan covers as many as the limits allow, then looks at the rest,
+ *   - no paid boost while something urgent is open,
+ *   - one post, one action.
  * Exact (branch and bound with a fractional upper bound on the time axis), so the result is optimal, not a heuristic.
- * `greedyValue` is the value of the naive "highest value first" plan, to show what the optimisation adds.
+ * `greedyValue` is the value of the naive "highest value first" plan under the same rules, to show what the optimisation adds.
  */
 export function selectActions(all: Candidate[], limits: Limits): Selection {
-  const fit = all.filter((c) => c.value > 0 && c.minutes <= limits.minutes && c.cost <= limits.budget)
-  const pool = [...fit].sort((a, b) => b.value / (b.minutes + 1) - a.value / (a.minutes + 1)).slice(0, MAX_EXACT)
+  const urgent = all.some((c) => c.must)
+  const allowed = all.filter((c) => c.value > 0 && !(urgent && c.kind === 'boost'))
+  const fit = allowed.filter((c) => c.minutes <= limits.minutes && c.cost <= limits.budget)
+  // one urgent mention weighs more than everything else together, so no other action can push it out
+  const heavy = 1 + fit.reduce((n, c) => n + c.value, 0), weight = (c: Candidate) => c.value + (c.must ? heavy : 0)
+  const rate = (c: Candidate) => weight(c) / Math.max(c.minutes, 1e-6)
+  const pool = [...fit].sort((a, b) => Number(!!b.must) - Number(!!a.must) || byDensity(a, b)).slice(0, MAX_EXACT).sort((a, b) => rate(b) - rate(a))
 
   let greedyValue = 0, gm = 0, gc = 0
-  for (const c of [...fit].sort((a, b) => b.value - a.value)) if (gm + c.minutes <= limits.minutes && gc + c.cost <= limits.budget) { gm += c.minutes; gc += c.cost; greedyValue += c.value }
+  const used = new Set<string>()
+  for (const c of [...fit].sort((a, b) => weight(b) - weight(a))) if (gm + c.minutes <= limits.minutes && gc + c.cost <= limits.budget && !(c.group && used.has(c.group))) { gm += c.minutes; gc += c.cost; greedyValue += c.value; if (c.group) used.add(c.group) }
 
-  let best = { value: 0, set: [] as Candidate[] }
-  const suffixValue = new Array(pool.length + 1).fill(0)
-  for (let i = pool.length - 1; i >= 0; i--) suffixValue[i] = suffixValue[i + 1] + pool[i].value
+  /** What the items from `i` on could add at most if the last one could be cut to fit the time. */
+  const bound = (i: number, left: number) => {
+    let v = 0
+    for (; i < pool.length; i++) { const it = pool[i]; if (it.minutes > left) return v + rate(it) * left; v += weight(it); left -= it.minutes }
+    return v
+  }
+  let best = { weight: 0, set: [] as Candidate[] }
   const walk = (i: number, m: number, c: number, v: number, set: Candidate[]) => {
-    if (v > best.value) best = { value: v, set: [...set] }
-    if (i === pool.length || v + suffixValue[i] <= best.value) return
+    if (v > best.weight + 1e-9) best = { weight: v, set: [...set] }
+    if (i === pool.length || v + bound(i, limits.minutes - m) <= best.weight + 1e-9) return
     const it = pool[i]
-    if (m + it.minutes <= limits.minutes && c + it.cost <= limits.budget) { set.push(it); walk(i + 1, m + it.minutes, c + it.cost, v + it.value, set); set.pop() }
+    if (m + it.minutes <= limits.minutes && c + it.cost <= limits.budget && !(it.group && set.some((x) => x.group === it.group))) { set.push(it); walk(i + 1, m + it.minutes, c + it.cost, v + weight(it), set); set.pop() }
     walk(i + 1, m, c, v, set)
   }
   walk(0, 0, 0, 0, [])
 
-  const chosen = best.set.sort((a, b) => b.value / (b.minutes + 1) - a.value / (a.minutes + 1))
-  return { chosen, value: round(best.value), minutes: chosen.reduce((a, c) => a + c.minutes, 0), cost: chosen.reduce((a, c) => a + c.cost, 0), greedyValue: round(greedyValue), considered: all.length }
+  const chosen = best.set.sort((a, b) => Number(!!b.must) - Number(!!a.must) || byDensity(a, b)), sum = (f: (c: Candidate) => number) => chosen.reduce((n, c) => n + f(c), 0)
+  return { chosen, value: round(sum((c) => c.value)), minutes: sum((c) => c.minutes), cost: sum((c) => c.cost), greedyValue: round(greedyValue), considered: all.length, boostHeld: urgent && all.some((c) => c.kind === 'boost') }
+}
+
+/** What the plan gains from 30 more minutes, or from 60 or 90 when 30 add nothing, found by solving it again with the longer limit. Null when more time adds nothing. */
+export function moreTime(all: Candidate[], limits: Limits, now: Selection): { extra: number; added: Candidate[]; dropped: Candidate[] } | null {
+  const has = (s: Selection, c: Candidate) => s.chosen.some((x) => x.id === c.id)
+  for (const extra of [30, 60, 90]) {
+    const minutes = Math.min(MAX_MINUTES, limits.minutes + extra), next = selectActions(all, { ...limits, minutes })
+    const added = next.chosen.filter((c) => !has(now, c)), dropped = now.chosen.filter((c) => !has(next, c))
+    if (added.length) return { extra: minutes - limits.minutes, added, dropped }
+  }
+  return null
+}
+
+/** The shortest time, in steps of the slider, whose plan holds all of `ids`. Found by solving the plan at each step, so it is what the person gets after moving the slider. Null when no time on the slider does it. */
+export function minutesFor(all: Candidate[], limits: Limits, ids: string[], step = 5): number | null {
+  for (let minutes = limits.minutes; minutes <= MAX_MINUTES; minutes += step) {
+    const got = new Set(selectActions(all, { ...limits, minutes }).chosen.map((c) => c.id))
+    if (ids.every((id) => got.has(id))) return minutes
+  }
+  return null
 }
 
 /** There are ideas, but none of them fits: the smallest limits that would let one in. Null when something fits, or when there is nothing to plan. */
 export function nothingFits(all: Candidate[], limits: Limits): Limits | null {
-  const ideas = all.filter((c) => c.value > 0)
+  const urgent = all.some((c) => c.must), ideas = all.filter((c) => c.value > 0 && !(urgent && c.kind === 'boost'))
   if (!ideas.length || ideas.some((c) => c.minutes <= limits.minutes && c.cost <= limits.budget)) return null
   const extra = (c: Candidate) => Math.max(0, c.cost - limits.budget)
   const near = [...ideas].sort((a, b) => extra(a) - extra(b) || a.minutes - b.minutes)[0]
@@ -139,14 +181,36 @@ export function nothingFits(all: Candidate[], limits: Limits): Limits | null {
 
 export interface ActionText { en: (s: string) => string; ar: (s: string) => string }
 
-/** Candidate actions with a value (0..100), a time cost in minutes and a money cost. Text is built by the caller's language function. */
+/* What the workspace wants most from today. A goal scales the value of each kind of action; it never changes the rules above.
+   "balanced" is 1 everywhere, so its order is the plain one. Design values, to be tuned in the pilot. */
+export const GOALS: Goal[] = ['balanced', 'reputation', 'growth', 'rivals']
+export const GOAL_WEIGHTS: Record<Goal, Record<ActionKind, number>> = {
+  balanced: { reply: 1, content: 1, amplify: 1, boost: 1, watch: 1 },
+  reputation: { reply: 1.5, content: 0.7, amplify: 1.2, boost: 0.6, watch: 0.7 },
+  growth: { reply: 0.8, content: 1.6, amplify: 1.4, boost: 1.6, watch: 0.8 },
+  rivals: { reply: 0.8, content: 1.2, amplify: 0.8, boost: 0.8, watch: 2.5 },
+}
+export const goalOf = (profile: Profile | null): Goal => (profile?.goal && GOALS.includes(profile.goal) ? profile.goal : 'balanced')
+
+/** Mentions of you that still wait for someone: negative or urgent, and not marked handled. */
+export const isWaiting = (p: Post) => p.lens === 'name' && !p.handled && (p.sentiment === 'negative' || !!p.urgent)
+/** How many have waited longer than a day, and how many people they reached. */
+export function overdue(posts: Post[], now = Date.now(), hours = 24): { n: number; reach: number } {
+  const late = posts.filter((p) => isWaiting(p) && now - p.ts > hours * 36e5)
+  return { n: late.length, reach: late.reduce((a, p) => a + Math.max(0, p.reach), 0) }
+}
+
+export const REPLY_MINUTES = 5, MAX_REPLIES = 9, MAX_URGENT = 14
+
+/** Candidate actions with a value, a time cost in minutes and a money cost. Text is built by the caller's language function. */
 export function buildCandidates(profile: Profile | null, posts: Post[], peers: Peer[], forecasts: TopicForecast[], now = Date.now(), ar = false): Candidate[] {
   const L = (en: string, a: string) => (ar ? a : en)
   const out: Candidate[] = []
-  const ranked = rankMentions(posts.filter((p) => p.lens === 'name' && !p.handled), now, 6)
-  for (const { post, score } of ranked.filter((r) => r.post.sentiment === 'negative' || r.post.urgent)) {
-    out.push({ id: `reply-${post.id}`, kind: 'reply', value: score, minutes: 5, cost: 0, title: L(`Reply to ${post.author} on ${post.source}`, `رد على ${post.author} على ${post.source}`),
-      why: L(`${post.urgent ? 'High priority' : 'Needs a reply'}: ${post.urgent ? 'urgent, ' : ''}negative, reach ${Math.round(post.reach / 1000)}K.`, `${post.urgent ? 'أولوية عالية' : 'محتاج رد'}: ${post.urgent ? 'عاجلة، ' : ''}سلبية، وصول ${Math.round(post.reach / 1000)}K.`) })
+  const ranked = rankMentions(posts.filter(isWaiting), now, Infinity)
+  const hot = ranked.filter((r) => r.post.urgent).slice(0, MAX_URGENT), calm = ranked.filter((r) => !r.post.urgent).slice(0, Math.max(0, MAX_REPLIES - hot.length))
+  for (const { post, score } of [...hot, ...calm]) {
+    out.push({ id: `reply-${post.id}`, kind: 'reply', value: score, minutes: REPLY_MINUTES, cost: 0, group: post.id, ...(post.urgent ? { must: true } : {}), title: L(`Reply to ${post.author} on ${post.source}`, `رد على ${post.author} على ${post.source}`),
+      why: L(`${post.urgent ? 'High priority' : 'Needs a reply'}: ${[post.urgent && 'urgent', post.sentiment === 'negative' && 'negative', post.reach > 0 && `reach ${fmt(post.reach)}`].filter(Boolean).join(', ')}.`, `${post.urgent ? 'أولوية عالية' : 'محتاج رد'}: ${[post.urgent && 'عاجلة', post.sentiment === 'negative' && 'سلبية', post.reach > 0 && `وصول ${fmt(post.reach)}`].filter(Boolean).join('، ')}.`) })
   }
   for (const f of forecasts.filter((x) => x.rising).slice(0, 3)) {
     const v = Math.round(30 + 40 * Math.min(1, f.growth - 1) * (0.5 + f.confidence / 2))
@@ -156,14 +220,15 @@ export function buildCandidates(profile: Profile | null, posts: Post[], peers: P
   const star = posts.filter((p) => p.lens === 'name' && p.sentiment === 'positive').sort((a, b) => b.reach - a.reach)[0]
   if (star) {
     const v = Math.round(15 + 35 * Math.min(1, Math.log10(1 + star.reach) / Math.log10(1 + REACH_CEIL)))
-    out.push({ id: `amplify-${star.id}`, kind: 'amplify', value: v, minutes: 10, cost: 0, title: L(`Thank and share what ${star.author} said`, `اشكر ${star.author} وشارك كلامه`), why: L(`Your best positive mention, reach ${Math.round(star.reach / 1000)}K.`, `أحسن إشارة إيجابية، وصول ${Math.round(star.reach / 1000)}K.`) })
-    out.push({ id: `boost-${star.id}`, kind: 'boost', value: Math.round(v * 1.6), minutes: 10, cost: 50, title: L(`Boost the post by ${star.author} with a small spend`, `روّج لمنشور ${star.author} بميزانية صغيرة`), why: L('Paid reach on a post that already works.', 'وصول مدفوع لمنشور شغّال أصلاً.') })
+    out.push({ id: `amplify-${star.id}`, group: star.id, kind: 'amplify', value: v, minutes: 10, cost: 0, title: L(`Thank and share what ${star.author} said`, `اشكر ${star.author} وشارك كلامه`), why: L(`Your best positive mention, reach ${Math.round(star.reach / 1000)}K.`, `أحسن إشارة إيجابية، وصول ${Math.round(star.reach / 1000)}K.`) })
+    out.push({ id: `boost-${star.id}`, group: star.id, kind: 'boost', value: Math.round(v * 1.6), minutes: 10, cost: 50, title: L(`Boost the post by ${star.author} with a small spend`, `روّج لمنشور ${star.author} بميزانية صغيرة`), why: L('Paid reach on a post that already works.', 'وصول مدفوع لمنشور شغّال أصلاً.') })
   }
   const mine = posts.filter((p) => p.lens === 'name' && p.ts >= now - 7 * DAY).length
   const rival = peers.map((x) => ({ x, n: posts.filter((p) => p.peerId === x.id && p.ts >= now - 7 * DAY).length })).sort((a, b) => b.n - a.n)[0]
-  if (rival && rival.n > mine) out.push({ id: `watch-${rival.x.id}`, kind: 'watch', value: Math.round(10 + 30 * Math.min(1, (rival.n - mine) / Math.max(1, rival.n))), minutes: 20, cost: 0, title: L(`Study what ${rival.x.name} is doing`, `ادرس بيعمل إيه ${rival.x.name}`), why: L(`${rival.n} mentions against your ${mine} in 7 days.`, `${rival.n} إشارة مقابل ${mine} ليك في 7 أيام.`) })
-  void profile
-  return out
+  const goal = goalOf(profile), w = GOAL_WEIGHTS[goal]
+  // normally only a rival who is talked about more than you is worth the time; a team that chose to watch rivals gets the busiest one either way
+  if (rival && (rival.n > mine || (goal === 'rivals' && rival.n > 0))) out.push({ id: `watch-${rival.x.id}`, kind: 'watch', value: Math.round(10 + 30 * Math.min(1, Math.max(0, rival.n - mine) / Math.max(1, rival.n))), minutes: 20, cost: 0, title: L(`Study what ${rival.x.name} is doing`, `ادرس بيعمل إيه ${rival.x.name}`), why: L(`${rival.n} mentions against your ${mine} in 7 days.`, `${rival.n} إشارة مقابل ${mine} ليك في 7 أيام.`) })
+  return out.map((c) => ({ ...c, value: round(c.value * w[c.kind]) }))
 }
 
 /* ------------------------------------------------------------------ 4. Collection allocation */
@@ -209,6 +274,8 @@ export interface DecisionPlan {
   selection: Selection
   allocation: Allocation[]
   candidates: Candidate[]
+  /** Mentions waiting for a reply, and how many of them this plan answers. */
+  waiting: { all: number; planned: number; offered: number; urgent: number; urgentPlanned: number }
 }
 
 export function planDecision(profile: Profile | null, posts: Post[], peers: Peer[], limits: Limits, callBudget = 40, now = Date.now(), ar = false): DecisionPlan {
@@ -217,7 +284,9 @@ export function planDecision(profile: Profile | null, posts: Post[], peers: Peer
   const candidates = buildCandidates(profile, posts, peers, forecasts, now, ar)
   const selection = selectActions(candidates, limits)
   const allocation = allocateCollection(buildTargets(profile, peers, posts, forecasts, now), callBudget)
-  return { forecasts, ranked, selection, allocation, candidates }
+  const open = posts.filter(isWaiting), replies = selection.chosen.filter((c) => c.kind === 'reply')
+  const waiting = { all: open.length, planned: replies.length, offered: candidates.filter((c) => c.kind === 'reply').length, urgent: open.filter((p) => p.urgent).length, urgentPlanned: replies.filter((c) => c.must).length }
+  return { forecasts, ranked, selection, allocation, candidates, waiting }
 }
 
 const round = (n: number) => Math.round(n * 10) / 10

@@ -1,7 +1,7 @@
 import { toneAI } from './ai'
 import { test, describe } from 'node:test'
 import assert from 'node:assert/strict'
-import { emotionOf, healthScore, intentOf, isMuted, langOf, searchMatch, influencers, heatmap, themes } from './analyze'
+import { emotionOf, healthScore, intentOf, isCorrected, isMuted, langOf, searchMatch, influencers, heatmap, themes, timeToHandle } from './analyze'
 import { growthActions } from './insights'
 import { isDemoPost, isSampleWorkspace, trackedNames, viewOf } from './sample'
 import { classify, topTags, topWords } from './nlp'
@@ -186,4 +186,27 @@ test('a source that fails keeps the time it last worked', () => {
   assert.equal(mergeStatus(failed, { reddit: { state: 'failed', last: 300 } }).reddit.lastOk, 100)
   // saved before this time was kept: the last run that worked is still known
   assert.equal(mergeStatus({ news: { state: 'ok', last: 50 } }, { news: { state: 'failed', last: 60 } }).news.lastOk, 50)
+})
+
+describe('time to handle', () => {
+  const NOW = Date.UTC(2026, 11, 20), H = 36e5, D = 24 * H
+  const done = (hours: number, daysAgo: number, o: Partial<Post> = {}) => post({ handled: true, openedAt: NOW - daysAgo * D - hours * H, handledAt: NOW - daysAgo * D, ...o })
+  test('is the middle value of each week, not the average', () => {
+    const r = timeToHandle([...[1, 2, 3, 4, 100].map((h) => done(h, 1)), ...[2, 4, 6, 8, 10, 12].map((h) => done(h, 9))], NOW)
+    assert.deepEqual(r, { now: { n: 5, median: 3 * H }, before: { n: 6, median: 7 * H } })
+  })
+  test('leaves out mentions with no times, and needs five', () => {
+    const old = Array.from({ length: 9 }, () => post({ handled: true }))
+    assert.deepEqual(timeToHandle([...old, ...[1, 2, 3, 4].map((h) => done(h, 1))], NOW).now, { n: 4, median: null })
+  })
+  test('a mention opened again is not counted', () => {
+    assert.equal(timeToHandle([done(1, 1, { handled: false, handledAt: 0 })], NOW).now.n, 0)
+  })
+})
+
+test('a corrected reading counts only while it differs from what LENS read', () => {
+  const read = { sentiment: 'negative' as const, urgent: true }
+  assert.equal(isCorrected(post({ sentiment: 'negative', urgent: true })), false)
+  assert.equal(isCorrected(post({ sentiment: 'positive', urgent: false, read })), true)
+  assert.equal(isCorrected(post({ sentiment: 'negative', urgent: true, read })), false)
 })

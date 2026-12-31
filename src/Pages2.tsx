@@ -2,7 +2,7 @@ import { toast } from 'sonner'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { collectItems, freshRows, mergeStatus } from './collect'
 import { COLLECT_EVERY } from './changes'
-import { emotionOf, intentOf, EMOTION_LABEL, INTENT_LABEL } from './analyze'
+import { emotionOf, intentOf, isCorrected, EMOTION_LABEL, INTENT_LABEL } from './analyze'
 import { Link } from 'react-router-dom'
 import { LogOut } from 'lucide-react'
 import { backend } from './backend'
@@ -15,7 +15,7 @@ import { Field, Modal, Sent, safeUrl, ConfirmDelete } from './ui'
 import { ago, fmt } from './nlp'
 import { llm } from './llm'
 import { toCfg } from './ai'
-import { EMPTY_AI, EMPTY_SOURCES, ROLES, SOURCES, type Member, type Post, type AiProvider, type AiSettings, type Role, type Source, type SourcesConfig, type SourceStatus } from './types'
+import { EMPTY_AI, EMPTY_SOURCES, ROLES, SOURCES, type Member, type Post, type AiProvider, type AiSettings, type Role, type Sentiment, type Source, type SourcesConfig, type SourceStatus } from './types'
 import { DemoControls } from './Pages'
 import { sourceHealth } from './changes'
 import { DEMO_EMAIL, isDemoPost, isSampleWorkspace } from './sample'
@@ -70,7 +70,20 @@ export function MentionHost() {
   const { t, lang, profile, wsId, canWrite, ai } = useApp()
   const [p, setP] = useState<Post | null>(null), [draft, setDraft] = useState(''), [busy, setBusy] = useState(false), [copied, setCopied] = useState(false)
   useEffect(() => { const f = (e: any) => { setP(e.detail); setDraft('') }; window.addEventListener('lens-open-post', f); return () => window.removeEventListener('lens-open-post', f) }, [])
+  // one write at a time: an update reads the row first, so two at once could lose one of the changes
+  const writes = useRef<Promise<unknown>>(Promise.resolve())
+  const save = (change: Partial<Post>) => {
+    if (!p) return
+    const { id } = p, back = Object.fromEntries(Object.keys(change).map((k) => [k, p[k as keyof Post]]))
+    const show = (c: Partial<Post>) => setP((old) => (old && old.id === id ? { ...old, ...c } : old))
+    show(change)
+    writes.current = writes.current.then(() => backend.update(wsId, 'posts', id, change)).catch(() => { show(back); toast.error(t('Not saved. Check your connection and try again.')) })
+  }
+  // the clock for "Time to handle" starts the first time someone who can act on a mention of you opens it
+  useEffect(() => { if (p && canWrite && p.lens === 'name' && !p.handled && !p.openedAt) save({ openedAt: Date.now() }) }, [p?.id]) // eslint-disable-line
   if (!p) return null
+  // the first reading is kept, so it stays possible to count how often LENS was wrong
+  const correct = (sentiment: Sentiment, urgent: boolean) => save({ sentiment, urgent, read: p.read || { sentiment: p.sentiment, urgent: !!p.urgent } })
   const brand = profile?.orgName || '', demo = isDemoPost(p, isSampleWorkspace(profile))
   const local = () => lang === 'ar'
     ? (p.sentiment === 'negative' ? `أهلاً ${p.author}، نعتذر عن التجربة. نحب نصلّح الموضوع، من فضلك ابعتلنا التفاصيل على الرسائل الخاصة وهنتواصل معاك فوراً. فريق ${brand}` : `شكراً ${p.author} على كلامك الحلو! فريق ${brand}`)
@@ -83,13 +96,16 @@ export function MentionHost() {
       {p.summary && <p className="muted" style={{ marginBottom: 10 }}>{p.summary}</p>}
       <div className="muted" style={{ fontSize: 13, marginBottom: 6 }}>{p.recordedAt && Math.abs(p.recordedAt - p.ts) > 60000 ? `${lang === 'ar' ? 'نُشر' : 'Published'} ${ago(p.ts, lang)} · ${lang === 'ar' ? 'اتسجّل' : 'Recorded'} ${ago(p.recordedAt, lang)}` : ''}{p.origin || demo ? `${p.recordedAt && Math.abs(p.recordedAt - p.ts) > 60000 ? ' · ' : ''}${demo ? (lang === 'ar' ? 'بيانات تجريبية' : 'Demo data') : p.origin === 'manual' ? (lang === 'ar' ? 'مضاف يدويًا' : 'Added by hand') : p.origin === 'import' ? (lang === 'ar' ? 'مستورد' : 'Imported') : (lang === 'ar' ? 'مجموع تلقائيًا' : 'Collected')}` : ''}</div>
       <div className="muted" style={{ fontSize: 13, marginBottom: 14 }}>{t('Reach')} {fmt(p.reach)} · {fmt(p.reactions)} {t('reactions')}{p.topics?.length ? ' · ' + p.topics.join(', ') : ''}{safeUrl(p.url) && <> · <a href={safeUrl(p.url)} target="_blank" rel="noreferrer">{t('See the thread')}</a></>}</div>
-      {canWrite && <textarea key={p.id} defaultValue={p.note || ''} placeholder={t('Private note about this mention')} aria-label={t('Private note about this mention')} dir="auto" rows={2} style={{ marginBottom: 12, minHeight: 0 }} onBlur={async (e) => { const note = e.target.value.trim(); if (note === (p.note || '')) return; await backend.update(wsId, 'posts', p.id, { note }); setP((c) => (c && c.id === p.id ? { ...c, note } : c)) }} />}
+      {canWrite && <div className="reading"><div className="seg boxed" role="group" aria-label={t('Tone')}>{(['positive', 'neutral', 'negative'] as const).map((s) => <button key={s} className={p.sentiment === s ? 'on' : ''} aria-pressed={p.sentiment === s} onClick={() => p.sentiment !== s && correct(s, s !== 'positive' && !!p.urgent)}>{t(s[0].toUpperCase() + s.slice(1))}</button>)}</div>
+        <label className="switch"><input type="checkbox" role="switch" checked={!!p.urgent} onChange={(e) => correct(p.sentiment, e.target.checked)} /><span>{t('Urgent')}</span></label>
+        <small className="muted">{isCorrected(p) ? `${t('Corrected by hand. LENS had read:')} ${[t(p.read!.sentiment[0].toUpperCase() + p.read!.sentiment.slice(1)), p.read!.urgent && t('Urgent')].filter(Boolean).join(', ')}` : t('Did LENS read this wrong? Fix it here.')}</small></div>}
+      {canWrite && <textarea key={p.id} defaultValue={p.note || ''} placeholder={t('Private note about this mention')} aria-label={t('Private note about this mention')} dir="auto" rows={2} style={{ marginBottom: 12, minHeight: 0 }} onBlur={(e) => { const note = e.target.value.trim(); if (note !== (p.note || '')) save({ note }) }} />}
       {draft && <textarea value={draft} onChange={(e) => setDraft(e.target.value)} dir="auto" style={{ marginBottom: 12 }} />}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         {canWrite && <button className="btn coral" disabled={busy} onClick={make}>{busy ? '…' : t('Draft a reply')}</button>}
-        {canWrite && <button className="btn ghost" aria-pressed={!!p.starred} onClick={async () => { await backend.update(wsId, 'posts', p.id, { starred: !p.starred }); setP({ ...p, starred: !p.starred }) }}>{p.starred ? '★ ' + t('Saved') : '☆ ' + t('Save for later')}</button>}
+        {canWrite && <button className="btn ghost" aria-pressed={!!p.starred} onClick={() => save({ starred: !p.starred })}>{p.starred ? '★ ' + t('Saved') : '☆ ' + t('Save for later')}</button>}
         {draft && <button className="btn ghost" onClick={() => { navigator.clipboard?.writeText(draft); toast.success('Reply copied'); setCopied(true); setTimeout(() => setCopied(false), 1600) }}>{copied ? t('Copied') : t('Copy')}</button>}
-        {canWrite && <button className="btn ghost" onClick={async () => { await backend.update(wsId, 'posts', p.id, { handled: !p.handled }); setP({ ...p, handled: !p.handled }) }}>{p.handled ? t('Mark as open') : t('Mark as handled')}</button>}
+        {canWrite && <button className="btn ghost" onClick={() => save(p.handled ? { handled: false, handledAt: 0 } : { handled: true, handledAt: Date.now(), ...(p.openedAt ? { openedAt: p.openedAt } : {}) })}>{p.handled ? t('Mark as open') : t('Mark as handled')}</button>}
         <span style={{ flex: 1 }} /><button className="btn ghost" onClick={() => setP(null)}>{t('Close')}</button>
       </div></Modal>
   )

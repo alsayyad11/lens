@@ -1,7 +1,8 @@
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { allocateCollection, forecastTopics, linearFit, nothingFits, priorityScore, rankMentions, selectActions, type Candidate } from './decision'
-import type { Post } from './types'
+import { allocateCollection, buildCandidates, forecastTopics, goalOf, linearFit, minutesFor, moreTime, nothingFits, overdue, planDecision, priorityScore, rankMentions, selectActions, GOALS, type Candidate } from './decision'
+import { readToday, START } from './limits'
+import type { Post, Profile } from './types'
 
 
 const expect = (a: any) => ({
@@ -97,6 +98,111 @@ describe('selectActions (exact knapsack)', () => {
   })
   it('returns an empty plan when nothing fits', () => {
     expect(selectActions([cand('a', 5, 100)], { minutes: 10, budget: 0 }).chosen).toEqual([])
+  })
+})
+
+describe('the rules the plan cannot break', () => {
+  const urgent = (id: string, value = 10): Candidate => ({ ...cand(id, value, 5), must: true, group: id })
+  const ad: Candidate = { ...cand('ad', 90, 10, 50), kind: 'boost', group: 'star' }, thanks: Candidate = { ...cand('thanks', 56, 10), kind: 'amplify', group: 'star' }
+  it('takes the urgent mentions first, even when something else is worth more', () => {
+    const s = selectActions([cand('idea', 95, 45), urgent('u1'), urgent('u2')], { minutes: 45, budget: 0 })
+    expect(s.chosen.map((c) => c.id)).toEqual(['u1', 'u2'])
+  })
+  it('fills a very short time with urgent mentions, the most valuable ones', () => {
+    const s = selectActions([urgent('u1', 10), urgent('u2', 30), urgent('u3', 20), cand('idea', 95, 10)], { minutes: 10, budget: 0 })
+    expect(s.chosen.map((c) => c.id)).toEqual(['u2', 'u3'])
+  })
+  it('has no paid boost while an urgent mention is open, and says it held one', () => {
+    const held = selectActions([ad, urgent('u1')], { minutes: 60, budget: 100 }), free = selectActions([ad], { minutes: 60, budget: 100 })
+    expect(held.chosen.map((c) => c.id)).toEqual(['u1']); expect(held.boostHeld).toBe(true); expect(held.cost).toBe(0)
+    expect(free.chosen.map((c) => c.id)).toEqual(['ad']); expect(free.boostHeld).toBe(false)
+  })
+  it('does not offer to buy the held boost when nothing else fits', () => {
+    expect(nothingFits([ad, { ...urgent('u1'), minutes: 20 }], { minutes: 10, budget: 0 })).toEqual({ minutes: 20, budget: 0 })
+  })
+  it('never takes two actions on the same post', () => {
+    expect(selectActions([ad, thanks], { minutes: 60, budget: 100 }).chosen.map((c) => c.id)).toEqual(['ad'])
+    expect(selectActions([ad, thanks], { minutes: 60, budget: 0 }).chosen.map((c) => c.id)).toEqual(['thanks'])
+  })
+  it('matches a check of every combination under all three rules, on 200 random plans', () => {
+    const r = rng(11)
+    for (let k = 0; k < 200; k++) {
+      const cs = Array.from({ length: 4 + Math.floor(r() * 7) }, (_, i): Candidate => { const x = r(); return { ...cand(`c${i}`, 1 + Math.floor(r() * 40), 1 + Math.floor(r() * 30), Math.floor(r() * 60)), kind: x > 0.8 ? 'boost' : 'reply', ...(x < 0.2 ? { must: true } : {}), ...(r() < 0.6 ? { group: `g${Math.floor(r() * 3)}` } : {}) } })
+      const m = 5 + Math.floor(r() * 70), b = Math.floor(r() * 100), hot = cs.some((c) => c.must)
+      let most = 0, best = 0 // urgent ones first, then value
+      for (let mask = 0; mask < 1 << cs.length; mask++) {
+        const set = cs.filter((_, i) => mask & (1 << i)), groups = set.flatMap((c) => c.group || [])
+        if (new Set(groups).size < groups.length || (hot && set.some((c) => c.kind === 'boost'))) continue
+        if (set.reduce((a, c) => a + c.minutes, 0) > m || set.reduce((a, c) => a + c.cost, 0) > b) continue
+        const u = set.filter((c) => c.must).length, v = set.reduce((a, c) => a + c.value, 0)
+        if (u > most || (u === most && v > best)) { most = u; best = v }
+      }
+      const s = selectActions(cs, { minutes: m, budget: b })
+      expect(s.chosen.filter((c) => c.must).length).toBe(most); expect(s.value).toBeCloseTo(best, 6)
+    }
+  })
+})
+
+describe('what more time adds', () => {
+  const r = rng(5), many = Array.from({ length: 12 }, (_, i) => ({ ...cand(`m${i}`, 10 + Math.floor(r() * 60), 5 + 5 * Math.floor(r() * 9)), ...(i < 3 ? { must: true } : {}) }))
+  it('is the plan the slider gives, at every position', () => {
+    for (let minutes = 10; minutes < 240; minutes += 5) {
+      const lim = { minutes, budget: 0 }, now = selectActions(many, lim), more = moreTime(many, lim, now)
+      if (!more) continue
+      const next = selectActions(many, { minutes: minutes + more.extra, budget: 0 }).chosen.map((c) => c.id).sort()
+      const said = [...now.chosen.filter((c) => !more.dropped.includes(c)), ...more.added].map((c) => c.id).sort()
+      expect(said).toEqual(next)
+    }
+  })
+  it('looks further when 30 minutes add nothing, and is silent when nothing is left', () => {
+    const cs = [cand('a', 10, 10), cand('long', 50, 70)], lim = { minutes: 10, budget: 0 }
+    expect(moreTime(cs, lim, selectActions(cs, lim))!.extra).toBe(60)
+    const all = { minutes: 240, budget: 0 }
+    expect(moreTime(cs, all, selectActions(cs, all))).toBe(null)
+  })
+  it('names the shortest time that holds what was asked for', () => {
+    const few = many.slice(0, 7), lim = { minutes: 10, budget: 0 }, ids = few.slice(0, 4).map((c) => c.id), at = minutesFor(few, lim, ids)!
+    const holds = (minutes: number) => { const got = selectActions(few, { minutes, budget: 0 }).chosen.map((c) => c.id); return ids.every((i) => got.includes(i)) }
+    expect(holds(at)).toBe(true); expect(at > 10 && holds(at - 5)).toBe(false)
+    expect(minutesFor([cand('huge', 10, 300)], lim, ['huge'])).toBe(null)
+  })
+})
+
+describe('the plan of a workspace', () => {
+  const me: Profile = { accountType: 'company', fullName: 'a', orgName: 'Nile Roast', role: '', handles: ['Nile Roast'], topics: [], setupDone: true, lang: 'en' }
+  const bad = (o: Partial<Post> = {}) => post({ sentiment: 'negative', ...o })
+  const posts = [...Array.from({ length: 12 }, (_, i) => bad({ reach: 1000 * i, ts: NOW - i * 36e5 })), bad({ urgent: true, reach: 5000, ts: NOW - 30 * 36e5 }), bad({ handled: true }), post({ sentiment: 'positive', reach: 9e4 }), bad({ lens: 'field' })]
+  it('offers nine replies, the urgent one among them, and counts what waits', () => {
+    const p = planDecision(me, posts, [], { minutes: 25, budget: 100 }, 40, NOW)
+    expect(p.waiting).toEqual({ all: 13, planned: 5, offered: 9, urgent: 1, urgentPlanned: 1 })
+    expect(p.candidates.filter((c) => c.must).length).toBe(1); expect(p.selection.boostHeld).toBe(true)
+  })
+  it('says when the time does not cover every urgent mention', () => {
+    const p = planDecision(me, Array.from({ length: 5 }, () => bad({ urgent: true })), [], { minutes: 10, budget: 0 }, 40, NOW)
+    expect(p.waiting.urgent).toBe(5); expect(p.waiting.urgentPlanned).toBe(2)
+  })
+  it('counts complaints that waited more than a day, and only those', () => {
+    expect(overdue(posts, NOW)).toEqual({ n: 1, reach: 5000 }); expect(overdue([], NOW)).toEqual({ n: 0, reach: 0 })
+  })
+  it('watches the busiest rival when that is the goal, even if you are talked about more', () => {
+    const peers = [{ id: 'r', name: 'Rival A', links: {} }], all = [...posts, post({ lens: 'peer', peerId: 'r' })]
+    const watch = (goal: Profile['goal']) => buildCandidates({ ...me, goal }, all, peers, [], NOW).filter((c) => c.kind === 'watch').length
+    expect(watch('balanced')).toBe(0); expect(watch('rivals')).toBe(1)
+  })
+  it('gives "balanced" the values of a workspace with no goal, and other goals change them', () => {
+    const f = [{ topic: 't', history: [], forecast: [], slope: 1, growth: 1.8, confidence: 0.6, rising: true }]
+    const of = (goal?: Profile['goal']) => buildCandidates({ ...me, goal }, posts, [], f, NOW)
+    expect(of('balanced')).toEqual(of(undefined)); expect(of('nonsense' as any)).toEqual(of(undefined)); expect(goalOf(null)).toBe('balanced')
+    const v = (goal: Profile['goal'], kind: string) => of(goal).find((c) => c.kind === kind)!.value
+    expect(v('growth', 'content')).toBeGreaterThan(v('balanced', 'content')); expect(v('reputation', 'reply')).toBeGreaterThan(v('balanced', 'reply'))
+    for (const g of GOALS) expect(planDecision({ ...me, goal: g }, posts, [], { minutes: 5, budget: 500 }, 40, NOW).selection.chosen.every((c) => !!c.must)).toBe(true)
+  })
+})
+
+describe('the time and budget kept on the device', () => {
+  it('starts over when nothing usable was kept, and stays on the sliders', () => {
+    for (const raw of [null, '', 'x', '[]', '7', '{"minutes":"90"}']) expect(readToday(raw)).toEqual(START)
+    expect(readToday('{"minutes":9999,"budget":-5,"calls":20}')).toEqual({ minutes: 240, budget: 0, calls: 20 })
   })
 })
 
