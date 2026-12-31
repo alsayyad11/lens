@@ -2,6 +2,7 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { allocateCollection, buildCandidates, forecastTopics, goalOf, linearFit, minutesFor, moreTime, nothingFits, overdue, planDecision, priorityScore, rankMentions, selectActions, GOALS, type Candidate } from './decision'
 import { readToday, START } from './limits'
+import { dayOf, readPlan, shouldAsk, startPlan, stillOpen } from './followup'
 import type { Post, Profile } from './types'
 
 
@@ -247,4 +248,40 @@ describe('allocateCollection', () => {
     expect(f(5, al.a) + f(2, al.b) + f(1, al.c)).toBeCloseTo(best, 9)
   })
   it('handles an empty budget', () => { expect(allocateCollection(T, 0)).toEqual([]) })
+})
+
+describe('the plan a person started', () => {
+  const morning = new Date(2026, 11, 30, 9).getTime(), next = new Date(2026, 11, 31, 9).getTime(), later = new Date(2027, 0, 1, 9).getTime()
+  const one = post({ id: 'f1', sentiment: 'negative' }), two = post({ id: 'f2', sentiment: 'negative' })
+  const chosen: Candidate[] = [
+    { id: 'reply-f1', kind: 'reply', title: 'r1', why: '', value: 5, minutes: 5, cost: 0, group: 'f1' },
+    { id: 'reply-f2', kind: 'reply', title: 'r2', why: '', value: 5, minutes: 5, cost: 0, group: 'f2' },
+    { id: 'content-x', kind: 'content', title: 'c', why: '', value: 5, minutes: 45, cost: 0 },
+  ]
+  const plan = startPlan(chosen, morning)
+
+  it('marks a reply done once its mention is handled', () => {
+    expect(stillOpen(plan, [one, two]).map((i) => i.id)).toEqual(['reply-f1', 'reply-f2', 'content-x'])
+    expect(stillOpen(plan, [{ ...one, handled: true }, two]).map((i) => i.id)).toEqual(['reply-f2', 'content-x'])
+  })
+  it('asks on the next visit only, and once', () => {
+    expect(shouldAsk(plan, [one, two], morning)).toBe(false)
+    expect(shouldAsk(plan, [one, two], next)).toBe(true)
+    expect(shouldAsk({ ...plan, asked: dayOf(next) }, [one, two], later)).toBe(false)
+    expect(shouldAsk({ ...plan, closed: true }, [one, two], next)).toBe(false)
+    expect(shouldAsk({ ...plan, answered: plan.items.map((i) => i.id) }, [one, two], next)).toBe(false)
+    expect(shouldAsk(null, [], next)).toBe(false)
+  })
+  it('starts over when what was kept is broken', () => {
+    expect(readPlan('{"day":1}')).toBe(null)
+    expect(readPlan('nonsense')).toBe(null)
+    expect(readPlan(JSON.stringify(plan))).toEqual(plan)
+  })
+  it('values a kind less after it was answered "not relevant", and nothing else', () => {
+    const posts = [post({ sentiment: 'negative', reach: 1000 }), post({ sentiment: 'positive', reach: 1000 })]
+    const of = (lessOf?: Profile['lessOf']) => buildCandidates({ lessOf } as Profile, posts, [], [], NOW)
+    const value = (list: Candidate[], kind: string) => list.find((c) => c.kind === kind)!.value
+    expect(value(of(['amplify']), 'amplify')).toBeCloseTo(value(of(), 'amplify') * 0.6, 0)
+    expect(value(of(['amplify']), 'reply')).toBe(value(of(), 'reply'))
+  })
 })

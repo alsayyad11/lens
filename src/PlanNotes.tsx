@@ -5,15 +5,19 @@ import { GOALS, goalOf, minutesFor, moreTime, overdue, type Candidate, type Deci
 import { fmt } from './nlp'
 import type { Goal } from './types'
 
+const KIND_LABEL = { reply: 'Reply', content: 'Content', amplify: 'Amplify', boost: 'Boost', watch: 'Watch' } as const
 export const GOAL_LABEL: Record<Goal, string> = { balanced: 'Balanced', reputation: 'Protect reputation', growth: 'Grow reach', rivals: 'Watch rivals' }
 
 /** What the whole workspace wants most from the plan. The owner and admins choose it; everyone else sees it. */
 export function GoalPick() {
-  const { t, profile, saveProfile, canAdmin } = useApp()
+  const { t, lang, profile, saveProfile, canAdmin } = useApp()
   const goal = goalOf(profile)
   if (!canAdmin) return <div className="goalpick"><span>{t('Goal for the team')}</span><b>{t(GOAL_LABEL[goal])}</b></div>
-  return <label className="goalpick"><span>{t('Goal for the team')}</span>
-    <select value={goal} onChange={(e) => saveProfile({ goal: e.target.value as Goal }).catch(() => toast.error(t('Not saved. Check your connection and try again.')))}>{GOALS.map((g) => <option key={g} value={g}>{t(GOAL_LABEL[g])}</option>)}</select></label>
+  const failed = () => toast.error(t('Not saved. Check your connection and try again.'))
+  const less = profile?.lessOf || []
+  return <><label className="goalpick"><span>{t('Goal for the team')}</span>
+    <select value={goal} onChange={(e) => saveProfile({ goal: e.target.value as Goal }).catch(failed)}>{GOALS.map((g) => <option key={g} value={g}>{t(GOAL_LABEL[g])}</option>)}</select></label>
+    {less.length > 0 && <p className="lessof">{lang === 'ar' ? 'بنقلل من: ' : 'Offering less of: '}{less.map((k) => t(KIND_LABEL[k])).join(lang === 'ar' ? '، ' : ', ')}. <button type="button" className="linkbtn" onClick={() => saveProfile({ lessOf: [] }).catch(failed)}>{lang === 'ar' ? 'رجّعها' : 'Undo'}</button></p>}</>
 }
 
 /** The lines under the plan, on both pages: what is waiting, what the time does not cover and what more time would add. Every number comes from solving the plan again, so it is what the slider gives. */

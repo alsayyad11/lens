@@ -190,6 +190,8 @@ export const GOAL_WEIGHTS: Record<Goal, Record<ActionKind, number>> = {
   growth: { reply: 0.8, content: 1.6, amplify: 1.4, boost: 1.6, watch: 0.8 },
   rivals: { reply: 0.8, content: 1.2, amplify: 0.8, boost: 0.8, watch: 2.5 },
 }
+/** What an action is still worth once the team has said its kind is not relevant to them. A design value. */
+export const LESS_WEIGHT = 0.6
 export const goalOf = (profile: Profile | null): Goal => (profile?.goal && GOALS.includes(profile.goal) ? profile.goal : 'balanced')
 
 /** Mentions of you that still wait for someone: negative or urgent, and not marked handled. */
@@ -229,7 +231,7 @@ export function buildCandidates(profile: Profile | null, posts: Post[], peers: P
   const goal = goalOf(profile), w = GOAL_WEIGHTS[goal]
   // normally only a rival who is talked about more than you is worth the time; a team that chose to watch rivals gets the busiest one either way
   if (rival && (rival.n > mine || (goal === 'rivals' && rival.n > 0))) out.push({ id: `watch-${rival.x.id}`, kind: 'watch', value: Math.round(10 + 30 * Math.min(1, Math.max(0, rival.n - mine) / Math.max(1, rival.n))), minutes: 20, cost: 0, title: L(`Study what ${rival.x.name} is doing`, `ادرس بيعمل إيه ${rival.x.name}`), why: L(`${rival.n} mentions against your ${mine} in 7 days.`, `${rival.n} إشارة مقابل ${mine} ليك في 7 أيام.`) })
-  return out.map((c) => ({ ...c, value: round(c.value * w[c.kind]) }))
+  return out.map((c) => ({ ...c, value: round(c.value * w[c.kind] * (profile?.lessOf?.includes(c.kind) ? LESS_WEIGHT : 1)) }))
 }
 
 /* ------------------------------------------------------------------ 4. Collection allocation */
