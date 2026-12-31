@@ -1,7 +1,9 @@
 import { Num } from './kit'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { useApp } from './store'
 import { nothingFits, planDecision, type ActionKind, type TopicForecast } from './decision'
+import { useToday } from './limits'
+import { GoalPick, PlanNotes } from './PlanNotes'
 import { Locked } from './Pages3'
 import { can } from './plans'
 import { fmt } from './nlp'
@@ -23,8 +25,8 @@ const Slider = ({ label, value, min, max, step, unit, set }: { label: string; va
 )
 
 export default function Decision() {
-  const { t, lang, profile, posts, peers } = useApp()
-  const [minutes, setMinutes] = useState(60), [budget, setBudget] = useState(100), [calls, setCalls] = useState(40)
+  const { t, lang, profile, posts, peers, user } = useApp()
+  const [{ minutes, budget, calls }, setToday] = useToday(user?.uid || '')
   const ar = lang === 'ar'
   const plan = useMemo(() => planDecision(profile, posts, peers, { minutes, budget }, calls, Date.now(), ar), [profile, posts, peers, minutes, budget, calls, ar])
   const head = <div className="head"><div><div className="eyebrow">{t('Operations research')}</div><h1><TwoWeight text={t('Decision plan')} /></h1></div></div>
@@ -39,9 +41,10 @@ export default function Decision() {
     <div className="grid" style={{ gridTemplateColumns: '300px 1fr', marginBottom: 20 }}>
       <div className="card limits"><h2 style={{ marginBottom: 14 }}>{ar ? 'حدودك اليوم' : 'Your limits today'}</h2>
         <div className="stack" style={{ gap: 18 }}>
-          <Slider label={t('Time you have today')} value={minutes} min={10} max={240} step={5} unit={t('min')} set={setMinutes} />
-          <Slider label={t('Budget you can spend')} value={budget} min={0} max={500} step={10} unit="$" set={setBudget} />
-          <Slider label={t('Searches per run')} value={calls} min={10} max={100} step={5} unit={t('searches')} set={setCalls} />
+          <Slider label={t('Time you have today')} value={minutes} min={10} max={240} step={5} unit={t('min')} set={(n) => setToday({ minutes: n })} />
+          <Slider label={t('Budget you can spend')} value={budget} min={0} max={500} step={10} unit="$" set={(n) => setToday({ budget: n })} />
+          <Slider label={t('Searches per run')} value={calls} min={10} max={100} step={5} unit={t('searches')} set={(n) => setToday({ calls: n })} />
+          <GoalPick />
         </div>
         {s.chosen.length > 0 && <div style={{ marginTop: 22, paddingTop: 16, borderTop: '1px solid var(--line)' }}>
           <div className="row2"><span>{t('Time used')}</span><b dir="ltr">{s.minutes} / {minutes} {t('min')}</b></div><div className="meter"><i style={{ width: `${pct(s.minutes, minutes)}%` }} /></div>
@@ -54,8 +57,9 @@ export default function Decision() {
           <span className="qn">{i + 1}</span>
           <div style={{ minWidth: 0 }}><span className={'tag kindtag ' + (c.kind === 'reply' ? 'negative' : c.kind === 'watch' ? '' : 'blue')}>{t(KIND[c.kind])}</span><h3>{c.title}</h3><p>{c.why}</p></div>
           <div className="nums"><span><b dir="ltr">{c.minutes}</b> {t('min')}</span><span>{c.cost ? <b dir="ltr">${c.cost}</b> : (ar ? 'مجاني' : 'Free')}</span><span>{t('Value')} <b>{t(level(c.value, s.chosen.map((x) => x.value)))}</b></span></div></div>)
-          : need ? <NoFit need={need} minutes={minutes} budget={budget} onFit={(m, b) => { setMinutes(m); setBudget(b) }} />
+          : need ? <NoFit need={need} minutes={minutes} budget={budget} onFit={(m, b) => setToday({ minutes: m, budget: b })} />
           : <div className="empty"><b>{ar ? 'لا توجد بيانات كافية بعد.' : 'Not enough data yet.'}</b><span>{ar ? 'اجمع منشورات والخطوات الجاية هتظهر هنا.' : 'Collect posts and the next steps will show up here.'}</span></div>}
+        {plan.candidates.length > 0 && <PlanNotes plan={plan} limits={{ minutes, budget }} setMinutes={(m) => setToday({ minutes: m })} />}
       </div>
     </div>
     <div className="card" style={{ marginBottom: 20 }}><h2 style={{ marginBottom: 10 }}>{t('Where to collect')}</h2>

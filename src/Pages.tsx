@@ -1,3 +1,6 @@
+import artPeers from './assets/empty-peers.svg'
+import artClear from './assets/empty-alerts-clear.svg'
+import artRules from './assets/empty-rules.svg'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { backend } from './backend'
@@ -249,7 +252,7 @@ export function PeerLens() {
   </>
   if (!sel) return (<>
     <Head eyebrow={t('What competitors publish and how it lands')} title={t('Peer Lens')} />
-    <div className="card"><div className="empty"><img className="empty-art" src="/illustrations/empty-peers.svg" alt="" width="160" height="110" /><b>{t('Who do people compare you with?')}</b><span>{t('Add at least one peer to compare your share of voice.')}</span>{newPeer('coral')}</div></div>
+    <div className="card"><div className="empty"><img className="empty-art" src={artPeers} alt="" width="160" height="110" /><b>{t('Who do people compare you with?')}</b><span>{t('Add at least one peer to compare your share of voice.')}</span>{newPeer('coral')}</div></div>
     <div style={{ marginTop: 18 }}><PeerSuggestions /></div>
     {windows}
   </>)
@@ -313,12 +316,12 @@ export function Alerts() {
           <dl className="alertdl"><dt>{ar ? 'لماذا يهم' : 'Why it matters'}</dt><dd>{why(x.a)}</dd><dt>{ar ? 'ماذا تفعل' : 'What to do'}</dt><dd>{todo(x.a)}</dd></dl>
           {x.parts && x.parts.length > 0 && <p className="muted" style={{ fontSize: 13, margin: '0 0 10px' }}>{x.parts.map((q) => `${t(LENS_NAME[q.lens])} ${q.n}`).join(' · ')}</p>}
           <div className="row">{x.a.type === 'keyword' && x.parts?.length ? x.parts.map((q, i) => <Link key={q.lens} className={'btn small ' + (i === 0 ? 'coral' : 'ghost')} to={`${LENS_PATH[q.lens]}?q=${encodeURIComponent(x.a.keyword)}`}>{t(LENS_NAME[q.lens])} ({q.n})</Link>) : <Link className="btn coral small" to={x.a.type === 'negative_spike' ? '/name?sent=negative' : '/name'}>{t('Name Lens')}</Link>}</div>
-        </div>) : waiting.length ? null : <div className="empty"><img className="empty-art" src="/illustrations/empty-alerts-clear.svg" alt="" width="160" height="110" /><b>{ar ? 'لا شيء يحتاج انتباهك الآن.' : 'Nothing needs your attention right now.'}</b><span>{ar ? 'سنظهر هنا أي قاعدة تتجاوز حدّها.' : 'Any rule that passes its limit will appear here.'}</span></div>}
+        </div>) : waiting.length ? null : <div className="empty"><img className="empty-art" src={artClear} alt="" width="160" height="110" /><b>{ar ? 'لا شيء يحتاج انتباهك الآن.' : 'Nothing needs your attention right now.'}</b><span>{ar ? 'سنظهر هنا أي قاعدة تتجاوز حدّها.' : 'Any rule that passes its limit will appear here.'}</span></div>}
       {review.length > 0 && <div className="card" style={{ marginTop: 14 }}><h2 style={{ marginBottom: 6 }}>{ar ? 'مؤجّلة' : 'Set aside'} <span className="tag">{review.length}</span></h2><p className="muted" style={{ marginBottom: 8 }}>{ar ? 'اتجمّعت واتقيّمت، بس مش بتظهر في قايمة التنبيهات.' : 'Checked as usual, but not shown in your alerts list.'}</p>{review.map((x) => <div className="row2" key={x.a.id} style={{ padding: '8px 0', borderBottom: '1px solid var(--line)' }}><div><b>{x.a.name}</b><div className="muted" style={{ fontSize: 12 }}>{x.detail}</div></div>{canWrite && <button className="btn ghost small" onClick={() => reveal(x.a)}>{ar ? 'اظهرها للفريق' : 'Show to team'}</button>}</div>)}</div>}
       </div>
       <div className="card"><h2 style={{ marginBottom: 6 }}>{t('Your rules')}</h2>
         {rows.length ? <table><tbody>{rows.map((x) => <tr key={x.a.id}><td><b>{x.a.name}</b><br /><small className="muted">{kindLabel(x.a)}</small></td><td><span className={'tag ' + (x.a.active ? (x.fired ? 'negative' : 'positive') : '')}>{!x.a.active ? (ar ? 'متوقف' : 'Paused') : x.fired ? (ar ? 'مفعّل' : 'Triggered') : (ar ? 'هادئ' : 'Quiet')}</span></td>{canWrite && <td><button className="btn ghost small" onClick={() => toggle(x.a)}>{x.a.active ? (ar ? 'إيقاف' : 'Pause') : (ar ? 'تشغيل' : 'Resume')}</button><button className="btn ghost small" style={{ marginInlineStart: 6 }} onClick={() => reveal(x.a)} title={ar ? 'القاعدة بتفضل شغالة، بس مش بتظهر كتنبيه' : 'The rule keeps running but will not show as an alert'}>{x.a.shown === false ? (ar ? 'رجّعها' : 'Bring back') : (ar ? 'أجّلها' : 'Set aside')}</button></td>}</tr>)}</tbody></table>
-          : <div className="empty"><img className="empty-art" src="/illustrations/empty-rules.svg" alt="" width="160" height="110" /><b>{ar ? 'لا توجد قواعد بعد.' : 'No rules yet.'}</b><span>{ar ? 'أنشئ قاعدة لتُنبَّه عند ارتفاع السلبية أو ظهور كلمة تتابعها.' : 'Create a rule to be warned when criticism spikes or a tracked word shows up.'}</span></div>}
+          : <div className="empty"><img className="empty-art" src={artRules} alt="" width="160" height="110" /><b>{ar ? 'لا توجد قواعد بعد.' : 'No rules yet.'}</b><span>{ar ? 'أنشئ قاعدة لتُنبَّه عند ارتفاع السلبية أو ظهور كلمة تتابعها.' : 'Create a rule to be warned when criticism spikes or a tracked word shows up.'}</span></div>}
         {quiet.length > 0 && fired.length > 0 && <p className="muted" style={{ marginTop: 10 }}>{quiet.length} {ar ? 'قواعد هادئة.' : 'rules are quiet.'}</p>}
       </div>
     </div>

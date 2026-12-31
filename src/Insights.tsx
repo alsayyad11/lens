@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { toneAI } from './ai'
 import { backend } from './backend'
 import { useApp } from './store'
-import { emotionOf, healthScore, heatmap, influencers, intentOf, langOf, lastDays, themes, usesWord, EMOTIONS, EMOTION_LABEL, INTENTS, INTENT_LABEL } from './analyze'
+import { emotionOf, healthScore, heatmap, influencers, intentOf, isCorrected, langOf, lastDays, themes, timeToHandle, usesWord, EMOTIONS, EMOTION_LABEL, INTENTS, INTENT_LABEL } from './analyze'
 import { Empty, Meter, PostList, sentimentStats } from './ui'
 import { fmt } from './nlp'
 import { trackedNames } from './sample'
@@ -11,6 +11,14 @@ import type { Post } from './types'
 
 const DAYS = { en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], ar: ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'] }
 const share = (n: number, d: number) => (d ? Math.round((n / d) * 100) : 0)
+
+/** A length of time in the unit people would say it in. */
+const span = (ms: number, lang: 'en' | 'ar') => {
+  const m = Math.max(1, Math.round(ms / 60000)), ar = lang === 'ar'
+  if (m < 60) return `${m} ${ar ? 'دقيقة' : 'min'}`
+  const h = Math.round(m / 6) / 10
+  return h < 48 ? `${h} ${ar ? 'ساعة' : h === 1 ? 'hour' : 'hours'}` : `${Math.round(h / 2.4) / 10} ${ar ? 'يوم' : 'days'}`
+}
 
 export default function Insights() {
   const { t, lang, profile, posts, peers, ai, wsId, canWrite } = useApp()
@@ -27,17 +35,20 @@ export default function Insights() {
   const rows = [{ name: profile?.orgName || t('You'), ps: mine }, ...peers.map((x) => ({ name: x.name, ps: all.filter((p) => p.peerId === x.id) }))]
   const total = rows.reduce((a, x) => a + x.ps.length, 0)
   const emo = mine.map((p) => emotionOf(p.text))
+  const took = timeToHandle(posts.filter((p) => p.lens === 'name')), fixed = mine.filter(isCorrected)
   const show = (title: string, test: (p: Post) => boolean) => setPick({ title, test })
   const bar = (label: string, n: number, color: string, test: (p: Post) => boolean) => <button key={label} className="barbtn" onClick={() => show(label, test)}><Meter label={`${label} · ${n}`} value={share(n, mine.length)} color={color} /></button>
 
-  const unread = all.filter((p) => !p.aiTone).sort((a, b) => b.ts - a.ts)
+  // a reading someone fixed by hand is never sent to AI, and never overwritten if they fix it while AI is reading
+  const unread = all.filter((p) => !p.aiTone && !p.read).sort((a, b) => b.ts - a.ts)
+  const live = useRef(posts); live.current = posts
   const reread = async () => {
     setBusy(true); setNote('')
     let done = 0
     try {
       // 100 at most per press, to stay inside free AI quotas
       const batch = unread.slice(0, 100)
-      for (let i = 0; i < batch.length; i += 25) for (const x of await toneAI(ai, batch.slice(i, i + 25))) { await backend.update(wsId, 'posts', x.id, { sentiment: x.sentiment, aiTone: true }); done++ }
+      for (let i = 0; i < batch.length; i += 25) for (const x of await toneAI(ai, batch.slice(i, i + 25))) { if (live.current.find((p) => p.id === x.id)?.read) continue; await backend.update(wsId, 'posts', x.id, { sentiment: x.sentiment, aiTone: true }); done++ }
     } catch (e: any) { setNote(String(e?.message || e).slice(0, 180)) }
     setNote((m) => `${t('Read by AI')}: ${done}${m ? ' · ' + m : ''}`); setBusy(false)
   }
@@ -71,6 +82,19 @@ export default function Insights() {
           <p className="muted" style={{ fontSize: 12 }}>{t('The colour shows how often the word comes with criticism.')}</p>
           <h2 style={{ margin: '18px 0 10px' }}>{t('Language')}</h2>
           {(['ar', 'en'] as const).map((l) => bar(l === 'ar' ? 'العربية' : 'English', mine.filter((p) => langOf(p.text) === l).length, 'var(--s2)', (p) => langOf(p.text) === l))}</div>
+      </div>
+      <div className="grid g2 even" style={{ marginBottom: 18 }}>
+        <div className="card"><h2>{t('Time to handle')}</h2>
+          {took.now.median != null || took.before.median != null ? <>
+            <p className="score">{took.now.median != null ? span(took.now.median, lang) : '—'}</p>
+            <div className="row2"><span>{t('This week')}</span><b>{took.now.median != null ? `${took.now.n} ${t('handled')}` : t('Fewer than 5 handled')}</b></div>
+            <div className="row2"><span>{t('Last week')}</span><b>{took.before.median != null ? `${span(took.before.median, lang)} · ${took.before.n} ${t('handled')}` : t('Fewer than 5 handled')}</b></div>
+          </> : <p className="muted">{t('Shows once 5 mentions are handled in a week.')} <b>{took.now.n}/5</b></p>}
+          <p className="muted" style={{ fontSize: 12, marginTop: 8 }}>{t('The middle value, from the first time the team opened a mention until it was marked handled. Mentions handled before LENS kept these times are left out.')}</p></div>
+        <div className="card"><h2>{t('Readings you corrected')}</h2>
+          <p className="score">{fixed.length}<small> / {mine.length}</small></p>
+          <p className="muted">{t(fixed.length ? 'LENS read the tone or the urgency of these wrong, and someone fixed it. AI leaves them as they are.' : 'If LENS reads a mention wrong, open it and fix the tone or the urgency.')}</p>
+          {fixed.length > 0 && <button className="btn ghost small" style={{ marginTop: 10 }} onClick={() => show(t('Readings you corrected'), isCorrected)}>{t('Show them')}</button>}</div>
       </div>
       {pick && <div className="card" style={{ marginBottom: 18 }}><div className="head"><h2>{pick.title}</h2><button className="btn ghost small" onClick={() => setPick(null)}>{t('Close')}</button></div><PostList key={pick.title} posts={mine.filter(pick.test)} limit={5} /></div>}
       <div className="card" style={{ marginBottom: 18 }}><h2>{t('When people talk about you')}</h2>

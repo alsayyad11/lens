@@ -141,3 +141,20 @@ export function themes(posts: Post[], ignore: string[] = [], n = 12): { word: st
 }
 
 export const lastDays = (posts: Post[], days: number, now = Date.now()) => posts.filter((p) => p.ts >= now - days * DAY)
+
+/** A person changed the tone or the urgency LENS had read. */
+export const isCorrected = (p: Post) => !!p.read && (p.read.sentiment !== p.sentiment || p.read.urgent !== !!p.urgent)
+
+export interface HandleTime { n: number; median: number | null }
+/**
+ * How long mentions took from the first time the team opened them until they were marked handled: this week, and the week before.
+ * Only mentions with both times count, so the ones handled before LENS kept them are left out. Under `least` there is no middle value.
+ */
+export function timeToHandle(posts: Post[], now = Date.now(), least = 5): { now: HandleTime; before: HandleTime } {
+  const week = (from: number, to: number): HandleTime => {
+    const took = posts.filter((p) => p.handled && p.openedAt && p.handledAt && p.handledAt >= p.openedAt && p.handledAt > from && p.handledAt <= to).map((p) => p.handledAt! - p.openedAt!).sort((a, b) => a - b)
+    const mid = took.length >> 1
+    return { n: took.length, median: took.length < least ? null : took.length % 2 ? took[mid] : (took[mid - 1] + took[mid]) / 2 }
+  }
+  return { now: week(now - 7 * DAY, now), before: week(now - 14 * DAY, now - 7 * DAY) }
+}

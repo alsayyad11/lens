@@ -5,8 +5,11 @@ export type Source = 'X' | 'Facebook' | 'Instagram' | 'LinkedIn' | 'News' | 'Blo
 export const SOURCES: Source[] = ['X', 'Facebook', 'Instagram', 'LinkedIn', 'News', 'Blogs', 'Reddit', 'Mastodon', 'Web']
 
 export type Plan = 'basic' | 'pro' | 'business'
+/** What the workspace wants most from the daily plan. Set by the owner or an admin, for everyone. */
+export type Goal = 'balanced' | 'reputation' | 'growth' | 'rivals'
 export interface Profile {
   plan?: Plan
+  goal?: Goal
   industry?: string // B2B: the market the company is in. B2C: the creator's niche
   accountType: AccountType
   fullName: string
@@ -52,6 +55,11 @@ export interface Post {
   /** Set when an AI provider has read the tone, so it is not sent again. */
   aiTone?: boolean
   note?: string
+  /** When someone on the team first opened the mention, and when it was last marked handled. 0 = open again. */
+  openedAt?: number
+  handledAt?: number
+  /** What LENS had read, kept when a person corrects the tone or the urgency. Once it is set, AI leaves the mention alone. */
+  read?: { sentiment: Sentiment; urgent: boolean }
 }
 export type PostKind = 'mention' | 'post' | 'review' | 'comment' | 'news' | 'page_change'
 export type PostOrigin = 'manual' | 'import' | 'demo' | 'collector'

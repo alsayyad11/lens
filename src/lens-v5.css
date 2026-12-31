@@ -157,3 +157,16 @@ html[data-theme=dark] #report :is(.muted,small){color:#56607C}
   .side .nav,.cmdbtn{min-height:44px}
   .plancard footer a,.peerlinks a,.backlink,td>a{display:inline-flex;align-items:center;min-height:44px}
 }
+
+/* ---- under the plan: what waits, what does not fit, what more time adds ---- */
+.plannotes{list-style:none;margin:0;padding:8px 0;border-top:1px solid var(--line);font-size:13px;color:var(--ink-2)}
+.plannotes li{display:flex!important;justify-content:space-between;align-items:center;gap:6px 16px;padding:5px 0!important;border:0!important}
+.plannotes b{display:inline!important;font-size:13px!important;font-weight:600;color:var(--ink)}
+.plannotes .btn{flex:none}
+.plannotes .late b{color:var(--neg)}
+.goalpick{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted)}
+.goalpick select{font-size:14px;min-height:38px;padding:7px 10px;color:var(--ink)}
+.goalpick>b{color:var(--ink);font-size:14px;font-weight:600}
+.reading{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin-bottom:12px}
+.reading small{flex:1 1 200px}
+@media (max-width:700px){.plannotes li{flex-direction:column;align-items:flex-start}}
