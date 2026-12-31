@@ -90,5 +90,5 @@ function NoAnswer() {
 
 function NotFound() {
   const { t } = useApp()
-  return <div className="nf"><Logo mark light={false} height={48} /><h1>404</h1><p>{t('This page does not exist. Go back to the overview to keep listening.')}</p><a className="btn coral" href="/overview">{t('Back to overview')}</a></div>
+  return <div className="nf"><Logo mark light={false} height={48} /><h1>404</h1><p>{t('This page does not exist. Go back to the overview to keep listening.')}</p><NavLink className="btn coral" to="/overview">{t('Back to overview')}</NavLink></div>
 }

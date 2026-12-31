@@ -6,7 +6,7 @@ import { emotionOf, intentOf, EMOTION_LABEL, INTENT_LABEL } from './analyze'
 import { Link } from 'react-router-dom'
 import { LogOut } from 'lucide-react'
 import { backend } from './backend'
-import { ARABIC_UI, DARK_MODE } from './flags'
+import { ARABIC_UI, DARK_MODE, HOME } from './flags'
 import { ContactLink } from './Legal'
 import { draftLocalAI } from './ai'
 import Connect from './Connect'
@@ -249,7 +249,7 @@ function DeleteAccount({ onClose }: { onClose: () => void }) {
       await backend.deleteAccount()
       // what this browser remembers about the account goes too; lens-demo-v2 is the store of the version that runs without a server
       for (const k of Object.keys(localStorage)) if (/^lens[-_:]/.test(k) && k !== 'lens-demo-v2') localStorage.removeItem(k)
-      location.assign('/')
+      location.assign(HOME)
     } catch (e: any) { setErr(e?.code === 'not-ready' ? 'not-ready' : 'failed'); setBusy(false) }
   }
   return <Modal title={t('Delete my account')} onClose={onClose}><form onSubmit={(e) => { e.preventDefault(); go() }}>

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { backend } from './backend'
 import { useApp } from './store'
-import { ARABIC_UI } from './flags'
+import { ARABIC_UI, HOME } from './flags'
 import { Field, Logo, PasswordInput } from './ui'
 import { openDemo } from './demo'
 import type { AccountType } from './types'
@@ -16,7 +16,7 @@ const Shell = ({ children, step }: { children: React.ReactNode; step?: number })
   const { t, theme, lang, setLang } = useApp()
   return (
   <div className="auth one"><main className="auth-main">
-    <div className="authtop"><a href="/" aria-label="LENS"><Logo light={theme === 'dark'} height={38} /></a>{ARABIC_UI && <button type="button" className="btn ghost small" lang={lang === 'ar' ? 'en' : 'ar'} onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}>{lang === 'ar' ? 'English' : 'العربية'}</button>}</div>
+    <div className="authtop"><a href={HOME} aria-label="LENS"><Logo light={theme === 'dark'} height={38} /></a>{ARABIC_UI && <button type="button" className="btn ghost small" lang={lang === 'ar' ? 'en' : 'ar'} onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}>{lang === 'ar' ? 'English' : 'العربية'}</button>}</div>
     <div className="authcard">{step !== undefined && <><div className="setupstep"><span>{t('Step')} {step} / 5</span></div><div className="progress"><i style={{ width: step * 20 + '%' }} /></div></>}{children}</div></main></div>
   )
 }
