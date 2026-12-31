@@ -1,29 +1,29 @@
 # Architecture
 
 ```
-Browser (React + Vite + TypeScript)
+Browser (React, TypeScript, Vite)
  ├─ src/App.tsx            routes, shell, plan gating
- ├─ src/*.tsx             pages (Overview, Name/Field/Peer lens, Alerts, Reports, Decision, Ask LENS)
- ├─ src/decision.ts        operations research solvers (pure functions, tested)
- ├─ src/nlp.ts             lexicon sentiment, topic matching (fallback when no AI)
- ├─ src/plans.ts           plans and feature gates (can.*)
- ├─ src/i18n.ts            Arabic dictionary (English phrase → Arabic), RTL
- └─ src/data layer         Firebase (Auth, Firestore) or a localStorage demo backend
+ ├─ src/*.tsx              pages (Overview, Name, Field and Peer Lens, Insights, Alerts, Reports, Decision, Ask LENS)
+ ├─ src/decision.ts        the decision plan (pure functions, tested)
+ ├─ src/nlp.ts             tone and urgency from word lists and rules, topic matching
+ ├─ src/collect.ts         collection from the open sources
+ ├─ src/plans.ts           plans and what each one opens (can.*)
+ └─ src/backend.ts         one data layer: Supabase, Firebase, or the browser alone
 
-Firebase
- ├─ Auth                   email and password, verification
- ├─ Firestore + rules      role-based access: owner / admin / analyst / viewer
- ├─ Hosting                web app
- └─ Cloud Functions        scheduled collection every 30 minutes and on demand
-      functions/src/collect.ts   orchestration, de-duplication
-      functions/src/sources.ts   News, RSS, Reddit, Mastodon, GDELT, X, Facebook, Instagram
-      functions/src/ai.ts        sentiment, summaries, replies (Gemini, Groq, OpenRouter, Claude)
+Supabase
+ ├─ Auth                   email and password, with confirmation
+ ├─ PostgreSQL             row rules decide who reads and writes each workspace: owner, admin, analyst, viewer
+ └─ Edge Function          supabase/functions/collect: collection, alerts, the read API and the 90-day clean-up
+
+Firebase Hosting           the landing page and the web app
 ```
 
-**Pipeline:** collect (sources) → de-duplicate → classify (sentiment, topics, urgency) → store → lenses and alerts →
-**Decision Engine** (forecast, priority, knapsack, allocation) → recommended plan.
+**Pipeline:** collect → keep each post once → read tone and urgency → store → lenses and alerts → decision plan.
 
-**Demo mode:** with no `.env`, the app runs entirely in the browser with seeded data, so the prototype can be shared as a
-static site (GitHub Pages).
+**Collection** runs in the browser when an owner or an admin opens LENS or presses "Collect now". The Edge Function runs the
+same steps on a schedule, so LENS can stay closed. See [supabase/COLLECTOR.md](../supabase/COLLECTOR.md).
 
-**Plans:** the Decision plan is gated by `can.decision` (Business and above) in `src/plans.ts`.
+**Demo mode:** with no `.env`, the app keeps everything in the browser and offers a demo workspace with invented posts.
+
+**Firebase alone:** `functions/` and `firestore.rules` hold an older version of the data layer that runs on Auth, Firestore and
+Cloud Functions. It is still tested, and the live app does not use it.
