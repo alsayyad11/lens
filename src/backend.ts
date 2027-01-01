@@ -88,8 +88,19 @@ function supabaseBackend() {
     resetPassword: async (email: string) => { await c.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/login' }) },
     sendVerification: async () => {},
     refreshUser: async (): Promise<AuthUser | null> => toUser((await c.auth.getUser()).data.user),
+    /** An invitation counts only after the invited person says yes (supabase/invites.sql). */
+    reviewInvites: async (ask: (from: string, role: string) => boolean): Promise<void> => {
+      const { data, error } = await c.rpc('lens_pending_invites')
+      if (error) throw error
+      for (const i of (data || []) as { owner: string; owner_email: string; role: string }[]) {
+        const yes = ask(i.owner_email, i.role)
+        const r = await c.rpc('lens_answer_invite', { p_owner: i.owner, p_accept: yes })
+        if (r.error) throw r.error
+        if (yes) break
+      }
+    },
     getMembership: async (email: string): Promise<Membership | null> => {
-      const { data, error } = await c.from('lens_memberships').select('owner,role,name').eq('email', lc(email)).maybeSingle()
+      const { data, error } = await c.from('lens_memberships').select('owner,role,name').eq('email', lc(email)).eq('accepted', true).maybeSingle()
       if (error) throw error
       return data ? { ownerUid: data.owner, role: data.role, name: data.name || '' } : null
     },

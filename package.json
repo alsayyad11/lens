@@ -28,7 +28,7 @@
     "lucide-react": "^1.81.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.26.0",
+    "react-router-dom": "^7.18.8",
     "sonner": "^2.0.8"
   },
   "devDependencies": {
@@ -49,5 +49,8 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/alsayyad11/lens.git"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "^1.14.4"
   }
 }

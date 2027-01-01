@@ -47,6 +47,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     ;(async () => {
       let failed = false
       const lost = () => { failed = true; return null }
+      if ('reviewInvites' in backend) await backend.reviewInvites((from, role) => window.confirm(`${from} invited you to their LENS workspace as ${role}. Join it? Choose Cancel if you do not know them.`)).catch(() => {})
       const ms = await backend.getMembership(user.email).catch(lost)
       const ws = ms ? ms.ownerUid : user.uid, r: Role = ms ? ms.role : 'owner'
       let p = (await backend.getProfile(ws).catch(lost)) as Profile | null
