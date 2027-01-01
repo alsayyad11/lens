@@ -107,32 +107,41 @@ header nav a.login{color:#fff!important}
 main:focus{outline:none}
 </style>
 <style>
-/* first screen: one picture, the name, one line, one button */
-#top.hx{position:relative;overflow:hidden;container-type:size;height:calc(100vh - 71px);height:calc(100svh - 71px);min-height:520px;max-height:1100px;background:#B9D6FB!important}
-.hxstage{position:absolute;left:50%;bottom:0;height:max(109cqh,38.1cqw);aspect-ratio:21/8;transform:translateX(-50%);pointer-events:none}
-.hxbg,.hxlight{position:absolute;inset:0;width:100%;height:100%;display:block}
-.hxword{position:absolute;left:50%;top:clamp(16px,3.5cqh,48px);transform:translateX(-50%);width:min(90cqw,134cqh);aspect-ratio:2.97}
-.hxlens{position:absolute;border-radius:50%;overflow:hidden}
-.hxlens img{display:block;width:100%;height:100%}
-.hxlens i{position:absolute;inset:8.5%;border-radius:50%;overflow:hidden}
-.hxlens i::before{content:"";position:absolute;top:-30%;bottom:-30%;left:0;width:34%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.7),transparent);transform:translateX(-160%) rotate(20deg);animation:hxGlint 5.5s 1s ease-in-out infinite}
-.hxlight{pointer-events:none;background:radial-gradient(20% 9% at 50% 87%,rgba(56,198,255,.55),transparent 70%);mix-blend-mode:soft-light;animation:hxSway 5.5s ease-in-out infinite alternate}
-.hxcopy{position:absolute;left:0;right:0;bottom:clamp(20px,4cqh,48px);display:flex;flex-direction:column;align-items:center;gap:14px;padding:0 20px;text-align:center}
-.hxcopy h1{margin:0;font-family:'Inter',sans-serif;font-weight:500;font-size:clamp(17px,1.45vw,21px);line-height:1.4;color:#06133D;text-wrap:balance}
+/* first screen: one photograph, the name behind the lens, one line, one button */
+#top.hx{--ink:#17130F;position:relative;overflow:hidden;container-type:size;margin-top:-71px;height:100vh;height:100svh;min-height:560px;max-height:1200px;background:#CFC6BA!important}
+.hxstage{--w:max(106cqw,192cqh);position:absolute;width:var(--w);height:calc(var(--w) * .5625);left:calc((100cqw - var(--w)) * .65);top:min(0px,calc(100cqh - var(--w) * .506));pointer-events:none}
+.hxbg{display:block;width:100%;height:100%}
+.hxlens{position:absolute;left:53.451%;top:36.111%;width:37.435%;height:50.463%}
+.hxname{--nw:min(66cqw,108cqh);position:absolute;left:8cqw;top:max(13cqh,116px);width:var(--nw)}
+.hxname svg{display:block;width:100%;height:auto;fill:var(--ink)}
+.hxname span{display:block;margin:0 0 12px 2px;font:600 clamp(15px,1.35vw,20px)/1.2 'Inter',sans-serif;color:var(--ink);transform:translateY(0)}
+.hxname{margin-top:-34px}
+.hxshade{position:absolute;inset:-12%;pointer-events:none;mix-blend-mode:multiply;filter:blur(18px);
+ background:linear-gradient(48deg,transparent 30%,rgba(96,84,74,.22) 34% 38%,transparent 43% 50%,rgba(96,84,74,.16) 54% 57%,transparent 63%);animation:hxShade 9s ease-in-out infinite alternate}
+.hxdust{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+@keyframes hxShade{from{transform:translate(-2.5%,0) rotate(-1.2deg)}to{transform:translate(3%,1%) rotate(1.4deg)}}
+.hxcopy{position:absolute;left:8cqw;top:calc(max(13cqh,116px) + min(66cqw,108cqh) / 2.97 + 4.5cqh);display:flex;flex-direction:column;align-items:flex-start;gap:20px}
+.hxcopy h1{margin:0;font:500 clamp(18px,1.75vw,27px)/1.35 'Inter',sans-serif;letter-spacing:-.005em;color:var(--ink)}
+.hxgo{display:inline-flex;align-items:center;min-height:54px;padding:0 32px;border-radius:999px;background:var(--ink);color:#F4EEE6!important;text-decoration:none;font:600 17px 'Inter',sans-serif}
+/* the bar is part of the picture until the page is scrolled */
+div.onhero:has(> header){background-color:transparent!important;border-bottom-color:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.onhero header a[aria-label="LENS home"] svg [fill="#FFFFFF"]{fill:#17130F}
+@media (min-width:761px){.onhero header nav a.btn{background:#17130F!important;border-color:#17130F!important;color:#F4EEE6!important}
+.onhero header nav a:not(.btn){color:#17130F!important}}
+.onhero .burger{background:rgba(23,19,15,.06)!important;border-color:rgba(23,19,15,.25)!important}
+.onhero .burger i{background:#17130F!important}
 .hxmore{padding:clamp(48px,5vw,72px) 24px clamp(56px,6vw,84px);display:flex;flex-direction:column;align-items:center;gap:32px;background:linear-gradient(180deg,#E9EFFF,#fff)}
 .hxmore p{margin:0;max-width:680px;text-align:center;font-size:clamp(16px,1.4vw,19px);line-height:1.6;color:#4A5575}
 .hxmore p a{color:#1D4BFF;font-weight:600}
-@keyframes hxGlint{0%{transform:translateX(-160%) rotate(20deg)}45%,100%{transform:translateX(420%) rotate(20deg)}}
-@keyframes hxSway{from{transform:translateX(-2.5%) scale(.96);opacity:.55}to{transform:translateX(2.5%) scale(1.05);opacity:1}}
-@media (max-width:700px),(max-aspect-ratio:3/4){
-#top.hx{background:linear-gradient(180deg,#C4DBF9 0%,#BCD6F8 70%,#D3E4FB 100%)!important}
-.hxstage{height:153.3cqw;bottom:90px}
-.hxback{-webkit-mask-image:linear-gradient(180deg,transparent,#000 30%,#000 84%,transparent);mask-image:linear-gradient(180deg,transparent,#000 30%,#000 84%,transparent)}
-.hxword{top:auto;bottom:calc(84cqw + 90px);width:94cqw}
-.hxcopy{bottom:22px}.hxcopy h1{max-width:320px}
+@media (max-width:760px){#top.hx{margin-top:-61px}}
+@media (max-aspect-ratio:13/10) and (min-aspect-ratio:4/5){.hxstage{left:calc((100cqw - var(--w)) * .8)}}
+@media (max-aspect-ratio:4/5){
+.hxstage{--w:max(100cqw,47.44cqh);height:calc(var(--w) * 2.108);left:calc((100cqw - var(--w)) * .5);top:calc(100cqh - var(--w) * 2.108)}
+.hxlens{left:10.946%;top:46.923%;width:77.703%;height:27.949%}
+.hxname{left:4cqw;width:92cqw;margin:0;text-align:center;top:calc(100cqh - max(100cqw,47.44cqh) * 1.118 - 92cqw * .21 - 30px)}
+.hxcopy{left:0;right:0;top:auto;bottom:26px;align-items:center;text-align:center;gap:16px}
 }
-@media (max-height:720px) and (min-aspect-ratio:4/3){.hxcopy{flex-direction:row;justify-content:center;gap:22px;bottom:14px}}
-@media (prefers-reduced-motion:reduce){.hxlens i::before,.hxlight{animation:none}}
+@media (prefers-reduced-motion:reduce){.hxshade{animation:none}}
 </style>
 </head>
 <body>
@@ -151,15 +160,14 @@ main:focus{outline:none}
 <a class="login" href="/login" style="color:#06133D;text-decoration:none;font-weight:600;padding:10px 0">Log in</a>
 <a class="btn" href="/signup" style="display:inline-flex;align-items:center;gap:10px;min-height:46px;padding:0 28px;box-sizing:border-box;border-radius:999px;background:#06133D;color:#FFFFFF;border:1px solid #06133D;text-decoration:none;font-weight:600;font-size:17px">Start free</a>
 </nav></header></div><main id="main" tabindex="-1"><section id="top" class="hx">
-<div class="hxstage hxback" aria-hidden="true">
-<img class="hxbg" src="img/hero-bg.jpg" alt="" width="2688" height="1024" fetchpriority="high">
-<div class="hxlight"></div>
+<div class="hxstage" aria-hidden="true">
+<picture><source media="(max-aspect-ratio:4/5)" srcset="img/hero-bg-phone.jpg"><img class="hxbg" src="img/hero-bg.jpg" alt="" fetchpriority="high"></picture>
 </div>
-<svg class="hxword" viewBox="0 0 297 100" preserveAspectRatio="xMidYMid meet"><path d="M0 0 H20 V80 A54.10 54.10 0 0 1 62 100 H0 Z M75 0 H129 A41.11 41.11 0 0 1 95 18 V41 A48.06 48.06 0 0 1 123 50 A48.06 48.06 0 0 1 95 59 V82 A41.11 41.11 0 0 1 129 100 H75 Z M142 0 H162 L204 66 V0 H224 V100 H204 L162 34 V100 H142 Z M285.47 6.36 A30 30 0 1 0 267 60 A10 10 0 1 1 260.84 77.88 L248.53 93.64 A30 30 0 1 0 267 40 A10 10 0 1 1 273.16 22.12 Z" fill="#06133D"></path></svg>
-<div class="hxstage hxfront" aria-hidden="true">
-<div class="hxlens" style="left:40.885%;top:37.207%;width:18.304%;height:48.047%"><img src="img/hero-lens.webp" alt="" width="492" height="492"><i></i></div>
-</div>
-<div class="hxcopy"><h1 class="rise">Hear what people say. Know what to do next.</h1><a class="btn rise d1" href="/signup" style="display:inline-flex;align-items:center;gap:10px;min-height:54px;padding:0 30px;box-sizing:border-box;border-radius:999px;background:#06133D;color:#FFFFFF;border:1px solid #06133D;text-decoration:none;font-weight:600;font-size:17px">Start free</a></div>
+<div class="hxname" aria-hidden="true"><span>Brand listening</span><svg viewBox="0 0 297 100"><path d="M0 0 H20 V80 A54.10 54.10 0 0 1 62 100 H0 Z M75 0 H129 A41.11 41.11 0 0 1 95 18 V41 A48.06 48.06 0 0 1 123 50 A48.06 48.06 0 0 1 95 59 V82 A41.11 41.11 0 0 1 129 100 H75 Z M142 0 H162 L204 66 V0 H224 V100 H204 L162 34 V100 H142 Z M285.47 6.36 A30 30 0 1 0 267 60 A10 10 0 1 1 260.84 77.88 L248.53 93.64 A30 30 0 1 0 267 40 A10 10 0 1 1 273.16 22.12 Z"></path></svg></div>
+<div class="hxstage" aria-hidden="true"><img class="hxlens" src="img/hero-lens.webp" alt="" width="575" height="436"></div>
+<div class="hxshade" aria-hidden="true"></div>
+<canvas class="hxdust" aria-hidden="true"></canvas>
+<div class="hxcopy"><h1 class="rise">Hear what people say.<br>Know what to do next.</h1><a class="btn hxgo rise d1" href="/signup">Start free</a></div>
 </section><section class="hxmore" aria-label="What LENS does"><p>LENS follows what is said about your name, your field and your competitors, then turns it into one plan that fits the time and budget you actually have. <a href="#how">See how it works</a></p>
 <div class="rise d5 hv"><div class="hvframe"><div class="hvbar"><i></i><i></i><i></i><span>lens-listen.web.app</span></div><img src="img/app-overview.jpg" alt="The LENS dashboard: the mention that needs a reply today, period and source filters, and mentions, reach and sentiment numbers, shown with sample data" width="2040" height="1290" fetchpriority="high"></div>
 <div class="hvfloat" role="img" aria-label="Decision plan card: 5 actions, 55 of 60 minutes, 50 of 100 dollars"><div class="hvft">Today's plan <em>Sample</em></div><div class="hvrow"><b>1</b>Reply to the urgent complaint<span>5 min</span></div><div class="hvrow"><b>2</b>Thank and share the praise<span>10 min</span></div><div class="hvrow"><b>3</b>Boost the best positive post<span>10 min</span></div><div class="hvmeter"><span style="width:92%"></span></div><div class="hvfoot"><span>55 / 60 min</span><span>$50 / $100</span></div></div></section><style>
@@ -604,5 +612,21 @@ function fromUrl(smooth){var p=location.pathname.replace(/^\/+|\/+$/g,''),h=loca
  if(R[p])go(R[p],smooth);else if(!p&&!h)scrollTo(0,0)}
 addEventListener('popstate',function(){fromUrl(true)});
 if(document.readyState==='complete')setTimeout(function(){fromUrl(false)},50);else addEventListener('load',function(){setTimeout(function(){fromUrl(false)},80)});
-})();</script></body>
+})();</script><script>
+(function(){var bar=document.querySelector('header').parentElement,hero=document.getElementById('top')
+function f(){bar.classList.toggle('onhero',scrollY<40)}
+addEventListener('scroll',f,{passive:true});f()
+if(matchMedia('(prefers-reduced-motion:reduce)').matches)return
+var c=hero.querySelector('.hxdust'),g=c.getContext('2d'),w,h,on=true,p=[]
+function size(){var d=Math.min(devicePixelRatio||1,2);w=hero.clientWidth;h=hero.clientHeight;c.width=w*d;c.height=h*d;g.setTransform(d,0,0,d,0,0)}
+for(var i=0;i<34;i++)p.push([Math.random(),Math.random(),.4+Math.random()*.9,Math.random()*6.3,.4+Math.random()])
+function draw(t){if(!on)return;g.clearRect(0,0,w,h)
+ for(var i=0;i<p.length;i++){var q=p[i],x=(q[0]*w+t*.006*q[4]+Math.sin(t/1700+q[3])*14)%w,y=((q[1]*h-t*.004*q[4])%h+h)%h
+  g.fillStyle='rgba(255,248,232,'+(.12+.3*Math.abs(Math.sin(t/900+q[3])))+')';g.beginPath();g.arc(x,y,q[2],0,6.3);g.fill()}
+ requestAnimationFrame(draw)}
+addEventListener('resize',size);size()
+new IntersectionObserver(function(e){var v=e[0].isIntersecting;if(v&&!on){on=true;requestAnimationFrame(draw)}else on=v}).observe(hero)
+requestAnimationFrame(draw)})()
+</script>
+</body>
 </html>
